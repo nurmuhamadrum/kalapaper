@@ -56,7 +56,7 @@ export function AdminDropdown<T extends string | number>({
         aria-haspopup="listbox"
         aria-expanded={open}
         onClick={() => setOpen((prev) => !prev)}
-        className={`w-full min-h-[44px] px-3.5 py-2.5 ${bgClass} border-[1.5px] border-pine/50 focus:border-pine focus:outline-none flex items-center justify-between gap-2 text-left text-sm sm:text-xs font-semibold text-charcoal cursor-pointer`}
+        className={`w-full min-h-[44px] px-3.5 py-2.5 ${bgClass} border border-pine/25 focus:border-pine focus:outline-none flex items-center justify-between gap-2 text-left text-sm sm:text-xs font-semibold text-charcoal cursor-pointer`}
       >
         <span className="truncate">{activeOption?.label ?? String(value)}</span>
         <ChevronDown
@@ -69,7 +69,7 @@ export function AdminDropdown<T extends string | number>({
       {open && (
         <ul
           role="listbox"
-          className="absolute left-0 right-0 mt-1 z-30 max-h-64 overflow-y-auto bg-offwhite border-[1.5px] border-pine shadow-[4px_4px_0px_0px_#1E4D36] divide-y divide-pine/15"
+          className="absolute left-0 right-0 mt-1 z-30 max-h-64 overflow-y-auto bg-offwhite border border-pine/25 shadow-lg divide-y divide-pine/10"
         >
           {options.map((opt) => {
             const isSelected = opt.value === value;

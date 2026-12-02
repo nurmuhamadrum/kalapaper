@@ -230,7 +230,7 @@ export function AdminProductsManager({ initialProducts }: AdminProductsManagerPr
       </div>
 
       {feedback && (
-        <div className="flex items-center gap-2 text-xs font-semibold text-pine bg-turmeric/25 border border-pine px-4 py-3">
+        <div className="flex items-center gap-2 text-xs font-semibold text-pine bg-turmeric/15 border border-pine/25 px-4 py-3">
           <CheckCircle2 className="w-4 h-4 shrink-0" />
           <span>{feedback}</span>
         </div>
@@ -256,7 +256,7 @@ export function AdminProductsManager({ initialProducts }: AdminProductsManagerPr
                 value={newName}
                 onChange={(e) => setNewName(e.target.value)}
                 placeholder="Contoh: A6 Pocket Zine 32 Hal"
-                className="w-full px-3 py-2.5 bg-ivory border-[1.5px] border-pine/50 text-sm sm:text-xs focus:border-pine focus:outline-none"
+                className="w-full px-3 py-2.5 bg-ivory border border-pine/25 text-sm sm:text-xs focus:border-pine focus:outline-none"
               />
             </div>
             <div>
@@ -269,7 +269,7 @@ export function AdminProductsManager({ initialProducts }: AdminProductsManagerPr
                 min={1000}
                 value={newPrice}
                 onChange={(e) => setNewPrice(e.target.value)}
-                className="w-full px-3 py-2.5 bg-ivory border-[1.5px] border-pine/50 font-mono text-sm sm:text-xs focus:border-pine focus:outline-none"
+                className="w-full px-3 py-2.5 bg-ivory border border-pine/25 font-mono text-sm sm:text-xs focus:border-pine focus:outline-none"
               />
             </div>
             <AdminDropdown
@@ -295,7 +295,7 @@ export function AdminProductsManager({ initialProducts }: AdminProductsManagerPr
                 value={newPhotoSlot}
                 onChange={(e) => setNewPhotoSlot(e.target.value)}
                 placeholder="22–28 Foto"
-                className="w-full px-3 py-2.5 bg-ivory border-[1.5px] border-pine/50 text-sm sm:text-xs"
+                className="w-full px-3 py-2.5 bg-ivory border border-pine/25 text-sm sm:text-xs"
               />
             </div>
             <div>
@@ -307,7 +307,7 @@ export function AdminProductsManager({ initialProducts }: AdminProductsManagerPr
                 value={newBadge}
                 onChange={(e) => setNewBadge(e.target.value)}
                 placeholder="Paling Populer"
-                className="w-full px-3 py-2.5 bg-ivory border-[1.5px] border-pine/50 text-sm sm:text-xs"
+                className="w-full px-3 py-2.5 bg-ivory border border-pine/25 text-sm sm:text-xs"
               />
             </div>
             <div className="sm:col-span-2">
@@ -320,7 +320,7 @@ export function AdminProductsManager({ initialProducts }: AdminProductsManagerPr
                 value={newDescription}
                 onChange={(e) => setNewDescription(e.target.value)}
                 placeholder="Deskripsi singkat paket zine..."
-                className="w-full px-3 py-2.5 bg-ivory border-[1.5px] border-pine/50 text-sm sm:text-xs"
+                className="w-full px-3 py-2.5 bg-ivory border border-pine/25 text-sm sm:text-xs"
               />
             </div>
           </div>
@@ -349,9 +349,9 @@ export function AdminProductsManager({ initialProducts }: AdminProductsManagerPr
                 onKeyDown={(e) => {
                   if (e.key === "Enter" || e.key === " ") selectProduct(p);
                 }}
-                className={`p-4 border-[1.5px] transition-all cursor-pointer ${
+                className={`p-4 border transition-all cursor-pointer ${
                   isSelected
-                    ? "bg-offwhite border-pine shadow-[4px_4px_0px_0px_#1E4D36]"
+                    ? "bg-offwhite border-pine ring-1 ring-pine/25"
                     : "bg-offwhite/70 border-pine/30 hover:border-pine"
                 }`}
               >
@@ -441,7 +441,7 @@ export function AdminProductsManager({ initialProducts }: AdminProductsManagerPr
                     required
                     value={editName}
                     onChange={(e) => setEditName(e.target.value)}
-                    className="w-full px-3 py-2.5 bg-ivory border-[1.5px] border-pine/50 text-sm sm:text-xs font-semibold focus:border-pine focus:outline-none"
+                    className="w-full px-3 py-2.5 bg-ivory border border-pine/25 text-sm sm:text-xs font-semibold focus:border-pine focus:outline-none"
                   />
                 </div>
 
@@ -456,7 +456,7 @@ export function AdminProductsManager({ initialProducts }: AdminProductsManagerPr
                     step={1000}
                     value={editPrice}
                     onChange={(e) => setEditPrice(e.target.value)}
-                    className="w-full px-3 py-2.5 bg-ivory border-[1.5px] border-pine/50 font-mono text-sm sm:text-xs font-bold text-pine focus:border-pine focus:outline-none"
+                    className="w-full px-3 py-2.5 bg-ivory border border-pine/25 font-mono text-sm sm:text-xs font-bold text-pine focus:border-pine focus:outline-none"
                   />
                 </div>
 
@@ -484,7 +484,7 @@ export function AdminProductsManager({ initialProducts }: AdminProductsManagerPr
                     type="text"
                     value={editPhotoSlot}
                     onChange={(e) => setEditPhotoSlot(e.target.value)}
-                    className="w-full px-3 py-2.5 bg-ivory border-[1.5px] border-pine/50 text-sm sm:text-xs focus:border-pine focus:outline-none"
+                    className="w-full px-3 py-2.5 bg-ivory border border-pine/25 text-sm sm:text-xs focus:border-pine focus:outline-none"
                   />
                 </div>
 
@@ -497,7 +497,7 @@ export function AdminProductsManager({ initialProducts }: AdminProductsManagerPr
                     value={editBadge}
                     onChange={(e) => setEditBadge(e.target.value)}
                     placeholder="Contoh: Paling Populer"
-                    className="w-full px-3 py-2.5 bg-ivory border-[1.5px] border-pine/50 text-sm sm:text-xs focus:border-pine focus:outline-none"
+                    className="w-full px-3 py-2.5 bg-ivory border border-pine/25 text-sm sm:text-xs focus:border-pine focus:outline-none"
                   />
                 </div>
 
@@ -509,7 +509,7 @@ export function AdminProductsManager({ initialProducts }: AdminProductsManagerPr
                     type="number"
                     value={editSortOrder}
                     onChange={(e) => setEditSortOrder(e.target.value)}
-                    className="w-full px-3 py-2.5 bg-ivory border-[1.5px] border-pine/50 font-mono text-sm sm:text-xs focus:border-pine focus:outline-none"
+                    className="w-full px-3 py-2.5 bg-ivory border border-pine/25 font-mono text-sm sm:text-xs focus:border-pine focus:outline-none"
                   />
                 </div>
 
@@ -534,7 +534,7 @@ export function AdminProductsManager({ initialProducts }: AdminProductsManagerPr
                     required
                     value={editDescription}
                     onChange={(e) => setEditDescription(e.target.value)}
-                    className="w-full px-3 py-2 bg-ivory border-[1.5px] border-pine/50 text-sm sm:text-xs focus:border-pine focus:outline-none"
+                    className="w-full px-3 py-2 bg-ivory border border-pine/25 text-sm sm:text-xs focus:border-pine focus:outline-none"
                   />
                 </div>
               </div>

@@ -29,7 +29,7 @@ export function Footer() {
         <div className="grid grid-cols-1 md:grid-cols-12 gap-10 pb-10 border-b border-ivory/20">
           {/* Brand & Indie Publisher Note */}
           <div className="md:col-span-5 space-y-4">
-            <div className="inline-block bg-offwhite px-5 py-4 border-[1.5px] border-turmeric shadow-[4px_4px_0px_0px_#E5A91A]">
+            <div className="inline-block bg-offwhite px-4 py-3 border border-ivory/20">
               <BrandLogo variant="horizontal" size="md" showSubtext />
             </div>
             <p className="text-sm text-ivory/80 leading-relaxed max-w-sm pt-1">
@@ -58,11 +58,6 @@ export function Footer() {
               <li>
                 <Link href="/#katalog" className="hover:text-turmeric transition-colors">
                   Katalog Zine
-                </Link>
-              </li>
-              <li>
-                <Link href="/#cara-pesan" className="hover:text-turmeric transition-colors">
-                  Cara Memesan
                 </Link>
               </li>
               <li>

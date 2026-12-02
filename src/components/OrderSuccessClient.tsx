@@ -107,7 +107,7 @@ export function OrderSuccessClient() {
       <div className="paper-card p-7 sm:p-10 space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center gap-4">
           <div
-            className={`w-14 h-14 border-[1.5px] border-pine flex items-center justify-center shrink-0 ${
+            className={`w-14 h-14 border border-pine/25 flex items-center justify-center shrink-0 ${
               isPaid ? "bg-pine text-turmeric" : "bg-turmeric text-pine"
             }`}
           >
@@ -138,7 +138,7 @@ export function OrderSuccessClient() {
         </p>
 
         {/* Order Code Card */}
-        <div className="bg-ivory border-[1.5px] border-pine p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="bg-ivory border border-pine/25 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <p className="text-xs font-semibold uppercase tracking-wider text-muted">
               Kode Pesanan Anda

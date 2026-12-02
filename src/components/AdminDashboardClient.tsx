@@ -15,7 +15,7 @@ import {
   RefreshCw,
   Save,
   Search,
-  Sparkles,
+  Trash2,
 } from "lucide-react";
 import { BrandLogo } from "@/components/BrandLogo";
 import { AdminDropdown } from "@/components/AdminDropdown";
@@ -376,7 +376,7 @@ export function AdminDashboardClient({
               {cleaningPhotos ? (
                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
               ) : (
-                <Sparkles className="w-3.5 h-3.5 text-turmeric" />
+                <Trash2 className="w-3.5 h-3.5 text-pine" />
               )}
               <span className="hidden sm:inline">Bersihkan Foto &gt; 7 Hari</span>
             </button>
@@ -402,7 +402,7 @@ export function AdminDashboardClient({
 
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
         {cleanupNotice && (
-          <div className="bg-turmeric/20 border-[1.5px] border-pine px-4 py-3 text-xs font-semibold text-pine flex items-center justify-between gap-3">
+          <div className="bg-turmeric/15 border border-pine/25 px-4 py-3 text-xs font-semibold text-pine flex items-center justify-between gap-3">
             <span>{cleanupNotice}</span>
             <button
               type="button"
@@ -419,9 +419,9 @@ export function AdminDashboardClient({
           <button
             type="button"
             onClick={() => setActiveTab("orders")}
-            className={`px-4 py-2 text-xs font-bold uppercase tracking-wider border-[1.5px] transition-colors cursor-pointer ${
+            className={`px-4 py-2 text-xs font-semibold uppercase tracking-wider border transition-colors cursor-pointer ${
               activeTab === "orders"
-                ? "bg-pine text-turmeric border-pine shadow-[2px_2px_0px_0px_#E5A91A]"
+                ? "bg-pine text-ivory border-pine"
                 : "bg-offwhite text-pine border-pine/35 hover:border-pine"
             }`}
           >
@@ -430,9 +430,9 @@ export function AdminDashboardClient({
           <button
             type="button"
             onClick={() => setActiveTab("products")}
-            className={`px-4 py-2 text-xs font-bold uppercase tracking-wider border-[1.5px] transition-colors cursor-pointer ${
+            className={`px-4 py-2 text-xs font-semibold uppercase tracking-wider border transition-colors cursor-pointer ${
               activeTab === "products"
-                ? "bg-pine text-turmeric border-pine shadow-[2px_2px_0px_0px_#E5A91A]"
+                ? "bg-pine text-ivory border-pine"
                 : "bg-offwhite text-pine border-pine/35 hover:border-pine"
             }`}
           >
@@ -491,7 +491,7 @@ export function AdminDashboardClient({
                 key={tab.id}
                 type="button"
                 onClick={() => setStatusFilter(tab.id)}
-                className={`px-3.5 py-1.5 text-xs font-bold border-[1.5px] transition-colors ${
+                className={`px-3.5 py-1.5 text-xs font-semibold border transition-colors ${
                   statusFilter === tab.id
                     ? "bg-pine text-turmeric border-pine"
                     : "bg-offwhite text-pine border-pine/35 hover:border-pine"
@@ -509,7 +509,7 @@ export function AdminDashboardClient({
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Cari kode KLP-... atau nama"
-              className="w-full pl-9 pr-3 py-2 bg-offwhite border-[1.5px] border-pine/50 focus:border-pine focus:outline-none text-xs"
+              className="w-full pl-9 pr-3 py-2 bg-offwhite border border-pine/25 focus:border-pine focus:outline-none text-xs"
             />
           </div>
         </section>
@@ -538,9 +538,9 @@ export function AdminDashboardClient({
                     key={order.id}
                     type="button"
                     onClick={() => selectOrder(order)}
-                    className={`w-full text-left p-4 border-[1.5px] transition-all space-y-2.5 ${
+                    className={`w-full text-left p-4 border transition-all space-y-2.5 ${
                       isSelected
-                        ? "bg-offwhite border-pine shadow-[4px_4px_0px_0px_#E5A91A]"
+                        ? "bg-offwhite border-pine ring-1 ring-pine/25"
                         : "bg-offwhite/80 border-pine/30 hover:border-pine"
                     }`}
                   >
@@ -678,7 +678,7 @@ export function AdminDashboardClient({
                   return (
                     <div
                       key={item.id}
-                      className="border-[1.5px] border-pine/35 bg-offwhite p-5 space-y-4"
+                      className="border border-pine/20 bg-offwhite p-5 space-y-4"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <h3 className="font-serif text-lg font-bold text-pine">
@@ -825,7 +825,7 @@ export function AdminDashboardClient({
 
                 {/* Aksi Cepat Konfirmasi Pembayaran Midtrans */}
                 {selectedOrder.payment_status === "pending_payment" && (
-                  <div className="bg-turmeric/20 border-[1.5px] border-pine p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="bg-turmeric/15 border border-pine/25 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div className="space-y-0.5">
                       <p className="text-xs font-bold uppercase tracking-wider text-pine">
                         Konfirmasi Pembayaran Midtrans
@@ -865,10 +865,9 @@ export function AdminDashboardClient({
                 {/* Form Update Status Produksi */}
                 <form
                   onSubmit={handleSaveOrder}
-                  className="bg-ivory border-[1.5px] border-pine p-5 space-y-4"
+                  className="bg-ivory border border-pine/25 p-5 space-y-4"
                 >
-                  <h3 className="font-serif text-base font-bold text-pine flex items-center gap-2">
-                    <Sparkles className="w-4 h-4 text-turmeric" />
+                  <h3 className="font-serif text-base font-semibold text-pine">
                     Perbarui Status Produksi &amp; Pengiriman
                   </h3>
 
@@ -902,7 +901,7 @@ export function AdminDashboardClient({
                         value={editTracking}
                         onChange={(e) => setEditTracking(e.target.value)}
                         placeholder="Contoh: JNE-881234567890"
-                        className="w-full px-3 py-2.5 bg-offwhite border-[1.5px] border-pine/50 font-mono text-xs focus:border-pine focus:outline-none"
+                        className="w-full px-3 py-2.5 bg-offwhite border border-pine/25 font-mono text-xs focus:border-pine focus:outline-none"
                       />
                     </div>
 
@@ -915,13 +914,13 @@ export function AdminDashboardClient({
                         value={editNotes}
                         onChange={(e) => setEditNotes(e.target.value)}
                         placeholder="Catatan qc cetak, warna benang, atau jadwal kirim..."
-                        className="w-full px-3 py-2 bg-offwhite border-[1.5px] border-pine/50 text-xs focus:border-pine focus:outline-none"
+                        className="w-full px-3 py-2 bg-offwhite border border-pine/25 text-xs focus:border-pine focus:outline-none"
                       />
                     </div>
                   </div>
 
                   {saveFeedback && (
-                    <div className="flex items-center gap-2 text-xs font-semibold text-pine bg-turmeric/25 border border-pine/40 px-3 py-2">
+                    <div className="flex items-center gap-2 text-xs font-semibold text-pine bg-turmeric/15 border border-pine/25 px-3 py-2">
                       <CheckCircle2 className="w-4 h-4 shrink-0" />
                       <span>{saveFeedback}</span>
                     </div>

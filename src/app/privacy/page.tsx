@@ -27,11 +27,11 @@ export default function PrivacyPage() {
 
       <main className="flex-1 py-12 sm:py-16">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
-          <header className="space-y-3">
-            <span className="inline-block text-xs font-mono font-bold uppercase tracking-[0.22em] text-pine bg-turmeric/25 border border-pine/40 px-3 py-1">
-              Perlindungan Data • Kalapaper
-            </span>
-            <h1 className="font-serif text-3xl sm:text-4xl font-bold text-pine tracking-tight">
+          <header className="space-y-2.5">
+            <p className="text-xs font-mono uppercase tracking-[0.18em] text-muted">
+              Perlindungan Data · Kalapaper
+            </p>
+            <h1 className="font-serif text-3xl sm:text-4xl font-semibold text-pine tracking-tight">
               Kebijakan Privasi
             </h1>
             <p className="text-sm text-muted">

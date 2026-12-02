@@ -170,7 +170,7 @@ export function LayoutSpreadPreview({
     <div className="w-full flex justify-center">
       {/* Outer pastel cover rim */}
       <div
-        className={`w-full border-[1.5px] border-pine shadow-[4px_4px_0px_0px_rgba(30,77,54,0.32)] transition-colors duration-300 ${
+        className={`w-full border border-pine/25 shadow-sm transition-colors duration-300 ${
           compact ? "max-w-[270px] p-1" : "max-w-[540px] p-1.5 sm:p-2"
         }`}
         style={{ backgroundColor: coverHex }}
@@ -448,7 +448,7 @@ export function LayoutSpreadPreview({
                     }`}
                   >
                     <div className="flex-1 flex items-center justify-center">
-                      <div className="w-[82%] bg-ivory p-1.5 sm:p-2 border border-pine/25 shadow-[2px_2px_0px_0px_rgba(30,77,54,0.12)]">
+                      <div className="w-[82%] bg-ivory p-1.5 sm:p-2 border border-pine/20 shadow-xs">
                         <div className="aspect-[3/4] overflow-hidden">
                           {/* eslint-disable-next-line @next/next/no-img-element */}
                           <img

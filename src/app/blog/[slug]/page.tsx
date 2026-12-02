@@ -167,11 +167,11 @@ export default async function BlogDetailPage({
           </nav>
 
           {/* Article Header */}
-          <header className="space-y-4">
-            <span className="inline-block text-xs font-mono font-bold uppercase tracking-[0.2em] text-pine bg-turmeric/25 border border-pine/40 px-3 py-1">
+          <header className="space-y-3">
+            <p className="text-xs font-mono uppercase tracking-[0.18em] text-muted">
               {post.category}
-            </span>
-            <h1 className="font-serif text-3xl sm:text-4xl font-bold text-pine tracking-tight leading-tight">
+            </p>
+            <h1 className="font-serif text-3xl sm:text-4xl font-semibold text-pine tracking-tight leading-tight">
               {post.title}
             </h1>
             <div className="flex flex-wrap items-center gap-4 text-xs font-mono text-muted">
@@ -187,7 +187,7 @@ export default async function BlogDetailPage({
           </header>
 
           {/* Hero Image */}
-          <div className="relative aspect-[16/10] w-full overflow-hidden border-[1.5px] border-pine shadow-[4px_4px_0px_0px_#1E4D36] bg-offwhite">
+          <div className="relative aspect-[16/10] w-full overflow-hidden border border-pine/20 bg-offwhite">
             <BlurImage
               src={post.coverImage}
               alt={post.coverAlt}

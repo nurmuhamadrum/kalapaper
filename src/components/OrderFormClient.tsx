@@ -12,7 +12,6 @@ import {
   ImagePlus,
   Link2,
   Loader2,
-  Sparkles,
   Trash2,
   AlertCircle,
   CheckCircle2,
@@ -317,7 +316,7 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
     return (
       <div className="max-w-2xl mx-auto paper-card p-7 sm:p-10 space-y-6">
         <div className="flex items-start gap-4">
-          <div className="w-12 h-12 bg-turmeric text-pine border-[1.5px] border-pine flex items-center justify-center shrink-0">
+          <div className="w-12 h-12 bg-turmeric/25 text-pine border border-pine/25 flex items-center justify-center shrink-0">
             <CheckCircle2 className="w-6 h-6" />
           </div>
           <div className="space-y-1">
@@ -330,7 +329,7 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
           </div>
         </div>
 
-        <div className="bg-ivory border-[1.5px] border-pine p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="bg-ivory border border-pine/25 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <p className="text-xs font-semibold uppercase tracking-wider text-muted">
               Kode Pesanan Unik Anda
@@ -457,8 +456,8 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
                       key={opt}
                       type="button"
                       onClick={() => setSize(opt)}
-                      className={`p-4 text-left border-[1.5px] transition-all ${selected
-                          ? "bg-pine text-ivory border-pine shadow-[3px_3px_0px_0px_#E5A91A]"
+                      className={`p-4 text-left border transition-all ${selected
+                          ? "bg-pine text-ivory border-pine ring-1 ring-pine/30"
                           : "bg-ivory text-charcoal border-pine/40 hover:border-pine"
                         }`}
                     >
@@ -494,8 +493,8 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
                       key={opt}
                       type="button"
                       onClick={() => setPageCount(opt)}
-                      className={`p-4 text-left border-[1.5px] transition-all ${selected
-                          ? "bg-pine text-ivory border-pine shadow-[3px_3px_0px_0px_#E5A91A]"
+                      className={`p-4 text-left border transition-all ${selected
+                          ? "bg-pine text-ivory border-pine ring-1 ring-pine/30"
                           : "bg-ivory text-charcoal border-pine/40 hover:border-pine"
                         }`}
                     >
@@ -524,11 +523,11 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
                 Cocok untuk dicetak lebih dari satu sebagai hadiah pasangan atau sahabat.
               </p>
             </div>
-            <div className="inline-flex items-center border-[1.5px] border-pine bg-ivory">
+            <div className="inline-flex items-center border border-pine/30 bg-ivory">
               <button
                 type="button"
                 onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-                className="px-3.5 py-2 text-base font-bold text-pine hover:bg-turmeric/25"
+                className="px-3.5 py-2 text-base font-bold text-pine hover:bg-pine/10"
                 aria-label="Kurangi jumlah"
               >
                 −
@@ -539,7 +538,7 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
               <button
                 type="button"
                 onClick={() => setQuantity((q) => Math.min(20, q + 1))}
-                className="px-3.5 py-2 text-base font-bold text-pine hover:bg-turmeric/25"
+                className="px-3.5 py-2 text-base font-bold text-pine hover:bg-pine/10"
                 aria-label="Tambah jumlah"
               >
                 +
@@ -567,13 +566,13 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
                   key={color.id}
                   type="button"
                   onClick={() => setCoverColor(color.id)}
-                  className={`flex items-center gap-3.5 p-3.5 text-left border-[1.5px] transition-all ${selected
-                      ? "bg-ivory border-pine shadow-[3px_3px_0px_0px_#1E4D36]"
+                  className={`flex items-center gap-3.5 p-3.5 text-left border transition-all ${selected
+                      ? "bg-ivory border-pine ring-1 ring-pine/25"
                       : "bg-offwhite border-pine/30 hover:border-pine"
                     }`}
                 >
                   <span
-                    className="w-11 h-11 shrink-0 border-[1.5px] border-pine flex items-center justify-center"
+                    className="w-11 h-11 shrink-0 border border-pine/30 flex items-center justify-center"
                     style={{ backgroundColor: color.hex }}
                   >
                     {selected && (
@@ -613,8 +612,8 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
                   key={theme.id}
                   type="button"
                   onClick={() => setLayoutTheme(theme.id)}
-                  className={`p-4 text-left border-[1.5px] flex flex-col justify-between transition-all cursor-pointer ${selected
-                      ? "bg-pine text-ivory border-pine shadow-[3px_3px_0px_0px_#E5A91A]"
+                  className={`p-4 text-left border flex flex-col justify-between transition-all cursor-pointer ${selected
+                      ? "bg-pine text-ivory border-pine ring-1 ring-pine/30"
                       : "bg-ivory text-charcoal border-pine/35 hover:border-pine"
                     }`}
                 >
@@ -655,7 +654,7 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
           </div>
 
           {/* Live Spread Preview Panel for Selected Layout Theme */}
-          <div className="mt-2 bg-ivory border-[1.5px] border-pine/35 p-4 sm:p-5 space-y-4">
+          <div className="mt-2 bg-ivory border border-pine/20 p-4 sm:p-5 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-dashed border-pine/25 pb-3">
               <div>
                 <p className="text-[10px] font-mono font-bold uppercase tracking-[0.2em] text-pine/75">
@@ -729,7 +728,7 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
                 value={coverTitle}
                 onChange={(e) => setCoverTitle(e.target.value)}
                 placeholder="Contoh: Sore di Yogyakarta, Vol. 01"
-                className="w-full px-4 py-3 bg-ivory border-[1.5px] border-pine/50 focus:border-pine focus:outline-none text-sm text-charcoal placeholder:text-muted/60"
+                className="w-full px-4 py-3 bg-ivory border border-pine/25 focus:border-pine focus:outline-none text-sm text-charcoal placeholder:text-muted/60"
               />
               <p className="text-[11px] text-muted mt-1">
                 Akan dicetak di halaman depan dengan tipografi editorial Kalapaper.
@@ -751,7 +750,7 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
                 value={colophonText}
                 onChange={(e) => setColophonText(e.target.value)}
                 placeholder="Contoh: Dipotret sepanjang Agustus 2026 bersama Raka & Naya. Untuk kenangan yang tak ingin lekas pudar."
-                className="w-full px-4 py-3 bg-ivory border-[1.5px] border-pine/50 focus:border-pine focus:outline-none text-sm text-charcoal placeholder:text-muted/60"
+                className="w-full px-4 py-3 bg-ivory border border-pine/25 focus:border-pine focus:outline-none text-sm text-charcoal placeholder:text-muted/60"
               />
             </div>
           </div>
@@ -775,8 +774,8 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
             <button
               type="button"
               onClick={() => setPhotoSource("upload")}
-              className={`flex items-center justify-center gap-2 py-3 px-4 text-xs sm:text-sm font-bold border-[1.5px] transition-all ${photoSource === "upload"
-                  ? "bg-pine text-ivory border-pine shadow-[2.5px_2.5px_0px_0px_#E5A91A]"
+              className={`flex items-center justify-center gap-2 py-3 px-4 text-xs sm:text-sm font-semibold border transition-all ${photoSource === "upload"
+                  ? "bg-pine text-ivory border-pine"
                   : "bg-ivory text-pine border-pine/40 hover:border-pine"
                 }`}
             >
@@ -786,8 +785,8 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
             <button
               type="button"
               onClick={() => setPhotoSource("gdrive")}
-              className={`flex items-center justify-center gap-2 py-3 px-4 text-xs sm:text-sm font-bold border-[1.5px] transition-all ${photoSource === "gdrive"
-                  ? "bg-pine text-ivory border-pine shadow-[2.5px_2.5px_0px_0px_#E5A91A]"
+              className={`flex items-center justify-center gap-2 py-3 px-4 text-xs sm:text-sm font-semibold border transition-all ${photoSource === "gdrive"
+                  ? "bg-pine text-ivory border-pine"
                   : "bg-ivory text-pine border-pine/40 hover:border-pine"
                 }`}
             >
@@ -798,7 +797,7 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
 
           {photoSource === "upload" ? (
             <div className="space-y-4">
-              <label className="block border-2 border-dashed border-pine/60 bg-ivory hover:bg-turmeric/10 transition-colors p-6 sm:p-8 text-center cursor-pointer">
+              <label className="block border border-dashed border-pine/40 bg-ivory hover:bg-offwhite transition-colors p-6 sm:p-8 text-center cursor-pointer">
                 <input
                   type="file"
                   accept="image/jpeg,image/png,image/webp,image/heic"
@@ -891,7 +890,7 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
                 value={gdriveLink}
                 onChange={(e) => setGdriveLink(e.target.value)}
                 placeholder="https://drive.google.com/drive/folders/..."
-                className="w-full px-4 py-3 bg-ivory border-[1.5px] border-pine/50 focus:border-pine focus:outline-none text-sm text-charcoal"
+                className="w-full px-4 py-3 bg-ivory border border-pine/25 focus:border-pine focus:outline-none text-sm text-charcoal"
               />
               <p className="text-xs text-muted">
                 Pastikan akses folder sudah diatur ke{" "}
@@ -915,7 +914,7 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
               value={customerNotes}
               onChange={(e) => setCustomerNotes(e.target.value)}
               placeholder="Contoh: Foto nomor 01 jadikan halaman pembuka, sisanya urutkan sesuai nama file."
-              className="w-full px-4 py-2.5 bg-ivory border-[1.5px] border-pine/50 focus:border-pine focus:outline-none text-sm text-charcoal"
+              className="w-full px-4 py-2.5 bg-ivory border border-pine/25 focus:border-pine focus:outline-none text-sm text-charcoal"
             />
           </div>
         </section>
@@ -946,7 +945,7 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
                 value={customerName}
                 onChange={(e) => setCustomerName(e.target.value)}
                 placeholder="Nama penerima paket"
-                className="w-full px-4 py-3 bg-ivory border-[1.5px] border-pine/50 focus:border-pine focus:outline-none text-sm"
+                className="w-full px-4 py-3 bg-ivory border border-pine/25 focus:border-pine focus:outline-none text-sm"
               />
             </div>
 
@@ -964,7 +963,7 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
                 value={customerEmail}
                 onChange={(e) => setCustomerEmail(e.target.value)}
                 placeholder="nama@email.com"
-                className="w-full px-4 py-3 bg-ivory border-[1.5px] border-pine/50 focus:border-pine focus:outline-none text-sm"
+                className="w-full px-4 py-3 bg-ivory border border-pine/25 focus:border-pine focus:outline-none text-sm"
               />
             </div>
 
@@ -982,7 +981,7 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
                 value={customerWhatsapp}
                 onChange={(e) => setCustomerWhatsapp(e.target.value)}
                 placeholder="0812xxxxxxxx"
-                className="w-full px-4 py-3 bg-ivory border-[1.5px] border-pine/50 focus:border-pine focus:outline-none text-sm"
+                className="w-full px-4 py-3 bg-ivory border border-pine/25 focus:border-pine focus:outline-none text-sm"
               />
               <p className="text-[11px] text-muted mt-1">
                 Digunakan untuk konfirmasi preview layout &amp; update nomor resi pengiriman.
@@ -1003,7 +1002,7 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
                 value={shippingAddress}
                 onChange={(e) => setShippingAddress(e.target.value)}
                 placeholder="Nama jalan, nomor rumah, RT/RW, kelurahan, kecamatan, kota/kabupaten, kode pos"
-                className="w-full px-4 py-3 bg-ivory border-[1.5px] border-pine/50 focus:border-pine focus:outline-none text-sm"
+                className="w-full px-4 py-3 bg-ivory border border-pine/25 focus:border-pine focus:outline-none text-sm"
               />
             </div>
           </div>
@@ -1055,7 +1054,7 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
           <div className="flex justify-center py-3 px-2 bg-ivory border border-pine/20 min-h-[268px] items-center">
             {sidebarPreviewTab === "cover" ? (
               <div
-                className={`relative border-[1.5px] border-pine shadow-[5px_5px_0px_0px_rgba(30,77,54,0.35)] transition-all duration-300 flex flex-col justify-between p-5 ${size === "A6" ? "w-44 h-60" : "w-52 h-72"
+                className={`relative border border-pine/25 shadow-sm transition-all duration-300 flex flex-col justify-between p-5 ${size === "A6" ? "w-44 h-60" : "w-52 h-72"
                   }`}
                 style={{
                   backgroundColor: activeCover.hex,
@@ -1212,15 +1211,14 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
           </p>
         </div>
 
-        <div className="paper-card-subtle p-4 flex items-start gap-3 text-xs text-muted">
-          <Sparkles className="w-4 h-4 text-turmeric shrink-0 mt-0.5" />
+        <div className="paper-card-subtle p-4 text-xs text-muted">
           <p className="leading-relaxed">
             Bingung memilih jumlah foto atau butuh bantuan sebelum pesan? Hubungi kami di Instagram{" "}
             <a
               href="https://instagram.com/kalapaperid"
               target="_blank"
               rel="noopener noreferrer"
-              className="font-bold text-pine underline"
+              className="font-semibold text-pine underline"
             >
               @kalapaperid
             </a>
@@ -1230,7 +1228,7 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
       </aside>
 
       {/* Mobile Sticky Checkout Bar (< lg) */}
-      <div className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-offwhite/95 backdrop-blur-sm border-t-2 border-pine px-4 py-3 shadow-[0_-4px_16px_rgba(30,77,54,0.12)]">
+      <div className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-offwhite/95 backdrop-blur-sm border-t border-pine/20 px-4 py-3 shadow-sm">
         <div className="max-w-7xl mx-auto flex items-center justify-between gap-3">
           <div className="min-w-0">
             <p className="text-[10px] font-mono uppercase tracking-wider text-pine/80 truncate">

@@ -9,7 +9,7 @@
   --turmeric-hover: #D49812;
   --charcoal: #2B2B2B;
   --muted: #5C5952;
-  --border-subtle: rgba(30, 77, 54, 0.22);
+  --border-subtle: rgba(30, 77, 54, 0.18);
 }
 
 @theme inline {
@@ -34,84 +34,76 @@ body {
   background-color: var(--ivory);
   color: var(--charcoal);
   font-family: var(--font-plus-jakarta), -apple-system, BlinkMacSystemFont, sans-serif;
-  background-image:
-    radial-gradient(rgba(30, 77, 54, 0.045) 1px, transparent 0);
-  background-size: 24px 24px;
 }
 
 /* Tactile indie press & stationery utilities */
 .paper-card {
   background-color: var(--offwhite);
-  border: 1.5px solid var(--pine);
-  box-shadow: 4px 4px 0px 0px var(--pine);
-  transition: transform 180ms ease, box-shadow 180ms ease;
+  border: 1px solid rgba(30, 77, 54, 0.2);
+  box-shadow: 0 1px 2px rgba(30, 77, 54, 0.05);
+  transition: border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
 }
 
 .paper-card-hover:hover {
-  transform: translate(-2px, -2px);
-  box-shadow: 6px 6px 0px 0px var(--pine);
+  border-color: rgba(30, 77, 54, 0.45);
+  box-shadow: 0 8px 24px -12px rgba(30, 77, 54, 0.16);
+  transform: translateY(-2px);
 }
 
 .paper-card-subtle {
   background-color: var(--offwhite);
-  border: 1.5px solid rgba(30, 77, 54, 0.28);
+  border: 1px solid rgba(30, 77, 54, 0.16);
 }
 
 .editorial-btn-primary {
-  background-color: var(--turmeric);
-  color: var(--pine);
-  border: 1.5px solid var(--pine);
-  box-shadow: 3px 3px 0px 0px var(--pine);
-  font-weight: 700;
-  transition: transform 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
+  background-color: var(--pine);
+  color: var(--ivory);
+  border: 1px solid var(--pine);
+  font-weight: 600;
+  transition: background-color 150ms ease, transform 150ms ease;
 }
 
 .editorial-btn-primary:hover {
-  background-color: var(--turmeric-hover);
-  transform: translate(-1.5px, -1.5px);
-  box-shadow: 4.5px 4.5px 0px 0px var(--pine);
+  background-color: var(--pine-dark);
 }
 
 .editorial-btn-primary:active {
-  transform: translate(1.5px, 1.5px);
-  box-shadow: 1.5px 1.5px 0px 0px var(--pine);
+  transform: translateY(1px);
 }
 
 .editorial-btn-secondary {
   background-color: var(--offwhite);
   color: var(--pine);
-  border: 1.5px solid var(--pine);
-  box-shadow: 3px 3px 0px 0px var(--pine);
+  border: 1px solid rgba(30, 77, 54, 0.35);
   font-weight: 600;
-  transition: transform 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
+  transition: background-color 150ms ease, border-color 150ms ease;
 }
 
 .editorial-btn-secondary:hover {
   background-color: var(--ivory);
-  transform: translate(-1.5px, -1.5px);
-  box-shadow: 4.5px 4.5px 0px 0px var(--pine);
+  border-color: var(--pine);
 }
 
 .stitch-divider {
   background-image: repeating-linear-gradient(
     to right,
-    var(--pine) 0px,
-    var(--pine) 8px,
-    transparent 8px,
-    transparent 16px
+    rgba(30, 77, 54, 0.35) 0px,
+    rgba(30, 77, 54, 0.35) 6px,
+    transparent 6px,
+    transparent 14px
   );
-  height: 2px;
+  height: 1px;
 }
 
 .stitch-vertical {
   background-image: repeating-linear-gradient(
     to bottom,
-    var(--pine) 0px,
-    var(--pine) 7px,
-    transparent 7px,
-    transparent 13px
+    rgba(30, 77, 54, 0.35) 0px,
+    rgba(30, 77, 54, 0.35) 6px,
+    transparent 6px,
+    transparent 12px
   );
-  width: 2px;
+  width: 1px;
 }
 
 ::selection {

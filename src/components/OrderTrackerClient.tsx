@@ -145,7 +145,7 @@ export function OrderTrackerClient() {
             value={inputCode}
             onChange={(e) => setInputCode(e.target.value.toUpperCase())}
             placeholder="Contoh: KLP-2026001"
-            className="flex-1 px-4 py-3.5 bg-ivory border-[1.5px] border-pine font-mono text-base font-bold tracking-wider text-pine placeholder:text-muted/50 focus:outline-none focus:ring-2 focus:ring-turmeric"
+            className="flex-1 px-4 py-3.5 bg-ivory border border-pine/30 focus:border-pine font-mono text-base font-bold tracking-wider text-pine placeholder:text-muted/50 focus:outline-none"
           />
           <button
             type="submit"
@@ -250,14 +250,14 @@ export function OrderTrackerClient() {
                       key={step.key}
                       className={`flex items-start gap-4 p-4 border transition-colors ${
                         isCurrent || isCompletedFinal
-                          ? "bg-ivory border-pine shadow-[3px_3px_0px_0px_#E5A91A]"
+                          ? "bg-ivory border-pine ring-1 ring-pine/20"
                           : isDone
-                            ? "bg-offwhite border-pine/35"
+                            ? "bg-offwhite border-pine/25"
                             : "bg-offwhite/50 border-pine/15 opacity-60"
                       }`}
                     >
                       <div
-                        className={`w-8 h-8 shrink-0 flex items-center justify-center border-[1.5px] font-mono text-xs font-bold ${
+                        className={`w-8 h-8 shrink-0 flex items-center justify-center border font-mono text-xs font-bold ${
                           isDone
                             ? "bg-pine text-turmeric border-pine"
                             : isCurrent
@@ -340,7 +340,7 @@ export function OrderTrackerClient() {
 
           {/* Lanjutkan Pembayaran jika masih pending */}
           {order.payment_status === "pending_payment" && order.payment_url && (
-            <div className="bg-turmeric/20 border-[1.5px] border-pine p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="bg-turmeric/15 border border-pine/25 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="space-y-1">
                 <p className="font-serif text-base font-bold text-pine">
                   Menunggu Pembayaran Midtrans

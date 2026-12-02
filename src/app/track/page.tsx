@@ -27,11 +27,11 @@ export default function TrackOrderPage() {
 
       <main className="flex-1 py-12 sm:py-16">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="max-w-2xl mx-auto text-center mb-10 space-y-3">
-            <span className="inline-block text-xs font-mono font-bold uppercase tracking-[0.22em] text-pine bg-turmeric/25 border border-pine/40 px-3 py-1">
-              Pelacakan Real-Time
-            </span>
-            <h1 className="font-serif text-3xl sm:text-4xl font-bold text-pine tracking-tight">
+          <div className="max-w-2xl mx-auto text-center mb-10 space-y-2.5">
+            <p className="text-xs font-mono uppercase tracking-[0.18em] text-muted">
+              Lacak Pesanan
+            </p>
+            <h1 className="font-serif text-3xl sm:text-4xl font-semibold text-pine tracking-tight">
               Cek Status Pesanan Zine Kamu
             </h1>
             <p className="text-sm sm:text-base text-muted leading-relaxed">

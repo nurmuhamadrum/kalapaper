@@ -8,7 +8,6 @@ import { NavButton } from "./NavButton";
 
 const NAV_LINKS = [
   { href: "/#katalog", label: "Katalog" },
-  { href: "/#cara-pesan", label: "Cara Pesan" },
   { href: "/#galeri", label: "Galeri" },
   { href: "/track", label: "Lacak Pesanan" },
 ];
@@ -17,7 +16,7 @@ export function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   return (
-    <header className="sticky top-0 z-50 bg-ivory/95 backdrop-blur-sm border-b-2 border-pine">
+    <header className="sticky top-0 z-50 bg-ivory/95 backdrop-blur-sm border-b border-pine/15">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-20">
           {/* Logo */}
@@ -58,7 +57,7 @@ export function Navbar() {
           <button
             type="button"
             onClick={() => setMobileOpen((prev) => !prev)}
-            className="md:hidden inline-flex items-center justify-center p-2 border-[1.5px] border-pine bg-offwhite text-pine rounded-sm"
+            className="md:hidden inline-flex items-center justify-center p-2 border border-pine/25 bg-offwhite text-pine rounded-sm"
             aria-label={mobileOpen ? "Tutup menu" : "Buka menu"}
             aria-expanded={mobileOpen}
           >
@@ -69,7 +68,7 @@ export function Navbar() {
 
       {/* Mobile Drawer */}
       {mobileOpen && (
-        <div className="md:hidden border-t-[1.5px] border-pine bg-offwhite">
+        <div className="md:hidden border-t border-pine/15 bg-offwhite">
           <div className="px-4 pt-3 pb-5 space-y-2">
             {NAV_LINKS.map((item) => (
               <Link

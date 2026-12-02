@@ -116,7 +116,7 @@ export function AdminLoginClient() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="admin@kalapaper.id"
-                className="w-full px-4 py-3 bg-ivory border-[1.5px] border-pine/50 focus:border-pine focus:outline-none text-sm"
+                className="w-full px-4 py-3 bg-ivory border border-pine/25 focus:border-pine focus:outline-none text-sm"
               />
             </div>
 
@@ -134,7 +134,7 @@ export function AdminLoginClient() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
-                className="w-full px-4 py-3 bg-ivory border-[1.5px] border-pine/50 focus:border-pine focus:outline-none text-sm"
+                className="w-full px-4 py-3 bg-ivory border border-pine/25 focus:border-pine focus:outline-none text-sm"
               />
             </div>
 
