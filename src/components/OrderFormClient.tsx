@@ -63,7 +63,7 @@ export function OrderFormClient() {
   const [pageCount, setPageCount] = useState<PageCount>(
     initialPagesParam === 24 || initialPagesParam === 32 ? initialPagesParam : 24
   );
-  const [coverColor, setCoverColor] = useState<CoverColorId>("kuning_kunyit");
+  const [coverColor, setCoverColor] = useState<CoverColorId>("kuning");
   const [layoutTheme, setLayoutTheme] = useState<LayoutThemeId>("minimalist_editorial");
   const [coverTitle, setCoverTitle] = useState("");
   const [colophonText, setColophonText] = useState("");
@@ -410,7 +410,9 @@ export function OrderFormClient() {
                           selected ? "text-ivory/80" : "text-muted"
                         }`}
                       >
-                        {opt === "A6" ? "10,5 × 14,8 cm (Saku)" : "14,8 × 21 cm (Klasik)"}
+                        {opt === "A6"
+                          ? "10,5 × 14,8 cm (Saku • ¼ A4)"
+                          : "14,8 × 21 cm (Klasik • ½ A4)"}
                       </p>
                     </button>
                   );

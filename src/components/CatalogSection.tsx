@@ -39,7 +39,9 @@ export function CatalogSection({ products }: CatalogSectionProps) {
           {products.map((product) => {
             const isPopular = product.badge === "Paling Populer";
             const dimensionLabel =
-              product.size === "A6" ? "10,5 × 14,8 cm (Saku)" : "14,8 × 21 cm (Editorial)";
+              product.size === "A6"
+                ? "10,5 × 14,8 cm (Saku • ¼ A4)"
+                : "14,8 × 21 cm (Editorial • ½ A4)";
 
             return (
               <article

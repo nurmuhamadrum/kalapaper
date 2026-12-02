@@ -34,8 +34,8 @@ Akses ke dashboard operasional bengkel (`/admin`) dilindungi autentikasi **Supab
 
 - **Landing Page Editorial (`/`)**: Hero dengan showcase *Kuning Kunyit Edition*, panduan 3 langkah pemesanan, katalog produk dinamis dari tabel `products` Supabase (dengan *fallback* data default), galeri detail kertas & jahitan benang, serta footer kolofon penerbit indie.
 - **Form Pemesanan Custom (`/order`)**:
-  - **Ukuran & Halaman**: Kombinasi ukuran `A6` (10,5 × 14,8 cm) / `A5` (14,8 × 21 cm) dan `24` / `32` halaman, dengan jumlah 1–20 eksemplar.
-  - **4 Pilihan Warna Cover Bertekstur (220 gsm)**: *Kuning Kunyit*, *Putih Gading*, *Hijau Pinus*, dan *Hitam Arang* — masing-masing dengan warna benang jilid serasi.
+  - **Ukuran & Halaman (Berbasis Kertas A4)**: Kombinasi ukuran `A6` (10,5 × 14,8 cm — ¼ A4, A4 dipotong dua lalu dilipat) / `A5` (14,8 × 21 cm — ½ A4, 1 lembar A4 dilipat dua) dan `24` / `32` halaman, dengan jumlah 1–20 eksemplar.
+  - **4 Pilihan Warna Cover Bertekstur (220 gsm)**: *Kuning*, *Biru*, *Hijau*, dan *Merah Muda* (palet pastel Concorde / Linen) — masing-masing dengan warna benang jilid serasi.
   - **4 Tema Template Layout**: *Minimalist Editorial*, *Photo Walk / Travel*, *Couple / Anniversary*, dan *Film Strip*.
   - **Live Preview Cover Buku**: Menampilkan judul cover depan, teks kolofon belakang, ukuran, jumlah halaman, tema, serta kalkulasi total harga secara langsung.
   - **Unggah Foto Fleksibel**: Upload multiple foto langsung ke private bucket **Supabase Storage (`customer-photos`)** (maks. 10 MB per foto; mendukung JPEG, PNG, WebP, HEIC) atau menyertakan tautan folder **Google Drive**.
@@ -50,12 +50,12 @@ Akses ke dashboard operasional bengkel (`/admin`) dilindungi autentikasi **Supab
 
 | Varian | Ukuran | Kapasitas Foto | Harga Satuan |
 | :--- | :--- | :--- | ---: |
-| **A6 Pocket Zine 24 Hal** | 10,5 × 14,8 cm | 20–24 Foto | Rp89.000 |
-| **A6 Pocket Zine 32 Hal** *(via `/order`)* | 10,5 × 14,8 cm | 26–32 Foto | Rp109.000 |
-| **A5 Pocket Zine 24 Hal** | 14,8 × 21 cm | 22–28 Foto | Rp129.000 |
-| **A5 Pocket Zine 32 Hal** | 14,8 × 21 cm | 28–36 Foto | Rp159.000 |
+| **A6 Pocket Zine 24 Hal** | 10,5 × 14,8 cm (¼ A4) | 20–24 Foto | Rp89.000 |
+| **A6 Pocket Zine 32 Hal** *(via `/order`)* | 10,5 × 14,8 cm (¼ A4) | 26–32 Foto | Rp109.000 |
+| **A5 Pocket Zine 24 Hal** | 14,8 × 21 cm (½ A4) | 22–28 Foto | Rp129.000 |
+| **A5 Pocket Zine 32 Hal** | 14,8 × 21 cm (½ A4) | 28–36 Foto | Rp159.000 |
 
-> Spesifikasi standar seluruh varian: Cover **Concorde / Linen 220 gsm**, kertas isi **Matte Double Side 120 gsm**, jilid **Jahit Benang Manual (Saddle-Stitched)**, estimasi **PO 3–5 hari kerja**.
+> Spesifikasi standar seluruh varian: Cover **Concorde / Linen Pastel 220 gsm** (*Kuning*, *Biru*, *Hijau*, *Merah Muda*), kertas isi **Matte Double Side 120 gsm**, jilid **Jahit Benang Manual (Saddle-Stitched)**, estimasi **PO 3–5 hari kerja**. Seluruh ukuran dicetak dari lembar **A4** (`A5` = 1 lembar A4 dilipat dua; `A6` = A4 dipotong dua lalu dilipat).
 
 ---
 
@@ -118,6 +118,7 @@ kala-paper/
 │   └── types/
 │       └── database.ts         # Definisi tipe TypeScript untuk skema Supabase
 ├── supabase/
+│   ├── migrations/             # Skrip migrasi SQL inkremental untuk DB aktif
 │   └── schema.sql              # DDL tabel, sequence order code, RPC tracking, RLS, & storage
 └── .env.example                # Template variabel environment
 ```
@@ -160,6 +161,7 @@ cp .env.example .env.local
    - Private Storage bucket `customer-photos` (maks. 10 MB/file) + policy unggah & akses admin.
    - Seed data 3 produk katalog awal.
 3. Buat akun admin melalui **Supabase Dashboard → Authentication → Users** untuk masuk ke `/admin`.
+4. *(Jika memperbarui dari skema warna cover lama)* Jalankan [`supabase/migrations/20261202_update_cover_colors.sql`](./supabase/migrations/20261202_update_cover_colors.sql) di **SQL Editor** untuk memperbarui constraint `order_items.cover_color` ke 4 warna baru (`kuning`, `biru`, `hijau`, `merah_muda`).
 
 ### 4. Konfigurasi Pembayaran OrderHero
 - Arahkan URL webhook callback di dashboard OrderHero ke `https://<domain-anda>/api/webhooks/orderhero`.

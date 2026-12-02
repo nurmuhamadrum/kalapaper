@@ -1,11 +1,7 @@
 export type ZineSize = "A6" | "A5";
 export type PageCount = 24 | 32;
 
-export type CoverColorId =
-  | "kuning_kunyit"
-  | "putih_gading"
-  | "hijau_pinus"
-  | "hitam_arang";
+export type CoverColorId = "kuning" | "biru" | "hijau" | "merah_muda";
 
 export type LayoutThemeId =
   | "minimalist_editorial"

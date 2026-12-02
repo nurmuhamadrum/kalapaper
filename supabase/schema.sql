@@ -98,7 +98,7 @@ CREATE TABLE IF NOT EXISTS public.order_items (
   size TEXT NOT NULL CHECK (size IN ('A6', 'A5')),
   page_count INTEGER NOT NULL CHECK (page_count IN (24, 32)),
   cover_color TEXT NOT NULL CHECK (
-    cover_color IN ('kuning_kunyit', 'putih_gading', 'hijau_pinus', 'hitam_arang')
+    cover_color IN ('kuning', 'biru', 'hijau', 'merah_muda')
   ),
   layout_theme TEXT NOT NULL CHECK (
     layout_theme IN ('minimalist_editorial', 'photo_walk', 'couple_anniversary', 'film_strip')

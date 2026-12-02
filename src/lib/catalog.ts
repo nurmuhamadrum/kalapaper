@@ -101,36 +101,36 @@ export interface CoverColorOption {
 
 export const COVER_COLORS: CoverColorOption[] = [
   {
-    id: "kuning_kunyit",
-    name: "Kuning Kunyit",
-    hex: "#E5A91A",
+    id: "kuning",
+    name: "Kuning",
+    hex: "#D4D49E",
     textHex: "#1E4D36",
     threadColor: "Benang Hijau Pinus",
-    paperNote: "Linen Tekstur 220 gsm (Signature)",
+    paperNote: "Concorde / Linen Pastel 220 gsm",
   },
   {
-    id: "putih_gading",
-    name: "Putih Gading",
-    hex: "#F5F2EB",
+    id: "biru",
+    name: "Biru",
+    hex: "#8DCADA",
+    textHex: "#1E4D36",
+    threadColor: "Benang Hijau Pinus / Putih",
+    paperNote: "Concorde / Linen Pastel 220 gsm",
+  },
+  {
+    id: "hijau",
+    name: "Hijau",
+    hex: "#8EC69C",
     textHex: "#1E4D36",
     threadColor: "Benang Hijau Pinus / Krem",
-    paperNote: "Concorde Warm Ivory 220 gsm",
+    paperNote: "Concorde / Linen Pastel 220 gsm",
   },
   {
-    id: "hijau_pinus",
-    name: "Hijau Pinus",
-    hex: "#1E4D36",
-    textHex: "#FAF8F3",
-    threadColor: "Benang Kuning Kunyit",
-    paperNote: "Linen Deep Pine 220 gsm",
-  },
-  {
-    id: "hitam_arang",
-    name: "Hitam Arang",
-    hex: "#2B2B2B",
-    textHex: "#FAF8F3",
-    threadColor: "Benang Gading / Emas",
-    paperNote: "Linen Matte Charcoal 220 gsm",
+    id: "merah_muda",
+    name: "Merah Muda",
+    hex: "#DACFD8",
+    textHex: "#1E4D36",
+    threadColor: "Benang Hijau Pinus / Krem",
+    paperNote: "Concorde / Linen Pastel 220 gsm",
   },
 ];
 
@@ -279,8 +279,16 @@ export function formatIDR(amount: number): string {
   }).format(amount);
 }
 
-export function getCoverColorMeta(id: CoverColorId): CoverColorOption {
-  return COVER_COLORS.find((c) => c.id === id) ?? COVER_COLORS[0];
+const LEGACY_COVER_COLOR_MAP: Record<string, CoverColorId> = {
+  kuning_kunyit: "kuning",
+  putih_gading: "kuning",
+  hijau_pinus: "hijau",
+  hitam_arang: "biru",
+};
+
+export function getCoverColorMeta(id: CoverColorId | string): CoverColorOption {
+  const mappedId = LEGACY_COVER_COLOR_MAP[id] ?? id;
+  return COVER_COLORS.find((c) => c.id === mappedId) ?? COVER_COLORS[0];
 }
 
 export function getLayoutThemeMeta(id: LayoutThemeId): LayoutThemeOption {

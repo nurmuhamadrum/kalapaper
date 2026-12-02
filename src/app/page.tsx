@@ -99,7 +99,7 @@ const GALLERY_ITEMS = [
     tag: "Palet Cover",
     title: "4 Pilihan Kertas Bertekstur Concorde / Linen 220 gsm",
     caption:
-      "Kuning Kunyit, Putih Gading, Hijau Pinus, dan Hitam Arang — masing-masing dengan serat kertas yang terasa di ujung jari.",
+      "Kuning, Biru, Hijau, dan Merah Muda — masing-masing dengan serat kertas halus yang terasa di ujung jari.",
     span: "md:col-span-7",
     aspect: "aspect-[4/3]",
   },
