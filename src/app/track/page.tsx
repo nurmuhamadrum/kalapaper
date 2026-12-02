@@ -7,7 +7,7 @@ import { OrderTrackerClient } from "@/components/OrderTrackerClient";
 export const metadata: Metadata = {
   title: "Cek Status Pesanan",
   description:
-    "Lacak status pembayaran OrderHero dan progres cetak serta jahit tangan custom photo zine Kalapaper Anda.",
+    "Lacak status pembayaran Midtrans dan progres cetak serta jahit tangan custom photo zine Kalapaper Anda.",
 };
 
 export default function TrackOrderPage() {
@@ -25,8 +25,8 @@ export default function TrackOrderPage() {
               Cek Status Pesanan Zine Kamu
             </h1>
             <p className="text-sm sm:text-base text-muted leading-relaxed">
-              Pantau verifikasi pembayaran OrderHero hingga tahap desain layout, cetak matte,
-              jahit benang manual, dan pengiriman.
+              Pantau verifikasi pembayaran Midtrans hingga tahap desain layout, cetak matte,
+              jahit benang manual, dan pengiriman gratis ongkir ke seluruh Indonesia.
             </p>
           </div>
 

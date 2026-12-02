@@ -187,7 +187,7 @@ export const ORDER_STATUS_STEPS: Array<{
     key: "pending_payment",
     label: "Menunggu Pembayaran",
     shortLabel: "Menunggu Bayar",
-    description: "Pesanan tercatat. Selesaikan pembayaran via OrderHero agar segera masuk antrean.",
+    description: "Pesanan tercatat. Selesaikan pembayaran via Midtrans agar segera masuk antrean.",
   },
   {
     key: "payment_received",
@@ -224,7 +224,7 @@ export const PAYMENT_STATUS_META: Record<
     badgeClass: "bg-turmeric/20 text-pine border-turmeric",
   },
   paid: {
-    label: "Lunas (OrderHero)",
+    label: "Lunas (Midtrans)",
     badgeClass: "bg-pine text-ivory border-pine",
   },
   expired: {

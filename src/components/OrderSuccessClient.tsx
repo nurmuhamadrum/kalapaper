@@ -53,8 +53,9 @@ export function OrderSuccessClient() {
   useEffect(() => {
     if (!orderCode) return;
     let active = true;
+    let retryTimer: ReturnType<typeof setTimeout> | null = null;
 
-    (async () => {
+    const loadAndRetryIfPending = async (attempt = 0) => {
       try {
         const res = await fetch(
           `/api/orders/track?code=${encodeURIComponent(orderCode)}`,
@@ -62,17 +63,29 @@ export function OrderSuccessClient() {
         );
         if (active && res.ok) {
           const data = await res.json();
-          setOrder(data.order ?? null);
+          const fetchedOrder = (data.order ?? null) as OrderTrackingPayload | null;
+          setOrder(fetchedOrder);
+
+          // Jika baru kembali dari Midtrans dan status masih pending_payment,
+          // lakukan sinkronisasi ulang otomatis maksimal 2 kali (jeda 2.5 detik)
+          if (fetchedOrder?.payment_status === "pending_payment" && attempt < 2) {
+            retryTimer = setTimeout(() => {
+              if (active) void loadAndRetryIfPending(attempt + 1);
+            }, 2500);
+          }
         }
       } catch {
         // Tetap tampilkan kode pesanan meski belum tersambung DB
       } finally {
         if (active) setLoading(false);
       }
-    })();
+    };
+
+    void loadAndRetryIfPending(0);
 
     return () => {
       active = false;
+      if (retryTimer) clearTimeout(retryTimer);
     };
   }, [orderCode]);
 
@@ -107,7 +120,7 @@ export function OrderSuccessClient() {
           <div className="space-y-1">
             <p className="text-xs font-mono uppercase tracking-[0.2em] font-bold text-pine">
               {isPaid
-                ? "Pembayaran Terverifikasi • OrderHero"
+                ? "Pembayaran Terverifikasi • Midtrans"
                 : "Konfirmasi Pesanan Kalapaper"}
             </p>
             <h1 className="font-serif text-2xl sm:text-3xl font-bold text-pine">
@@ -120,8 +133,8 @@ export function OrderSuccessClient() {
 
         <p className="text-sm text-charcoal/85 leading-relaxed">
           {isPaid
-            ? "Pembayaran Anda melalui OrderHero telah kami terima. Tim bengkel Kalapaper segera menata layout foto Anda dan memulai proses cetak serta jahit benang manual (PO 3–5 hari kerja)."
-            : "Jika Anda baru saja menyelesaikan pembayaran di OrderHero, status akan diperbarui secara otomatis dalam beberapa detik melalui webhook. Simpan kode pesanan di bawah ini untuk memantau progres pengerjaan."}
+            ? "Pembayaran Anda melalui Midtrans telah kami terima. Tim bengkel Kalapaper segera menata layout foto Anda dan memulai proses cetak serta jahit benang manual (PO 3–5 hari kerja)."
+            : "Jika Anda baru saja menyelesaikan pembayaran di Midtrans, status akan diperbarui secara otomatis dalam beberapa detik melalui webhook. Simpan kode pesanan di bawah ini untuk memantau progres pengerjaan."}
         </p>
 
         {/* Order Code Card */}
@@ -221,7 +234,7 @@ export function OrderSuccessClient() {
                   rel="noopener noreferrer"
                   className="editorial-btn-primary w-full inline-flex items-center justify-center gap-2 py-3 px-4 text-xs rounded-sm"
                 >
-                  Selesaikan Pembayaran di OrderHero
+                  Selesaikan Pembayaran di Midtrans
                   <ExternalLink className="w-3.5 h-3.5" />
                 </a>
               </div>

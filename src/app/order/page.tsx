@@ -27,7 +27,8 @@ export default function OrderPage() {
             </h1>
             <p className="text-sm sm:text-base text-muted leading-relaxed">
               Pilih spesifikasi buku saku, warna kertas cover bertekstur, tema layout, lalu unggah
-              foto kenanganmu. Pembayaran otomatis terhubung dengan OrderHero.
+              foto kenanganmu. Pembayaran otomatis terhubung dengan Midtrans &amp; gratis ongkir ke
+              seluruh Indonesia.
             </p>
           </div>
 

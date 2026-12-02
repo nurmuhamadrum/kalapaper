@@ -180,6 +180,82 @@ export function AdminDashboardClient({
     }
   };
 
+  const handleQuickMarkPaid = async () => {
+    if (!selectedOrder) return;
+    setSaving(true);
+    setSaveFeedback(null);
+
+    const nextOrderStatus: OrderStatus =
+      selectedOrder.order_status === "pending_payment" ||
+      selectedOrder.order_status === "cancelled"
+        ? "payment_received"
+        : selectedOrder.order_status;
+
+    try {
+      const res = await fetch(`/api/admin/orders/${selectedOrder.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          payment_status: "paid",
+          order_status: nextOrderStatus,
+        }),
+      });
+
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "Gagal menandai pembayaran lunas.");
+      }
+
+      const updated = data.order as Order;
+      setOrders((prev) =>
+        prev.map((o) => (o.id === updated.id ? updated : o))
+      );
+      setEditPaymentStatus(updated.payment_status);
+      setEditOrderStatus(updated.order_status);
+      setSaveFeedback("Pembayaran Midtrans ditandai Lunas & status menjadi Pembayaran Diterima.");
+    } catch (err) {
+      setSaveFeedback(
+        err instanceof Error ? err.message : "Gagal menandai lunas."
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleSyncMidtrans = async () => {
+    if (!selectedOrder) return;
+    setSaving(true);
+    setSaveFeedback(null);
+
+    try {
+      const res = await fetch(`/api/admin/orders/${selectedOrder.id}/sync`, {
+        method: "POST",
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "Gagal menyinkronkan status Midtrans.");
+      }
+
+      const updated = data.order as Order;
+      setOrders((prev) =>
+        prev.map((o) => (o.id === updated.id ? updated : o))
+      );
+      setEditPaymentStatus(updated.payment_status);
+      setEditOrderStatus(updated.order_status);
+      setSaveFeedback(
+        data.synced
+          ? "Status berhasil disinkronkan dari Midtrans."
+          : "Status di Midtrans masih menunggu pembayaran (belum settlement)."
+      );
+    } catch (err) {
+      setSaveFeedback(
+        err instanceof Error ? err.message : "Gagal sinkronisasi Midtrans."
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const handleLoadCustomerPhotos = async (orderId: string, paths: string[]) => {
     if (paths.length === 0) return;
     setLoadingPhotos(true);
@@ -268,7 +344,7 @@ export function AdminDashboardClient({
           {[
             { label: "Total Pesanan", value: String(metrics.totalOrders), note: "Semua status" },
             {
-              label: "Lunas (OrderHero)",
+              label: "Lunas (Midtrans)",
               value: String(metrics.paidCount),
               note: "Terverifikasi bayar",
             },
@@ -430,7 +506,7 @@ export function AdminDashboardClient({
                       {selectedOrder.order_code}
                     </h2>
                     <p className="text-xs text-muted mt-0.5">
-                      OrderHero Ref:{" "}
+                      Midtrans Ref:{" "}
                       <span className="font-mono text-charcoal">
                         {selectedOrder.payment_reference_id || "—"}
                       </span>
@@ -626,6 +702,45 @@ export function AdminDashboardClient({
                   );
                 })}
 
+                {/* Aksi Cepat Konfirmasi Pembayaran Midtrans */}
+                {selectedOrder.payment_status === "pending_payment" && (
+                  <div className="bg-turmeric/20 border-[1.5px] border-pine p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div className="space-y-0.5">
+                      <p className="text-xs font-bold uppercase tracking-wider text-pine">
+                        Konfirmasi Pembayaran Midtrans
+                      </p>
+                      <p className="text-xs text-charcoal/85">
+                        Sudah menerima konfirmasi pembayaran lunas di Midtrans untuk{" "}
+                        <strong>{selectedOrder.customer_name}</strong>? Klik sekali untuk verifikasi &amp; mulai antrean.
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap gap-2 shrink-0">
+                      <button
+                        type="button"
+                        onClick={handleSyncMidtrans}
+                        disabled={saving}
+                        className="editorial-btn-secondary inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 text-xs rounded-sm disabled:opacity-60 cursor-pointer"
+                      >
+                        <RefreshCw className={`w-3.5 h-3.5 ${saving ? "animate-spin" : ""}`} />
+                        Cek Status Midtrans
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleQuickMarkPaid}
+                        disabled={saving}
+                        className="editorial-btn-primary inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs rounded-sm disabled:opacity-60 cursor-pointer"
+                      >
+                        {saving ? (
+                          <Loader2 className="w-4 h-4 animate-spin" />
+                        ) : (
+                          <CheckCircle2 className="w-4 h-4" />
+                        )}
+                        Tandai Lunas (Midtrans)
+                      </button>
+                    </div>
+                  </div>
+                )}
+
                 {/* Form Update Status Produksi */}
                 <form
                   onSubmit={handleSaveOrder}
@@ -656,7 +771,7 @@ export function AdminDashboardClient({
 
                     <div>
                       <label className="block text-[11px] font-bold uppercase tracking-wider text-pine mb-1">
-                        Status Pembayaran (OrderHero)
+                        Status Pembayaran (Midtrans)
                       </label>
                       <select
                         value={editPaymentStatus}

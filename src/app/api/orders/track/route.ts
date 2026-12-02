@@ -4,6 +4,7 @@ import {
   createServerSupabaseClient,
   isSupabaseServerConfigured,
 } from "@/lib/supabase/server";
+import { syncOrderPaymentWithMidtrans } from "@/lib/midtrans-sync";
 import type { OrderTrackingPayload } from "@/types/database";
 
 /**
@@ -33,6 +34,9 @@ export async function GET(request: NextRequest) {
   }
 
   try {
+    // Sinkronkan status dengan Midtrans Status API bila pesanan masih pending_payment
+    await syncOrderPaymentWithMidtrans(rawCode);
+
     // Prioritaskan fungsi RPC get_order_tracking (SECURITY DEFINER)
     const supabase = await createServerSupabaseClient();
     const { data, error } = await supabase.rpc("get_order_tracking", {

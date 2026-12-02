@@ -1,6 +1,6 @@
 -- ============================================================================
 -- KALAPAPER — Supabase PostgreSQL Schema, RLS Policies & Storage Bucket
--- Custom Photo Zine & Pocket Photobook (Saddle-Stitched) + OrderHero Payment
+-- Custom Photo Zine & Pocket Photobook (Saddle-Stitched) + Midtrans Payment
 -- ============================================================================
 
 -- Aktifkan ekstensi UUID jika belum aktif
@@ -57,8 +57,8 @@ CREATE TABLE IF NOT EXISTS public.orders (
   shipping_address TEXT NOT NULL,
   total_amount INTEGER NOT NULL CHECK (total_amount > 0),
 
-  -- Integrasi Pembayaran OrderHero
-  payment_provider TEXT NOT NULL DEFAULT 'orderhero',
+  -- Integrasi Pembayaran Midtrans
+  payment_provider TEXT NOT NULL DEFAULT 'midtrans',
   payment_reference_id TEXT,
   payment_url TEXT,
   payment_status TEXT NOT NULL DEFAULT 'pending_payment'

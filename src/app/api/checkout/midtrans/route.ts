@@ -4,12 +4,11 @@ import {
   LAYOUT_THEMES,
   VARIANT_PRICING,
   getCoverColorMeta,
-  getLayoutThemeMeta,
 } from "@/lib/catalog";
 import {
-  buildOrderHeroPayload,
-  createOrderHeroTransaction,
-} from "@/lib/orderhero";
+  buildMidtransSnapPayload,
+  createMidtransSnapTransaction,
+} from "@/lib/midtrans";
 import {
   createAdminSupabaseClient,
   isSupabaseServerConfigured,
@@ -126,7 +125,7 @@ export async function POST(request: NextRequest) {
 
     const quantity = Math.max(1, Math.min(20, Number(body.quantity) || 1));
     const unitPrice = variant.price;
-    const totalAmount = unitPrice * quantity;
+    const totalAmount = unitPrice * quantity; // Gratis ongkir seluruh Indonesia (Rp 0)
 
     const appUrl =
       process.env.NEXT_PUBLIC_APP_URL ||
@@ -134,7 +133,6 @@ export async function POST(request: NextRequest) {
       "http://localhost:3000";
 
     const coverColorMeta = getCoverColorMeta(coverColor);
-    const layoutThemeMeta = getLayoutThemeMeta(layoutTheme);
 
     let orderId: string | null = null;
     let orderCode = generateFallbackOrderCode();
@@ -144,7 +142,6 @@ export async function POST(request: NextRequest) {
     if (isSupabaseServerConfigured() && process.env.SUPABASE_SERVICE_ROLE_KEY) {
       const supabaseAdmin = createAdminSupabaseClient();
 
-      // Cari product_id yang cocok bila tersedia di tabel products
       const { data: matchedProduct } = await supabaseAdmin
         .from("products")
         .select("id, name, price_idr")
@@ -157,7 +154,6 @@ export async function POST(request: NextRequest) {
       const resolvedTotal = resolvedUnitPrice * quantity;
       const resolvedProductName = matchedProduct?.name ?? variant.name;
 
-      // Insert ke tabel orders (order_code otomatis di-generate oleh DB default generate_order_code())
       const { data: createdOrder, error: orderError } = await supabaseAdmin
         .from("orders")
         .insert({
@@ -166,7 +162,7 @@ export async function POST(request: NextRequest) {
           customer_whatsapp: customerWhatsapp,
           shipping_address: shippingAddress,
           total_amount: resolvedTotal,
-          payment_provider: "orderhero",
+          payment_provider: "midtrans",
           payment_status: "pending_payment",
           order_status: "pending_payment",
         })
@@ -189,7 +185,6 @@ export async function POST(request: NextRequest) {
       orderCode = createdOrder.order_code;
       savedToDatabase = true;
 
-      // Insert detail kustomisasi zine ke tabel order_items
       const { error: itemError } = await supabaseAdmin.from("order_items").insert({
         order_id: createdOrder.id,
         product_id: matchedProduct?.id ?? null,
@@ -213,42 +208,31 @@ export async function POST(request: NextRequest) {
         console.error("[Checkout] Failed to insert order_items:", itemError);
       }
 
-      // 2. Buat transaksi / invoice di OrderHero
-      const orderHeroPayload = buildOrderHeroPayload({
+      // 2. Buat transaksi Snap di Midtrans
+      const snapPayload = buildMidtransSnapPayload({
         orderCode,
         amount: resolvedTotal,
-        description: `Kalapaper ${resolvedProductName} — "${coverTitle}" (${coverColorMeta.name}, ${layoutThemeMeta.name})`,
+        itemSku: `KLP-${size}-${pageCount}`,
+        itemName: `${resolvedProductName} (${coverColorMeta.name})`,
+        unitPrice: resolvedUnitPrice,
+        quantity,
         customer: {
           name: customerName,
           email: customerEmail,
           phone: customerWhatsapp,
           address: shippingAddress,
         },
-        items: [
-          {
-            sku: `KLP-${size}-${pageCount}`,
-            name: `${resolvedProductName} (${coverColorMeta.name})`,
-            quantity,
-            price: resolvedUnitPrice,
-          },
-        ],
         appUrl,
-        metadata: {
-          size,
-          page_count: pageCount,
-          cover_color: coverColor,
-          layout_theme: layoutTheme,
-        },
       });
 
-      const orderHeroTx = await createOrderHeroTransaction(orderHeroPayload);
+      const midtransTx = await createMidtransSnapTransaction(snapPayload, appUrl);
 
-      // 3. Simpan payment_reference_id & payment_url ke baris orders
+      // 3. Simpan payment_reference_id (snap_token) & payment_url (redirect_url) ke orders
       await supabaseAdmin
         .from("orders")
         .update({
-          payment_reference_id: orderHeroTx.referenceId,
-          payment_url: orderHeroTx.paymentUrl,
+          payment_reference_id: midtransTx.referenceId,
+          payment_url: midtransTx.paymentUrl,
         })
         .eq("id", createdOrder.id);
 
@@ -258,36 +242,32 @@ export async function POST(request: NextRequest) {
         order_id: orderId,
         order_code: orderCode,
         total_amount: resolvedTotal,
-        payment_provider: "orderhero",
-        payment_mode: orderHeroTx.mode,
-        payment_reference_id: orderHeroTx.referenceId,
-        payment_url: orderHeroTx.paymentUrl,
+        payment_provider: "midtrans",
+        payment_mode: midtransTx.mode,
+        snap_token: midtransTx.snapToken,
+        payment_reference_id: midtransTx.referenceId,
+        payment_url: midtransTx.paymentUrl,
       });
     }
 
     // Mode Preview Lokal (ketika Supabase belum dikonfigurasi di .env.local)
-    const fallbackPayload = buildOrderHeroPayload({
+    const snapPayload = buildMidtransSnapPayload({
       orderCode,
       amount: totalAmount,
-      description: `Kalapaper ${variant.name} — "${coverTitle}" (${coverColorMeta.name})`,
+      itemSku: `KLP-${size}-${pageCount}`,
+      itemName: `${variant.name} (${coverColorMeta.name})`,
+      unitPrice,
+      quantity,
       customer: {
         name: customerName,
         email: customerEmail,
         phone: customerWhatsapp,
         address: shippingAddress,
       },
-      items: [
-        {
-          sku: `KLP-${size}-${pageCount}`,
-          name: `${variant.name} (${coverColorMeta.name})`,
-          quantity,
-          price: unitPrice,
-        },
-      ],
       appUrl,
     });
 
-    const orderHeroTx = await createOrderHeroTransaction(fallbackPayload);
+    const midtransTx = await createMidtransSnapTransaction(snapPayload, appUrl);
 
     return NextResponse.json({
       success: true,
@@ -296,15 +276,21 @@ export async function POST(request: NextRequest) {
       order_id: null,
       order_code: orderCode,
       total_amount: totalAmount,
-      payment_provider: "orderhero",
-      payment_mode: orderHeroTx.mode,
-      payment_reference_id: orderHeroTx.referenceId,
-      payment_url: orderHeroTx.paymentUrl,
+      payment_provider: "midtrans",
+      payment_mode: midtransTx.mode,
+      snap_token: midtransTx.snapToken,
+      payment_reference_id: midtransTx.referenceId,
+      payment_url: midtransTx.paymentUrl,
     });
   } catch (error) {
-    console.error("[Checkout] Unexpected error:", error);
+    console.error("[Midtrans Checkout] Unexpected error:", error);
     return NextResponse.json(
-      { error: "Terjadi kesalahan saat memproses checkout. Silakan coba lagi." },
+      {
+        error:
+          error instanceof Error
+            ? error.message
+            : "Terjadi kesalahan saat memproses checkout Midtrans. Silakan coba lagi.",
+      },
       { status: 500 }
     );
   }

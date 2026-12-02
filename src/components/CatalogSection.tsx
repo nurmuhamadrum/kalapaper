@@ -28,9 +28,9 @@ export function CatalogSection({ products }: CatalogSectionProps) {
             </p>
           </div>
           <p className="text-xs font-mono uppercase tracking-wider text-pine/80 border-l-2 border-turmeric pl-3">
-            Pre-Order 3–5 Hari Kerja
+            Gratis Ongkir Seluruh Indonesia
             <br />
-            Harga sudah termasuk jasa layout
+            Pre-Order 3–5 Hari Kerja • Sudah Termasuk Jasa Layout
           </p>
         </div>
 

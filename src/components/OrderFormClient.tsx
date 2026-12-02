@@ -48,7 +48,8 @@ interface CheckoutSuccessResponse {
   demo_mode?: boolean;
   order_code: string;
   total_amount: number;
-  payment_mode: "api" | "fallback_redirect";
+  payment_mode: "snap" | "preview";
+  snap_token?: string | null;
   payment_reference_id: string;
   payment_url: string;
 }
@@ -204,9 +205,9 @@ export function OrderFormClient() {
         uploadedPaths = await uploadPhotosToSupabase();
       }
 
-      setUploadProgressText("Menyimpan pesanan & menyiapkan tagihan OrderHero...");
+      setUploadProgressText("Menyimpan pesanan & menyiapkan tagihan Midtrans...");
 
-      const response = await fetch("/api/checkout/orderhero", {
+      const response = await fetch("/api/checkout/midtrans", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -236,14 +237,13 @@ export function OrderFormClient() {
 
       const result = data as CheckoutSuccessResponse;
 
-      // Jika terhubung langsung ke API OrderHero produksi, langsung arahkan pelanggan ke halaman pembayaran
-      if (result.payment_mode === "api" && result.payment_url) {
-        setUploadProgressText("Mengarahkan ke halaman pembayaran OrderHero...");
+      // Jika terhubung ke Midtrans Snap produksi/sandbox, langsung arahkan pelanggan ke halaman pembayaran Midtrans
+      if (result.payment_mode === "snap" && result.payment_url) {
+        setUploadProgressText("Mengarahkan ke halaman pembayaran Midtrans...");
         window.location.href = result.payment_url;
         return;
       }
 
-      // Jika fallback redirect / mode demo lokal, tampilkan panel handoff yang jelas
       setCheckoutHandoff(result);
     } catch (err) {
       setErrorMsg(
@@ -265,7 +265,7 @@ export function OrderFormClient() {
     }
   };
 
-  // Tampilan handoff pembayaran OrderHero (saat mode fallback_redirect / preview)
+  // Tampilan handoff saat mode preview lokal (MIDTRANS_SERVER_KEY belum dikonfigurasi)
   if (checkoutHandoff) {
     return (
       <div className="max-w-2xl mx-auto paper-card p-7 sm:p-10 space-y-6">
@@ -278,7 +278,7 @@ export function OrderFormClient() {
               Pesanan Tercatat • Menunggu Pembayaran
             </p>
             <h2 className="font-serif text-2xl sm:text-3xl font-bold text-pine">
-              Siap Menuju Pembayaran OrderHero
+              Siap Menuju Pembayaran Midtrans
             </h2>
           </div>
         </div>
@@ -331,37 +331,45 @@ export function OrderFormClient() {
             </dd>
           </div>
           <div>
+            <dt className="text-xs text-muted">Ongkos Kirim</dt>
+            <dd className="font-semibold text-pine">Gratis (Seluruh Indonesia)</dd>
+          </div>
+          <div>
             <dt className="text-xs text-muted">Provider Pembayaran</dt>
-            <dd className="font-medium text-charcoal">OrderHero (orderhero.id)</dd>
+            <dd className="font-medium text-charcoal">Midtrans Snap</dd>
           </div>
         </dl>
 
-        {checkoutHandoff.demo_mode && (
-          <div className="bg-turmeric/15 border border-turmeric p-4 text-xs text-charcoal leading-relaxed">
-            <strong className="text-pine">Mode Preview Lokal:</strong> Kredensial{" "}
-            <code className="font-mono bg-ivory px-1">SUPABASE_SERVICE_ROLE_KEY</code> atau{" "}
-            <code className="font-mono bg-ivory px-1">ORDERHERO_API_KEY</code> belum diisi pada{" "}
-            <code className="font-mono bg-ivory px-1">.env.local</code>, sehingga tombol di bawah
-            mengarahkan ke URL fallback OrderHero.
-          </div>
-        )}
+        <div className="bg-turmeric/15 border border-turmeric p-4 text-xs text-charcoal leading-relaxed">
+          <strong className="text-pine">Mode Preview Lokal:</strong>{" "}
+          {checkoutHandoff.demo_mode ? (
+            <>
+              <code className="font-mono bg-ivory px-1">SUPABASE_SERVICE_ROLE_KEY</code> atau{" "}
+              <code className="font-mono bg-ivory px-1">MIDTRANS_SERVER_KEY</code> belum diisi pada{" "}
+              <code className="font-mono bg-ivory px-1">.env.local</code>, sehingga pembayaran Midtrans Snap belum aktif.
+            </>
+          ) : (
+            <>
+              <code className="font-mono bg-ivory px-1">MIDTRANS_SERVER_KEY</code> belum diisi pada{" "}
+              <code className="font-mono bg-ivory px-1">.env.local</code>. Pesanan sudah tersimpan di Supabase; lengkapi kunci Midtrans untuk mengaktifkan halaman pembayaran otomatis.
+            </>
+          )}
+        </div>
 
         <div className="flex flex-col sm:flex-row gap-3 pt-2">
-          <a
-            href={checkoutHandoff.payment_url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="editorial-btn-primary flex-1 inline-flex items-center justify-center gap-2 px-6 py-3.5 text-sm rounded-sm"
-          >
-            Lanjutkan ke OrderHero
-            <ExternalLink className="w-4 h-4" />
-          </a>
           <Link
             href={`/order/success?order_id=${encodeURIComponent(checkoutHandoff.order_code)}`}
+            className="editorial-btn-primary flex-1 inline-flex items-center justify-center gap-2 px-6 py-3.5 text-sm rounded-sm"
+          >
+            Lihat Halaman Konfirmasi
+            <ArrowRight className="w-4 h-4" />
+          </Link>
+          <Link
+            href={`/track?code=${encodeURIComponent(checkoutHandoff.order_code)}`}
             className="editorial-btn-secondary inline-flex items-center justify-center gap-2 px-5 py-3.5 text-sm rounded-sm"
           >
-            Halaman Konfirmasi
-            <ArrowRight className="w-4 h-4" />
+            Lacak Pesanan
+            <ExternalLink className="w-4 h-4" />
           </Link>
         </div>
       </div>
@@ -1078,6 +1086,12 @@ export function OrderFormClient() {
               <dt className="text-muted">Jumlah</dt>
               <dd className="font-semibold text-charcoal text-right">{quantity} buku</dd>
             </div>
+            <div className="flex justify-between gap-2">
+              <dt className="text-muted">Ongkos Kirim</dt>
+              <dd className="font-bold text-pine text-right">
+                Gratis <span className="font-normal text-muted">(Seluruh Indonesia)</span>
+              </dd>
+            </div>
             <div className="flex justify-between gap-2 pt-3 mt-2 border-t-[1.5px] border-pine/25 items-baseline">
               <dt className="text-sm font-bold text-pine">Total Estimasi</dt>
               <dd className="font-serif text-2xl font-extrabold text-pine">
@@ -1123,8 +1137,9 @@ export function OrderFormClient() {
 
           <p className="text-[11px] text-muted text-center leading-relaxed">
             Pembayaran diproses aman melalui{" "}
-            <strong className="text-pine">OrderHero (orderhero.id)</strong>. Estimasi pengerjaan
-            cetak &amp; jahit tangan 3–5 hari kerja setelah pembayaran terverifikasi.
+            <strong className="text-pine">Midtrans</strong> (QRIS, VA, E-Wallet) &amp;{" "}
+            <strong className="text-pine">gratis ongkir seluruh Indonesia</strong>. Estimasi cetak
+            &amp; jahit tangan 3–5 hari kerja.
           </p>
         </div>
 

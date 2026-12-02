@@ -67,9 +67,9 @@ const ORDER_STEPS = [
     number: "03",
     title: "Bayar & Proses Cetak Jahit Tangan (PO 3–5 Hari)",
     description:
-      "Selesaikan pembayaran secara praktis melalui OrderHero. Tim bengkel kami akan menata layout, mencetak matte dua sisi, dan menjahitnya manual satu per satu.",
+      "Selesaikan pembayaran secara praktis melalui Midtrans (QRIS, Virtual Account, atau E-Wallet) dengan gratis ongkir ke seluruh Indonesia. Tim bengkel kami akan menata layout, mencetak matte dua sisi, dan menjahitnya manual satu per satu.",
     icon: CreditCard,
-    detail: "Notifikasi Progres Real-Time via Kode Pesanan",
+    detail: "Gratis Ongkir Seluruh Indonesia • Pelacakan Real-Time",
   },
 ];
 
@@ -403,7 +403,8 @@ export default async function HomePage() {
                 </h2>
                 <p className="text-sm sm:text-base text-ivory/80 leading-relaxed">
                   Mulai pesan custom photo zine pertamamu hari ini — proses pemesanan kurang dari 5
-                  menit, pembayaran aman lewat OrderHero, dan progres bisa dilacak kapan saja.
+                  menit, pembayaran aman lewat Midtrans, gratis ongkir ke seluruh Indonesia, dan
+                  progres bisa dilacak kapan saja.
                 </p>
               </div>
               <div className="flex flex-col sm:flex-row lg:flex-col gap-3 w-full lg:w-auto shrink-0">

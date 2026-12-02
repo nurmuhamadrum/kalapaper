@@ -16,7 +16,7 @@ import type { Order } from "@/types/database";
 export const metadata: Metadata = {
   title: "Admin Dashboard Bengkel",
   description:
-    "Dashboard admin Kalapaper untuk memantau pesanan, pembayaran OrderHero, unduhan foto, dan status produksi.",
+    "Dashboard admin Kalapaper untuk memantau pesanan, pembayaran Midtrans, unduhan foto, dan status produksi.",
 };
 
 export const dynamic = "force-dynamic";
@@ -51,7 +51,7 @@ export default async function AdminDashboardPage() {
               <li>
                 Salin <code className="font-mono font-bold">.env.example</code> menjadi{" "}
                 <code className="font-mono font-bold">.env.local</code> dan isi kredensial
-                Supabase &amp; OrderHero.
+                Supabase &amp; Midtrans.
               </li>
               <li>
                 Jalankan seluruh query di{" "}

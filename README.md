@@ -1,6 +1,6 @@
 # Kalapaper — Custom Photo Zine & Pocket Photobook
 
-Aplikasi web e-commerce & pemesanan custom untuk **Kalapaper** (*Memories & Stories*) — buku saku photo zine jilid jahit benang manual (*saddle-stitched*), dibangun dengan **Next.js 16 (App Router)**, **React 19**, **TypeScript**, **Tailwind CSS 4**, **Supabase**, dan integrasi pembayaran **OrderHero (`https://orderhero.id/`)**.
+Aplikasi web e-commerce & pemesanan custom untuk **Kalapaper** (*Memories & Stories*) — buku saku photo zine jilid jahit benang manual (*saddle-stitched*), dibangun dengan **Next.js 16 (App Router)**, **React 19**, **TypeScript**, **Tailwind CSS 4**, **Supabase**, dan integrasi payment gateway **Midtrans Snap** dengan **Gratis Ongkir ke Seluruh Indonesia**.
 
 ![Kalapaper — Hero Landing Page](./docs/screenshots/landing-hero.png)
 
@@ -24,7 +24,7 @@ Pelanggan dapat menentukan ukuran, jumlah halaman, jumlah eksemplar, warna cover
 | ![Cek Status Pesanan](./docs/screenshots/track-order.png) | ![Konfirmasi Pesanan](./docs/screenshots/order-success.png) |
 
 ### 4. Login Admin Bengkel (`/admin/login`)
-Akses ke dashboard operasional bengkel (`/admin`) dilindungi autentikasi **Supabase Auth** untuk memantau pesanan masuk, status pembayaran OrderHero, mengunduh foto pelanggan via *signed URL*, serta memperbarui progres produksi dan nomor resi.
+Akses ke dashboard operasional bengkel (`/admin`) dilindungi autentikasi **Supabase Auth** untuk memantau pesanan masuk, status pembayaran Midtrans, mengunduh foto pelanggan via *signed URL*, serta memperbarui progres produksi dan nomor resi.
 
 ![Kalapaper — Login Admin Bengkel](./docs/screenshots/admin-login.png)
 
@@ -39,10 +39,10 @@ Akses ke dashboard operasional bengkel (`/admin`) dilindungi autentikasi **Supab
   - **4 Tema Template Layout**: *Minimalist Editorial*, *Photo Walk / Travel*, *Couple / Anniversary*, dan *Film Strip*.
   - **Live Preview Cover Buku**: Menampilkan judul cover depan, teks kolofon belakang, ukuran, jumlah halaman, tema, serta kalkulasi total harga secara langsung.
   - **Unggah Foto Fleksibel**: Upload multiple foto langsung ke private bucket **Supabase Storage (`customer-photos`)** (maks. 10 MB per foto; mendukung JPEG, PNG, WebP, HEIC) atau menyertakan tautan folder **Google Drive**.
-  - **Checkout OrderHero**: Terhubung ke `POST /api/checkout/orderhero` dengan kode pesanan unik (`KLP-YYYYNNN`, contoh `KLP-2026001`) dan halaman konfirmasi `/order/success?order_id=...`.
-- **Webhook Pembayaran OrderHero (`POST /api/webhooks/orderhero`)**: Verifikasi *HMAC-SHA256 signature* atau *static secret token* (`ORDERHERO_WEBHOOK_SECRET`), normalisasi status (`paid`, `expired`, `failed`, `pending_payment`), dan pembaruan otomatis `payment_status` serta `order_status` di Supabase.
+  - **Checkout Midtrans Snap & Gratis Ongkir**: Terhubung ke `POST /api/checkout/midtrans` yang menyimpan pesanan ke Supabase dengan kode unik (`KLP-YYYYNNN`, contoh `KLP-2026001`), menerapkan **Gratis Ongkir ke Seluruh Indonesia (Rp 0)**, lalu mengarahkan pelanggan ke halaman pembayaran **Midtrans Snap** (QRIS, Virtual Account, E-Wallet, Kartu).
+- **Webhook Pembayaran Midtrans (`POST /api/webhooks/midtrans`)**: Verifikasi `signature_key` **SHA-512** resmi Midtrans (`order_id + status_code + gross_amount + ServerKey`), normalisasi status (`settlement`, `capture`, `pending`, `expire`, `deny`, `cancel`), dan pembaruan otomatis `payment_status` serta `order_status` di Supabase.
 - **Cek Status Pesanan Real-Time (`/track`)**: Pelacakan 5 tahap progres (*Menunggu Pembayaran → Pembayaran Diterima → Desain Layout → Proses Cetak & Jahit Tangan → Dikirim*) melalui fungsi RPC `get_order_tracking` yang aman tanpa mengekspos email, nomor WhatsApp, maupun alamat pelanggan.
-- **Admin Dashboard Bengkel (`/admin` & `/admin/login`)**: Dilindungi **Supabase Auth** untuk pencarian/filter pesanan, pembaruan status produksi, status pembayaran, nomor resi, catatan admin, dan pembuatan *signed URL* (aktif 15 menit) untuk mengunduh foto pelanggan.
+- **Admin Dashboard Bengkel (`/admin` & `/admin/login`)**: Dilindungi **Supabase Auth** untuk pencarian/filter pesanan, konfirmasi pembayaran 1-klik (*"Tandai Lunas (Midtrans)"*), pembaruan status produksi, nomor resi, catatan admin, dan pembuatan *signed URL* (aktif 15 menit) untuk mengunduh foto pelanggan.
 
 ---
 
@@ -55,7 +55,7 @@ Akses ke dashboard operasional bengkel (`/admin`) dilindungi autentikasi **Supab
 | **A5 Pocket Zine 24 Hal** | 14,8 × 21 cm (½ A4) | 22–28 Foto | Rp129.000 |
 | **A5 Pocket Zine 32 Hal** | 14,8 × 21 cm (½ A4) | 28–36 Foto | Rp159.000 |
 
-> Spesifikasi standar seluruh varian: Cover **Concorde / Linen Pastel 220 gsm** (*Kuning*, *Biru*, *Hijau*, *Merah Muda*), kertas isi **Matte Double Side 120 gsm**, jilid **Jahit Benang Manual (Saddle-Stitched)**, estimasi **PO 3–5 hari kerja**. Seluruh ukuran dicetak dari lembar **A4** (`A5` = 1 lembar A4 dilipat dua; `A6` = A4 dipotong dua lalu dilipat).
+> Spesifikasi standar seluruh varian: Cover **Concorde / Linen Pastel 220 gsm** (*Kuning*, *Biru*, *Hijau*, *Merah Muda*), kertas isi **Matte Double Side 120 gsm**, jilid **Jahit Benang Manual (Saddle-Stitched)**, **Gratis Ongkir ke Seluruh Indonesia**, estimasi **PO 3–5 hari kerja**. Seluruh ukuran dicetak dari lembar **A4** (`A5` = 1 lembar A4 dilipat dua; `A6` = A4 dipotong dua lalu dilipat).
 
 ---
 
@@ -66,7 +66,7 @@ Akses ke dashboard operasional bengkel (`/admin`) dilindungi autentikasi **Supab
 - **Styling & Tipografi**: Tailwind CSS `4`, Google Fonts (`Fraunces` & `Plus Jakarta Sans`), ikon `lucide-react`
 - **Sistem Warna Editorial**: Ivory `#F5F2EB`, Off-White `#FAF8F3`, Pine `#1E4D36`, Turmeric `#E5A91A`, Charcoal `#2B2B2B`
 - **Backend, Auth & Storage**: Supabase (`@supabase/supabase-js`, `@supabase/ssr`, PostgreSQL + RLS + Private Storage Bucket)
-- **Payment Gateway**: OrderHero (`https://orderhero.id/`)
+- **Payment Gateway**: Midtrans Snap (`https://midtrans.com/`)
 
 ---
 
@@ -85,8 +85,8 @@ Akses ke dashboard operasional bengkel (`/admin`) dilindungi autentikasi **Supab
 ### API Route Handlers
 | Method & Endpoint | Akses | Fungsi |
 | :--- | :--- | :--- |
-| `POST /api/checkout/orderhero` | Publik | Validasi custom order, simpan ke `orders` & `order_items`, lalu buat transaksi/URL OrderHero |
-| `POST /api/webhooks/orderhero` | Webhook | Verifikasi `ORDERHERO_WEBHOOK_SECRET` (HMAC/token) dan sinkronisasi status pembayaran di DB |
+| `POST /api/checkout/midtrans` | Publik | Validasi custom order, simpan ke `orders` & `order_items`, lalu buat transaksi Snap Midtrans (`redirect_url`) |
+| `POST /api/webhooks/midtrans` | Webhook | Verifikasi `signature_key` SHA-512 Midtrans dan sinkronisasi status pembayaran di Supabase |
 | `GET /api/orders/track?code=...` | Publik | Ambil progres pesanan melalui RPC aman `get_order_tracking` tanpa data sensitif |
 | `PATCH /api/admin/orders/[id]` | Admin Auth | Perbarui `order_status`, `payment_status`, `tracking_number`, dan `admin_notes` |
 | `POST /api/admin/photos/signed-url` | Admin Auth | Buat *signed URL* sementara (15 menit) untuk foto di private bucket `customer-photos` |
@@ -114,7 +114,7 @@ kala-paper/
 │   ├── components/             # Komponen UI client & server (Navbar, Footer, OrderForm, dll.)
 │   ├── lib/
 │   │   ├── catalog.ts          # Katalog default, harga varian, warna cover, tema, status meta
-│   │   ├── orderhero.ts        # Helper payload transaksi, verifikasi webhook, & mapping status
+│   │   ├── midtrans.ts         # Helper Midtrans Snap API, verifikasi SHA-512, & mapping status
 │   │   └── supabase/           # Client & Server Supabase helpers
 │   └── types/
 │       └── database.ts         # Definisi tipe TypeScript untuk skema Supabase
@@ -134,23 +134,22 @@ npm install
 ```
 
 ### 2. Konfigurasi Environment Variables
-Salin [`.env.example`](./.env.example) menjadi `.env.local` lalu lengkapi kredensial Supabase dan OrderHero:
+Salin [`.env.example`](./.env.example) menjadi `.env.local` lalu lengkapi kredensial Supabase dan Midtrans:
 ```bash
 cp .env.example .env.local
 ```
 
 | Variabel | Wajib | Keterangan |
 | :--- | :---: | :--- |
-| `NEXT_PUBLIC_APP_URL` | Ya | Base URL aplikasi untuk redirect & callback OrderHero (default lokal: `http://localhost:3000`) |
+| `NEXT_PUBLIC_APP_URL` | Ya | Base URL aplikasi untuk redirect finish Midtrans & pelacakan (default lokal: `http://localhost:3000`) |
 | `NEXT_PUBLIC_SUPABASE_URL` | Ya | Project URL dari **Supabase Dashboard → Project Settings → API** |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Ya | Public anon key Supabase |
-| `SUPABASE_SERVICE_ROLE_KEY` | Ya | Service role key untuk API server (`/api/checkout/orderhero` & `/api/webhooks/orderhero`) |
-| `ORDERHERO_API_URL` | Opsional* | Endpoint pembuatan transaksi OrderHero (default: `https://orderhero.id/api/v1/transactions`) |
-| `ORDERHERO_API_KEY` | Opsional* | API Key OrderHero (`Bearer` / `X-API-Key`) |
-| `ORDERHERO_WEBHOOK_SECRET` | Produksi | Rahasia verifikasi webhook callback OrderHero |
-| `ORDERHERO_CHECKOUT_FALLBACK_URL` | Opsional | URL fallback checkout OrderHero bila API key belum aktif atau saat pengujian lokal |
+| `SUPABASE_SERVICE_ROLE_KEY` | Ya | Service role key untuk API server (`/api/checkout/midtrans` & `/api/webhooks/midtrans`) |
+| `MIDTRANS_IS_PRODUCTION` | Ya | Set `false` untuk mode **Sandbox** testing, atau `true` untuk **Production** |
+| `MIDTRANS_SERVER_KEY` | Ya* | Server Key dari **Midtrans Dashboard → Settings → Access Keys** |
+| `NEXT_PUBLIC_MIDTRANS_CLIENT_KEY` | Opsional | Client Key Midtrans |
 
-*\*Jika `ORDERHERO_API_KEY` belum diisi, sistem otomatis berjalan dalam mode `fallback_redirect` ke `ORDERHERO_CHECKOUT_FALLBACK_URL` dengan query parameter pesanan lengkap. Jika Supabase belum dikonfigurasi, katalog publik tetap tampil memakai data default dan checkout berjalan dalam mode preview lokal.*
+*\*Jika `MIDTRANS_SERVER_KEY` belum diisi, checkout berjalan dalam mode `preview` lokal menuju halaman konfirmasi `/order/success`. Jika Supabase belum dikonfigurasi, katalog publik tetap tampil memakai data default.*
 
 ### 3. Setup Database & Storage Supabase
 1. Buka **Supabase Dashboard → SQL Editor**.
@@ -162,11 +161,13 @@ cp .env.example .env.local
    - Private Storage bucket `customer-photos` (maks. 10 MB/file) + policy unggah & akses admin.
    - Seed data 3 produk katalog awal.
 3. Buat akun admin melalui **Supabase Dashboard → Authentication → Users** untuk masuk ke `/admin`.
-4. *(Jika memperbarui dari skema warna cover lama)* Jalankan [`supabase/migrations/20261202_update_cover_colors.sql`](./supabase/migrations/20261202_update_cover_colors.sql) di **SQL Editor** untuk memperbarui constraint `order_items.cover_color` ke 4 warna baru (`kuning`, `biru`, `hijau`, `merah_muda`).
+4. *(Jika memperbarui dari skema warna cover lama)* Jalankan [`supabase/migrations/20261202_update_cover_colors.sql`](./supabase/migrations/20261202_update_cover_colors.sql) di **SQL Editor**.
+5. *(Jika memperbarui dari payment provider lama)* Jalankan [`supabase/migrations/20261202_switch_to_midtrans.sql`](./supabase/migrations/20261202_switch_to_midtrans.sql) di **SQL Editor**.
 
-### 4. Konfigurasi Pembayaran OrderHero
-- Arahkan URL webhook callback di dashboard OrderHero ke `https://<domain-anda>/api/webhooks/orderhero`.
-- Struktur payload transaksi dan pemetaan status webhook terisolasi di [`src/lib/orderhero.ts`](./src/lib/orderhero.ts) agar mudah disesuaikan dengan skema API akun OrderHero Anda.
+### 4. Konfigurasi Pembayaran Midtrans
+1. Masuk ke **Midtrans Dashboard** (Sandbox / Production) → **Settings → Access Keys**, salin `Server Key` ke `MIDTRANS_SERVER_KEY` pada `.env.local`.
+2. Buka **Settings → Configuration → Payment Notification URL**, lalu arahkan ke `https://<domain-anda>/api/webhooks/midtrans`.
+3. Pengaturan payload Snap dan verifikasi signature SHA-512 terisolasi di [`src/lib/midtrans.ts`](./src/lib/midtrans.ts).
 
 ### 5. Mengganti Video Proses di Hero *(Opsional)*
 Video *auto-play* pada Hero Section dimuat dari `public/videos/hero-zine-process.mp4` dengan gambar poster `public/images/hero-video-poster.jpg` melalui komponen [`HeroProcessVideo.tsx`](./src/components/HeroProcessVideo.tsx). Saat rekaman asli proses pembuatan zine A5 & A6 sudah siap, cukup ganti kedua file tersebut (disarankan rasio portrait `3:4`, codec H.264 `yuv420p`, `-movflags +faststart`, tanpa audio atau muted).

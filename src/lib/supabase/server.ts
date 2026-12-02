@@ -46,8 +46,8 @@ export async function createServerSupabaseClient() {
 
 /**
  * Supabase Admin Client (Service Role) khusus untuk operasi backend terpercaya:
- * - Pembuatan pesanan & order_items di /api/checkout/orderhero
- * - Pembaruan status pembayaran dari webhook /api/webhooks/orderhero
+ * - Pembuatan pesanan & order_items di /api/checkout/midtrans
+ * - Pembaruan status pembayaran dari webhook /api/webhooks/midtrans
  * - Signed URL download foto di dashboard admin
  */
 export function createAdminSupabaseClient() {
