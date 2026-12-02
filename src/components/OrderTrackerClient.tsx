@@ -6,6 +6,7 @@ import Link from "next/link";
 import {
   AlertCircle,
   Check,
+  Copy,
   ExternalLink,
   Loader2,
   Package,
@@ -24,7 +25,6 @@ import {
 import type { OrderStatus, OrderTrackingPayload } from "@/types/database";
 
 function getStepIndex(status: OrderStatus): number {
-  if (status === "completed") return ORDER_STATUS_STEPS.length - 1;
   return ORDER_STATUS_STEPS.findIndex((s) => s.key === status);
 }
 
@@ -37,9 +37,20 @@ export function OrderTrackerClient() {
   const [order, setOrder] = useState<OrderTrackingPayload | null>(null);
   const [loading, setLoading] = useState(Boolean(initialCode));
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [copiedTracking, setCopiedTracking] = useState(false);
   const [searchedCode, setSearchedCode] = useState<string | null>(
     initialCode ? initialCode.trim().toUpperCase() : null
   );
+
+  const handleCopyTracking = async (trackingNumber: string) => {
+    try {
+      await navigator.clipboard.writeText(trackingNumber);
+      setCopiedTracking(true);
+      window.setTimeout(() => setCopiedTracking(false), 2000);
+    } catch {
+      // Fallback ignored if clipboard permission unavailable
+    }
+  };
 
   const performLookup = useCallback(async (codeToSearch: string) => {
     const clean = codeToSearch.trim().toUpperCase();
@@ -229,14 +240,16 @@ export function OrderTrackerClient() {
               </h3>
               <ol className="space-y-4">
                 {ORDER_STATUS_STEPS.map((step, index) => {
-                  const isDone = currentStepIdx > index;
-                  const isCurrent = currentStepIdx === index;
+                  const isCompletedFinal =
+                    order.order_status === "completed" && step.key === "completed";
+                  const isDone = currentStepIdx > index || isCompletedFinal;
+                  const isCurrent = currentStepIdx === index && !isCompletedFinal;
 
                   return (
                     <li
                       key={step.key}
                       className={`flex items-start gap-4 p-4 border transition-colors ${
-                        isCurrent
+                        isCurrent || isCompletedFinal
                           ? "bg-ivory border-pine shadow-[3px_3px_0px_0px_#E5A91A]"
                           : isDone
                             ? "bg-offwhite border-pine/35"
@@ -259,6 +272,11 @@ export function OrderTrackerClient() {
                           <p className="font-serif font-bold text-base text-pine">
                             {step.label}
                           </p>
+                          {isCompletedFinal && (
+                            <span className="text-[10px] font-mono uppercase tracking-widest bg-pine text-turmeric px-2 py-0.5 font-bold">
+                              Pesanan Selesai
+                            </span>
+                          )}
                           {isCurrent && (
                             <span className="text-[10px] font-mono uppercase tracking-widest bg-pine text-turmeric px-2 py-0.5 font-bold">
                               Tahap Saat Ini
@@ -285,12 +303,38 @@ export function OrderTrackerClient() {
                   <p className="text-[11px] font-mono uppercase tracking-[0.18em] text-turmeric">
                     Nomor Resi Pengiriman
                   </p>
-                  <p className="font-mono text-lg font-bold tracking-wider">
-                    {order.tracking_number}
-                  </p>
+                  <div className="flex flex-wrap items-center gap-2.5 mt-0.5">
+                    <p className="font-mono text-lg font-bold tracking-wider">
+                      {order.tracking_number}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => handleCopyTracking(order.tracking_number!)}
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-mono font-semibold bg-ivory/15 hover:bg-ivory/25 text-ivory border border-ivory/30 rounded-sm transition-colors cursor-pointer"
+                      aria-label="Salin nomor resi pengiriman"
+                    >
+                      {copiedTracking ? (
+                        <>
+                          <Check className="w-3.5 h-3.5 text-turmeric" />
+                          <span className="text-turmeric">Tersalin</span>
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="w-3.5 h-3.5" />
+                          <span>Salin</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
                 </div>
               </div>
-              <span className="text-xs text-ivory/75">Paket dalam perjalanan ke alamat Anda</span>
+              <span className="text-xs text-ivory/75">
+                {order.order_status === "completed"
+                  ? "Paket telah diterima & pesanan selesai"
+                  : order.order_status === "cancelled"
+                    ? "Pengiriman dibatalkan"
+                    : "Paket dalam perjalanan ke alamat Anda"}
+              </span>
             </div>
           )}
 

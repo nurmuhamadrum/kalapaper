@@ -213,6 +213,12 @@ export const ORDER_STATUS_STEPS: Array<{
     shortLabel: "Dikirim",
     description: "Photo zine dikemas aman dengan amplop kraft & pelindung kaku, lalu diserahkan ke kurir.",
   },
+  {
+    key: "completed",
+    label: "Selesai",
+    shortLabel: "Selesai",
+    description: "Photo zine telah tiba dan diterima dengan baik. Terima kasih telah mempercayakan ceritamu pada Kalapaper.",
+  },
 ];
 
 export const PAYMENT_STATUS_META: Record<
