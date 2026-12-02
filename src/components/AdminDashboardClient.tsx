@@ -1,12 +1,10 @@
 "use client";
 
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
-  Check,
   CheckCircle2,
-  ChevronDown,
   Download,
   ExternalLink,
   Image as ImageIcon,
@@ -20,6 +18,8 @@ import {
   Sparkles,
 } from "lucide-react";
 import { BrandLogo } from "@/components/BrandLogo";
+import { AdminDropdown } from "@/components/AdminDropdown";
+import { AdminProductsManager } from "@/components/AdminProductsManager";
 import {
   ORDER_STATUS_META,
   PAYMENT_STATUS_META,
@@ -28,7 +28,7 @@ import {
   getLayoutThemeMeta,
 } from "@/lib/catalog";
 import { createClient } from "@/lib/supabase/client";
-import type { Order, OrderStatus, PaymentStatus } from "@/types/database";
+import type { Order, OrderStatus, PaymentStatus, Product } from "@/types/database";
 
 interface SignedPhotoFile {
   path: string;
@@ -40,6 +40,7 @@ interface SignedPhotoFile {
 
 interface AdminDashboardClientProps {
   initialOrders: Order[];
+  initialProducts: Product[];
   adminEmail: string;
 }
 
@@ -60,101 +61,13 @@ const ALL_PAYMENT_STATUSES: PaymentStatus[] = [
   "failed",
 ];
 
-function StatusDropdown<T extends string>({
-  label,
-  value,
-  options,
-  metaMap,
-  onChange,
-}: {
-  label: string;
-  value: T;
-  options: T[];
-  metaMap: Record<T, { label: string; badgeClass: string }>;
-  onChange: (next: T) => void;
-}) {
-  const [open, setOpen] = useState(false);
-  const containerRef = useRef<HTMLDivElement | null>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    const onOutsideClick = (e: MouseEvent) => {
-      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
-        setOpen(false);
-      }
-    };
-    const onEscape = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
-    };
-    document.addEventListener("mousedown", onOutsideClick);
-    document.addEventListener("keydown", onEscape);
-    return () => {
-      document.removeEventListener("mousedown", onOutsideClick);
-      document.removeEventListener("keydown", onEscape);
-    };
-  }, [open]);
-
-  const activeMeta = metaMap[value];
-
-  return (
-    <div ref={containerRef} className="relative">
-      <label className="block text-[11px] font-bold uppercase tracking-wider text-pine mb-1.5">
-        {label}
-      </label>
-      <button
-        type="button"
-        aria-haspopup="listbox"
-        aria-expanded={open}
-        onClick={() => setOpen((prev) => !prev)}
-        className="w-full min-h-[44px] px-3.5 py-2.5 bg-offwhite border-[1.5px] border-pine/50 focus:border-pine focus:outline-none flex items-center justify-between gap-2 text-left text-sm sm:text-xs font-semibold text-charcoal cursor-pointer"
-      >
-        <span className="truncate">{activeMeta?.label ?? value}</span>
-        <ChevronDown
-          className={`w-4 h-4 text-pine shrink-0 transition-transform ${
-            open ? "rotate-180" : ""
-          }`}
-        />
-      </button>
-
-      {open && (
-        <ul
-          role="listbox"
-          className="absolute left-0 right-0 mt-1 z-30 max-h-64 overflow-y-auto bg-offwhite border-[1.5px] border-pine shadow-[4px_4px_0px_0px_#1E4D36] divide-y divide-pine/15"
-        >
-          {options.map((opt) => {
-            const isSelected = opt === value;
-            const meta = metaMap[opt];
-            return (
-              <li key={opt} role="option" aria-selected={isSelected}>
-                <button
-                  type="button"
-                  onClick={() => {
-                    onChange(opt);
-                    setOpen(false);
-                  }}
-                  className={`w-full px-3.5 py-3 sm:py-2.5 text-left text-sm sm:text-xs flex items-center justify-between gap-2 transition-colors cursor-pointer ${
-                    isSelected
-                      ? "bg-pine text-turmeric font-bold"
-                      : "text-charcoal hover:bg-ivory font-medium"
-                  }`}
-                >
-                  <span className="truncate">{meta?.label ?? opt}</span>
-                  {isSelected && <Check className="w-4 h-4 shrink-0" />}
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-      )}
-    </div>
-  );
-}
-
 export function AdminDashboardClient({
   initialOrders,
+  initialProducts,
   adminEmail,
 }: AdminDashboardClientProps) {
   const router = useRouter();
+  const [activeTab, setActiveTab] = useState<"orders" | "products">("orders");
   const [orders, setOrders] = useState<Order[]>(initialOrders);
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(
     initialOrders[0]?.id ?? null
@@ -501,7 +414,37 @@ export function AdminDashboardClient({
           </div>
         )}
 
-        {/* KPI Metric Cards */}
+        {/* Tab Switcher: Pesanan vs Produk & Harga */}
+        <div className="flex items-center gap-2 border-b-2 border-pine/25 pb-3">
+          <button
+            type="button"
+            onClick={() => setActiveTab("orders")}
+            className={`px-4 py-2 text-xs font-bold uppercase tracking-wider border-[1.5px] transition-colors cursor-pointer ${
+              activeTab === "orders"
+                ? "bg-pine text-turmeric border-pine shadow-[2px_2px_0px_0px_#E5A91A]"
+                : "bg-offwhite text-pine border-pine/35 hover:border-pine"
+            }`}
+          >
+            Pesanan ({orders.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab("products")}
+            className={`px-4 py-2 text-xs font-bold uppercase tracking-wider border-[1.5px] transition-colors cursor-pointer ${
+              activeTab === "products"
+                ? "bg-pine text-turmeric border-pine shadow-[2px_2px_0px_0px_#E5A91A]"
+                : "bg-offwhite text-pine border-pine/35 hover:border-pine"
+            }`}
+          >
+            Produk &amp; Harga ({initialProducts.length})
+          </button>
+        </div>
+
+        {activeTab === "products" ? (
+          <AdminProductsManager initialProducts={initialProducts} />
+        ) : (
+          <>
+            {/* KPI Metric Cards */}
         <section className="grid grid-cols-2 lg:grid-cols-4 gap-4">
           {[
             { label: "Total Pesanan", value: String(metrics.totalOrders), note: "Semua status" },
@@ -930,19 +873,23 @@ export function AdminDashboardClient({
                   </h3>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <StatusDropdown
+                    <AdminDropdown
                       label="Status Pengerjaan"
                       value={editOrderStatus}
-                      options={ALL_ORDER_STATUSES}
-                      metaMap={ORDER_STATUS_META}
+                      options={ALL_ORDER_STATUSES.map((st) => ({
+                        value: st,
+                        label: ORDER_STATUS_META[st].label,
+                      }))}
                       onChange={setEditOrderStatus}
                     />
 
-                    <StatusDropdown
+                    <AdminDropdown
                       label="Status Pembayaran (Midtrans)"
                       value={editPaymentStatus}
-                      options={ALL_PAYMENT_STATUSES}
-                      metaMap={PAYMENT_STATUS_META}
+                      options={ALL_PAYMENT_STATUSES.map((st) => ({
+                        value: st,
+                        label: PAYMENT_STATUS_META[st].label,
+                      }))}
                       onChange={setEditPaymentStatus}
                     />
 
@@ -997,6 +944,8 @@ export function AdminDashboardClient({
             )}
           </div>
         </section>
+          </>
+        )}
       </main>
     </div>
   );

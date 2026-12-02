@@ -301,6 +301,7 @@ INSERT INTO public.products (
   price_idr,
   badge,
   description,
+  is_active,
   sort_order
 )
 VALUES
@@ -316,7 +317,23 @@ VALUES
     89000,
     'Favorit Pemula',
     'Ukuran ringkas seukuran saku (10,5 × 14,8 cm). Cocok untuk foto jalan-jalan akhir pekan, kado kecil, atau catatan perjalanan singkat.',
+    true,
     1
+  ),
+  (
+    'a6-pocket-zine-32',
+    'A6 Pocket Zine 32 Hal',
+    'A6',
+    32,
+    '26–32 Foto',
+    'Concorde / Linen 220 gsm',
+    'Matte Double Side 120 gsm',
+    'Jahit Benang Manual (Saddle-Stitched)',
+    109000,
+    NULL,
+    'Format saku lebih tebal (10,5 × 14,8 cm) untuk merangkum lebih banyak momen tanpa mengorbankan ukuran ringkas.',
+    false,
+    2
   ),
   (
     'a5-pocket-zine-24',
@@ -330,7 +347,8 @@ VALUES
     129000,
     'Paling Populer',
     'Format editorial klasik (14,8 × 21 cm) dengan ruang napas lega untuk detail foto film, teks cerita, dan spread panorama dua halaman.',
-    2
+    true,
+    3
   ),
   (
     'a5-pocket-zine-32',
@@ -344,7 +362,8 @@ VALUES
     159000,
     'Edisi Lengkap',
     'Kapasitas maksimal untuk merangkum satu perjalanan panjang, perayaan anniversary, atau arsip foto tahunan dalam satu buku jilid tangan.',
-    3
+    true,
+    4
   )
 ON CONFLICT (slug) DO UPDATE SET
   name = EXCLUDED.name,

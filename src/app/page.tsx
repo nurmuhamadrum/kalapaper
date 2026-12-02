@@ -16,35 +16,9 @@ import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { CatalogSection } from "@/components/CatalogSection";
 import { HeroProcessVideo } from "@/components/HeroProcessVideo";
-import { DEFAULT_PRODUCTS } from "@/lib/catalog";
-import {
-  createServerSupabaseClient,
-  isSupabaseServerConfigured,
-} from "@/lib/supabase/server";
-import type { Product } from "@/types/database";
+import { getActiveProducts } from "@/lib/products";
 
-async function getCatalogProducts(): Promise<Product[]> {
-  if (!isSupabaseServerConfigured()) {
-    return DEFAULT_PRODUCTS;
-  }
-
-  try {
-    const supabase = await createServerSupabaseClient();
-    const { data, error } = await supabase
-      .from("products")
-      .select("*")
-      .eq("is_active", true)
-      .order("sort_order", { ascending: true });
-
-    if (error || !data || data.length === 0) {
-      return DEFAULT_PRODUCTS;
-    }
-
-    return data as Product[];
-  } catch {
-    return DEFAULT_PRODUCTS;
-  }
-}
+export const dynamic = "force-dynamic";
 
 const ORDER_STEPS = [
   {
@@ -136,7 +110,7 @@ const FAQ_ITEMS = [
 ];
 
 export default async function HomePage() {
-  const products = await getCatalogProducts();
+  const products = await getActiveProducts();
 
   return (
     <div className="min-h-screen flex flex-col">

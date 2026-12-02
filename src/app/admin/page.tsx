@@ -11,7 +11,7 @@ import {
   createServerSupabaseClient,
   isSupabaseServerConfigured,
 } from "@/lib/supabase/server";
-import type { Order } from "@/types/database";
+import type { Order, Product } from "@/types/database";
 
 export const metadata: Metadata = {
   title: "Admin Dashboard Bengkel",
@@ -98,14 +98,21 @@ export default async function AdminDashboardPage() {
     ? createAdminSupabaseClient()
     : supabase;
 
-  const { data: ordersData } = await dbClient
-    .from("orders")
-    .select("*, order_items(*)")
-    .order("created_at", { ascending: false });
+  const [{ data: ordersData }, { data: productsData }] = await Promise.all([
+    dbClient
+      .from("orders")
+      .select("*, order_items(*)")
+      .order("created_at", { ascending: false }),
+    dbClient
+      .from("products")
+      .select("*")
+      .order("sort_order", { ascending: true }),
+  ]);
 
   return (
     <AdminDashboardClient
       initialOrders={(ordersData as Order[]) ?? []}
+      initialProducts={(productsData as Product[]) ?? []}
       adminEmail={user.email ?? "admin@kalapaper.id"}
     />
   );

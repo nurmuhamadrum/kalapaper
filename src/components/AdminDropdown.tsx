@@ -1,0 +1,100 @@
+"use client";
+
+import React, { useEffect, useRef, useState } from "react";
+import { Check, ChevronDown } from "lucide-react";
+
+export interface AdminDropdownOption<T extends string | number> {
+  value: T;
+  label: string;
+}
+
+interface AdminDropdownProps<T extends string | number> {
+  label: string;
+  value: T;
+  options: AdminDropdownOption<T>[];
+  onChange: (next: T) => void;
+  bgClass?: string;
+}
+
+export function AdminDropdown<T extends string | number>({
+  label,
+  value,
+  options,
+  onChange,
+  bgClass = "bg-offwhite",
+}: AdminDropdownProps<T>) {
+  const [open, setOpen] = useState(false);
+  const containerRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onOutsideClick = (e: MouseEvent) => {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        setOpen(false);
+      }
+    };
+    const onEscape = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("mousedown", onOutsideClick);
+    document.addEventListener("keydown", onEscape);
+    return () => {
+      document.removeEventListener("mousedown", onOutsideClick);
+      document.removeEventListener("keydown", onEscape);
+    };
+  }, [open]);
+
+  const activeOption = options.find((opt) => opt.value === value);
+
+  return (
+    <div ref={containerRef} className="relative">
+      <label className="block text-[11px] font-bold uppercase tracking-wider text-pine mb-1">
+        {label}
+      </label>
+      <button
+        type="button"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        onClick={() => setOpen((prev) => !prev)}
+        className={`w-full min-h-[44px] px-3.5 py-2.5 ${bgClass} border-[1.5px] border-pine/50 focus:border-pine focus:outline-none flex items-center justify-between gap-2 text-left text-sm sm:text-xs font-semibold text-charcoal cursor-pointer`}
+      >
+        <span className="truncate">{activeOption?.label ?? String(value)}</span>
+        <ChevronDown
+          className={`w-4 h-4 text-pine shrink-0 transition-transform ${
+            open ? "rotate-180" : ""
+          }`}
+        />
+      </button>
+
+      {open && (
+        <ul
+          role="listbox"
+          className="absolute left-0 right-0 mt-1 z-30 max-h-64 overflow-y-auto bg-offwhite border-[1.5px] border-pine shadow-[4px_4px_0px_0px_#1E4D36] divide-y divide-pine/15"
+        >
+          {options.map((opt) => {
+            const isSelected = opt.value === value;
+            return (
+              <li key={String(opt.value)} role="option" aria-selected={isSelected}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onChange(opt.value);
+                    setOpen(false);
+                  }}
+                  className={`w-full px-3.5 py-3 sm:py-2.5 text-left text-sm sm:text-xs flex items-center justify-between gap-2 transition-colors cursor-pointer ${
+                    isSelected
+                      ? "bg-pine text-turmeric font-bold"
+                      : "text-charcoal hover:bg-ivory font-medium"
+                  }`}
+                >
+                  <span className="truncate">{opt.label}</span>
+                  {isSelected && <Check className="w-4 h-4 shrink-0" />}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
+  );
+}

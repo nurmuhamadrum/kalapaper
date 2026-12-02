@@ -1,0 +1,132 @@
+import { NextRequest, NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
+import {
+  createAdminSupabaseClient,
+  createServerSupabaseClient,
+  isSupabaseServerConfigured,
+} from "@/lib/supabase/server";
+
+/**
+ * GET /api/admin/products
+ * Mengambil seluruh daftar produk (aktif & nonaktif) untuk Admin Dashboard.
+ */
+export async function GET() {
+  if (!isSupabaseServerConfigured()) {
+    return NextResponse.json({ error: "Supabase belum dikonfigurasi." }, { status: 503 });
+  }
+
+  try {
+    const supabase = await createServerSupabaseClient();
+    const {
+      data: { user },
+      error: authError,
+    } = await supabase.auth.getUser();
+
+    if (authError || !user) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const dbClient = process.env.SUPABASE_SERVICE_ROLE_KEY
+      ? createAdminSupabaseClient()
+      : supabase;
+
+    const { data, error } = await dbClient
+      .from("products")
+      .select("*")
+      .order("sort_order", { ascending: true });
+
+    if (error) {
+      return NextResponse.json(
+        { error: "Gagal mengambil daftar produk.", detail: error.message },
+        { status: 500 }
+      );
+    }
+
+    return NextResponse.json({ products: data ?? [] });
+  } catch (error) {
+    console.error("[Admin Products GET] Error:", error);
+    return NextResponse.json({ error: "Terjadi kesalahan server." }, { status: 500 });
+  }
+}
+
+/**
+ * POST /api/admin/products
+ * Menambahkan produk baru ke katalog Supabase.
+ */
+export async function POST(request: NextRequest) {
+  if (!isSupabaseServerConfigured()) {
+    return NextResponse.json({ error: "Supabase belum dikonfigurasi." }, { status: 503 });
+  }
+
+  try {
+    const supabase = await createServerSupabaseClient();
+    const {
+      data: { user },
+      error: authError,
+    } = await supabase.auth.getUser();
+
+    if (authError || !user) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const body = await request.json();
+    const name = String(body.name ?? "").trim();
+    const size = body.size === "A6" || body.size === "A5" ? body.size : null;
+    const pageCount = Number(body.page_count);
+    const priceIdr = Number(body.price_idr);
+    const photoSlotCount = String(body.photo_slot_count ?? "").trim();
+    const description = String(body.description ?? "").trim();
+
+    if (!name || !size || (pageCount !== 24 && pageCount !== 32) || !Number.isFinite(priceIdr) || priceIdr <= 0) {
+      return NextResponse.json(
+        { error: "Nama, ukuran (A6/A5), halaman (24/32), dan harga (> 0) wajib diisi dengan benar." },
+        { status: 400 }
+      );
+    }
+
+    const rawSlug = String(body.slug ?? name)
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "");
+    const slug = rawSlug || `zine-${size.toLowerCase()}-${pageCount}-${Date.now()}`;
+
+    const dbClient = process.env.SUPABASE_SERVICE_ROLE_KEY
+      ? createAdminSupabaseClient()
+      : supabase;
+
+    const { data: created, error: insertError } = await dbClient
+      .from("products")
+      .insert({
+        slug,
+        name,
+        size,
+        page_count: pageCount,
+        photo_slot_count: photoSlotCount || "20–24 Foto",
+        cover_paper: String(body.cover_paper ?? "Concorde / Linen 220 gsm").trim(),
+        inner_paper: String(body.inner_paper ?? "Matte Double Side 120 gsm").trim(),
+        binding_type: String(body.binding_type ?? "Jahit Benang Manual (Saddle-Stitched)").trim(),
+        price_idr: Math.round(priceIdr),
+        badge: body.badge ? String(body.badge).trim() : null,
+        description: description || "Photo zine jilid jahit benang manual Kalapaper.",
+        is_active: body.is_active !== false,
+        sort_order: Number.isFinite(Number(body.sort_order)) ? Number(body.sort_order) : 10,
+      })
+      .select("*")
+      .single();
+
+    if (insertError) {
+      return NextResponse.json(
+        { error: "Gagal menambah produk.", detail: insertError.message },
+        { status: 500 }
+      );
+    }
+
+    revalidatePath("/");
+    revalidatePath("/order");
+
+    return NextResponse.json({ product: created }, { status: 201 });
+  } catch (error) {
+    console.error("[Admin Products POST] Error:", error);
+    return NextResponse.json({ error: "Terjadi kesalahan saat menambah produk." }, { status: 500 });
+  }
+}

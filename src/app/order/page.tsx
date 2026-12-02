@@ -3,6 +3,9 @@ import type { Metadata } from "next";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { OrderFormClient } from "@/components/OrderFormClient";
+import { getActiveProducts } from "@/lib/products";
+
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Pesan Custom Photo Zine",
@@ -10,7 +13,8 @@ export const metadata: Metadata = {
     "Kustomisasi ukuran, warna cover Concorde/Linen 220 gsm, tema layout, judul cover, dan unggah foto untuk buku saku Kalapaper Anda.",
 };
 
-export default function OrderPage() {
+export default async function OrderPage() {
+  const products = await getActiveProducts();
   return (
     <div className="min-h-screen flex flex-col">
       <Navbar />
@@ -39,7 +43,7 @@ export default function OrderPage() {
               </div>
             }
           >
-            <OrderFormClient />
+            <OrderFormClient products={products} />
           </Suspense>
         </div>
       </main>

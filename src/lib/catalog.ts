@@ -294,3 +294,31 @@ export function getCoverColorMeta(id: CoverColorId | string): CoverColorOption {
 export function getLayoutThemeMeta(id: LayoutThemeId): LayoutThemeOption {
   return LAYOUT_THEMES.find((t) => t.id === id) ?? LAYOUT_THEMES[0];
 }
+
+export function buildVariantPricingMap(products?: Product[]) {
+  const map: Record<
+    `${ZineSize}-${PageCount}`,
+    { name: string; price: number; photoRange: string; dimensions: string }
+  > = {
+    "A6-24": { ...VARIANT_PRICING["A6-24"] },
+    "A6-32": { ...VARIANT_PRICING["A6-32"] },
+    "A5-24": { ...VARIANT_PRICING["A5-24"] },
+    "A5-32": { ...VARIANT_PRICING["A5-32"] },
+  };
+
+  if (products && products.length > 0) {
+    for (const p of products) {
+      const key = `${p.size}-${p.page_count}` as `${ZineSize}-${PageCount}`;
+      if (map[key]) {
+        map[key] = {
+          ...map[key],
+          name: p.name,
+          price: p.price_idr,
+          photoRange: p.photo_slot_count,
+        };
+      }
+    }
+  }
+
+  return map;
+}

@@ -21,7 +21,7 @@ import {
 import {
   COVER_COLORS,
   LAYOUT_THEMES,
-  VARIANT_PRICING,
+  buildVariantPricingMap,
   formatIDR,
   getCoverColorMeta,
   getLayoutThemeMeta,
@@ -33,6 +33,7 @@ import type {
   LayoutThemeId,
   PageCount,
   PhotoSource,
+  Product,
   ZineSize,
 } from "@/types/database";
 
@@ -59,7 +60,7 @@ interface CheckoutSuccessResponse {
   payment_url: string;
 }
 
-export function OrderFormClient() {
+export function OrderFormClient({ products }: { products?: Product[] }) {
   const searchParams = useSearchParams();
   const initialSizeParam = searchParams.get("size")?.toUpperCase();
   const initialPagesParam = Number(searchParams.get("pages"));
@@ -97,8 +98,12 @@ export function OrderFormClient() {
     useState<CheckoutSuccessResponse | null>(null);
   const [copiedCode, setCopiedCode] = useState(false);
 
-  const variantKey = `${size}-${pageCount}` as keyof typeof VARIANT_PRICING;
-  const activeVariant = VARIANT_PRICING[variantKey];
+  const variantPricing = useMemo(
+    () => buildVariantPricingMap(products),
+    [products]
+  );
+  const variantKey = `${size}-${pageCount}` as keyof typeof variantPricing;
+  const activeVariant = variantPricing[variantKey];
   const activeCover = useMemo(() => getCoverColorMeta(coverColor), [coverColor]);
   const activeTheme = useMemo(() => getLayoutThemeMeta(layoutTheme), [layoutTheme]);
   const totalAmount = activeVariant.price * quantity;
@@ -483,7 +488,7 @@ export function OrderFormClient() {
               <div className="grid grid-cols-2 gap-3">
                 {([24, 32] as PageCount[]).map((opt) => {
                   const selected = pageCount === opt;
-                  const key = `${size}-${opt}` as keyof typeof VARIANT_PRICING;
+                  const key = `${size}-${opt}` as keyof typeof variantPricing;
                   return (
                     <button
                       key={opt}
@@ -502,7 +507,7 @@ export function OrderFormClient() {
                         className={`text-xs mt-1 ${selected ? "text-turmeric font-semibold" : "text-muted"
                           }`}
                       >
-                        {formatIDR(VARIANT_PRICING[key].price)}
+                        {formatIDR(variantPricing[key].price)}
                       </p>
                     </button>
                   );
