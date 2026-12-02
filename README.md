@@ -38,7 +38,7 @@ Akses ke dashboard operasional bengkel (`/admin`) dilindungi autentikasi **Supab
   - **4 Pilihan Warna Cover Bertekstur (220 gsm)**: *Kuning*, *Biru*, *Hijau*, dan *Merah Muda* (palet pastel Concorde / Linen) — masing-masing dengan warna benang jilid serasi.
   - **4 Tema Template Layout**: *Minimalist Editorial*, *Photo Walk / Travel*, *Couple / Anniversary*, dan *Film Strip*.
   - **Live Preview Cover Buku**: Menampilkan judul cover depan, teks kolofon belakang, ukuran, jumlah halaman, tema, serta kalkulasi total harga secara langsung.
-  - **Unggah Foto Fleksibel**: Upload multiple foto langsung ke private bucket **Supabase Storage (`customer-photos`)** (maks. 10 MB per foto; mendukung JPEG, PNG, WebP, HEIC) atau menyertakan tautan folder **Google Drive**.
+  - **Unggah Foto Fleksibel & Auto-Hapus 3 Hari**: Upload multiple foto langsung ke private bucket **Supabase Storage (`customer-photos`)** (maks. 10 MB per foto; mendukung JPEG, PNG, WebP, HEIC) atau menyertakan tautan folder **Google Drive**. Foto di Supabase Storage **otomatis terhapus setelah 3 hari** melalui cron job `/api/cron/cleanup-photos` agar ruang penyimpanan tetap hemat.
   - **Checkout Midtrans Snap & Gratis Ongkir**: Terhubung ke `POST /api/checkout/midtrans` yang menyimpan pesanan ke Supabase dengan kode unik (`KLP-YYYYNNN`, contoh `KLP-2026001`), menerapkan **Gratis Ongkir ke Seluruh Indonesia (Rp 0)**, lalu mengarahkan pelanggan ke halaman pembayaran **Midtrans Snap** (QRIS, Virtual Account, E-Wallet, Kartu).
 - **Webhook Pembayaran Midtrans (`POST /api/webhooks/midtrans`)**: Verifikasi `signature_key` **SHA-512** resmi Midtrans (`order_id + status_code + gross_amount + ServerKey`), normalisasi status (`settlement`, `capture`, `pending`, `expire`, `deny`, `cancel`), dan pembaruan otomatis `payment_status` serta `order_status` di Supabase.
 - **Cek Status Pesanan Real-Time (`/track`)**: Pelacakan 5 tahap progres (*Menunggu Pembayaran → Pembayaran Diterima → Desain Layout → Proses Cetak & Jahit Tangan → Dikirim*) melalui fungsi RPC `get_order_tracking` yang aman tanpa mengekspos email, nomor WhatsApp, maupun alamat pelanggan.
@@ -89,7 +89,8 @@ Akses ke dashboard operasional bengkel (`/admin`) dilindungi autentikasi **Supab
 | `POST /api/webhooks/midtrans` | Webhook | Verifikasi `signature_key` SHA-512 Midtrans dan sinkronisasi status pembayaran di Supabase |
 | `GET /api/orders/track?code=...` | Publik | Ambil progres pesanan melalui RPC aman `get_order_tracking` tanpa data sensitif |
 | `PATCH /api/admin/orders/[id]` | Admin Auth | Perbarui `order_status`, `payment_status`, `tracking_number`, dan `admin_notes` |
-| `POST /api/admin/photos/signed-url` | Admin Auth | Buat *signed URL* sementara (15 menit) untuk foto di private bucket `customer-photos` |
+| `POST /api/admin/photos/signed-url` | Admin Auth | Buat *signed URL* & *direct download URL* (`Content-Disposition: attachment`) untuk foto di `customer-photos` |
+| `GET /api/cron/cleanup-photos` | Cron / Admin | Auto-hapus file foto pelanggan berumur lebih dari **3 hari** di Supabase Storage (dijadwalkan di `vercel.json`) |
 
 ---
 
@@ -147,7 +148,7 @@ cp .env.example .env.local
 | `SUPABASE_SERVICE_ROLE_KEY` | Ya | Service role key untuk API server (`/api/checkout/midtrans` & `/api/webhooks/midtrans`) |
 | `MIDTRANS_IS_PRODUCTION` | Ya | Set `false` untuk mode **Sandbox** testing, atau `true` untuk **Production** |
 | `MIDTRANS_SERVER_KEY` | Ya* | Server Key dari **Midtrans Dashboard → Settings → Access Keys** |
-| `NEXT_PUBLIC_MIDTRANS_CLIENT_KEY` | Opsional | Client Key Midtrans |
+| `NEXT_MIDTRANS_CLIENT_KEY` | Opsional | Client Key Midtrans |
 
 *\*Jika `MIDTRANS_SERVER_KEY` belum diisi, checkout berjalan dalam mode `preview` lokal menuju halaman konfirmasi `/order/success`. Jika Supabase belum dikonfigurasi, katalog publik tetap tampil memakai data default.*
 

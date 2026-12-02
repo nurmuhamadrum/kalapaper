@@ -7,8 +7,10 @@ import {
 
 /**
  * POST /api/admin/photos/signed-url
- * Menghasilkan signed URL (masa aktif 15 menit) untuk mengunduh foto pelanggan
- * dari private bucket Supabase Storage `customer-photos`.
+ * Menghasilkan:
+ * - `signedUrl`: URL preview gambar di admin dashboard (aktif 15 menit)
+ * - `downloadUrl`: URL dengan header `Content-Disposition: attachment`
+ *   agar klik tombol Unduh langsung mengunduh file ke perangkat tanpa membuka tab baru.
  */
 export async function POST(request: NextRequest) {
   if (!isSupabaseServerConfigured()) {
@@ -45,23 +47,37 @@ export async function POST(request: NextRequest) {
       ? createAdminSupabaseClient()
       : supabase;
 
-    const { data, error } = await storageClient.storage
-      .from("customer-photos")
-      .createSignedUrls(paths, 60 * 15);
+    const bucket = storageClient.storage.from("customer-photos");
 
-    if (error || !data) {
+    const { data: previewList, error: previewError } = await bucket.createSignedUrls(
+      paths,
+      60 * 15
+    );
+
+    if (previewError || !previewList) {
       return NextResponse.json(
-        { error: "Gagal membuat tautan unduhan foto.", detail: error?.message },
+        { error: "Gagal membuat tautan unduhan foto.", detail: previewError?.message },
         { status: 500 }
       );
     }
 
-    const files = data.map((entry, idx) => ({
-      path: paths[idx],
-      filename: paths[idx].split("/").pop() || `photo-${idx + 1}.jpg`,
-      signedUrl: entry.signedUrl,
-      error: entry.error,
-    }));
+    const files = await Promise.all(
+      previewList.map(async (entry, idx) => {
+        const path = paths[idx];
+        const filename = path.split("/").pop() || `photo-${idx + 1}.jpg`;
+        const { data: dlData } = await bucket.createSignedUrl(path, 60 * 15, {
+          download: filename,
+        });
+
+        return {
+          path,
+          filename,
+          signedUrl: entry.signedUrl,
+          downloadUrl: dlData?.signedUrl ?? entry.signedUrl,
+          error: entry.error,
+        };
+      })
+    );
 
     return NextResponse.json({ files });
   } catch (error) {

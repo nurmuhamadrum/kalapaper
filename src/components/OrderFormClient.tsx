@@ -39,7 +39,12 @@ import type {
 interface LocalPhotoFile {
   id: string;
   file: File;
-  previewUrl: string;
+}
+
+function formatFileSize(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
 interface CheckoutSuccessResponse {
@@ -94,10 +99,6 @@ export function OrderFormClient() {
   const activeVariant = VARIANT_PRICING[variantKey];
   const activeCover = useMemo(() => getCoverColorMeta(coverColor), [coverColor]);
   const activeTheme = useMemo(() => getLayoutThemeMeta(layoutTheme), [layoutTheme]);
-  const uploadedPreviewUrls = useMemo(
-    () => localPhotos.map((p) => p.previewUrl),
-    [localPhotos]
-  );
   const totalAmount = activeVariant.price * quantity;
 
   const supabaseReady = isSupabaseConfigured();
@@ -111,7 +112,6 @@ export function OrderFormClient() {
     const mapped: LocalPhotoFile[] = incoming.map((file) => ({
       id: `${file.name}-${file.size}-${Math.random().toString(36).slice(2, 8)}`,
       file,
-      previewUrl: URL.createObjectURL(file),
     }));
 
     setLocalPhotos((prev) => [...prev, ...mapped]);
@@ -119,11 +119,7 @@ export function OrderFormClient() {
   };
 
   const removeLocalPhoto = (id: string) => {
-    setLocalPhotos((prev) => {
-      const target = prev.find((p) => p.id === id);
-      if (target) URL.revokeObjectURL(target.previewUrl);
-      return prev.filter((p) => p.id !== id);
-    });
+    setLocalPhotos((prev) => prev.filter((p) => p.id !== id));
   };
 
   const uploadPhotosToSupabase = async (): Promise<string[]> => {
@@ -615,9 +611,7 @@ export function OrderFormClient() {
                   Preview Spread Halaman Dalam • {activeTheme.name}
                 </p>
                 <p className="text-xs text-muted mt-0.5">
-                  {uploadedPreviewUrls.length > 0
-                    ? `Menampilkan preview memakai ${uploadedPreviewUrls.length} foto unggahan Anda.`
-                    : "Simulasi contoh tata letak spread (cover mengikuti warna pilihan Langkah 02)."}
+                  Simulasi contoh tata letak spread (cover mengikuti warna pilihan Langkah 02).
                 </p>
               </div>
               <div className="inline-flex border border-pine bg-offwhite p-0.5 text-[11px] font-mono font-bold">
@@ -652,7 +646,6 @@ export function OrderFormClient() {
               size={size}
               pageCount={pageCount}
               coverTitle={coverTitle}
-              samplePhotos={uploadedPreviewUrls}
               spreadVariant={previewSpreadIndex}
             />
           </div>
@@ -771,54 +764,55 @@ export function OrderFormClient() {
                   <strong>{activeVariant.photoRange}</strong>.
                 </p>
                 <p className="text-[11px] font-mono text-pine/75 mt-2">
-                  Foto disimpan aman di Supabase Storage (bucket: customer-photos)
+                  Foto disimpan aman di Supabase Storage &amp; otomatis terhapus setelah 3 hari
                 </p>
               </label>
 
               {localPhotos.length > 0 && (
-                <div className="space-y-3">
+                <div className="space-y-2.5">
                   <div className="flex items-center justify-between text-xs">
                     <span className="font-bold text-pine">
-                      {localPhotos.length} foto terpilih
+                      {localPhotos.length} file foto siap diunggah
                     </span>
                     <button
                       type="button"
-                      onClick={() => {
-                        localPhotos.forEach((p) => URL.revokeObjectURL(p.previewUrl));
-                        setLocalPhotos([]);
-                      }}
-                      className="text-red-700 hover:underline font-semibold"
+                      onClick={() => setLocalPhotos([])}
+                      className="text-red-700 hover:underline font-semibold cursor-pointer"
                     >
                       Hapus Semua
                     </button>
                   </div>
 
-                  <div className="grid grid-cols-3 sm:grid-cols-5 md:grid-cols-6 gap-2.5">
+                  <ul className="divide-y divide-pine/15 border border-pine/30 bg-ivory max-h-60 overflow-y-auto">
                     {localPhotos.map((photo, idx) => (
-                      <div
+                      <li
                         key={photo.id}
-                        className="relative aspect-square border border-pine/40 bg-ivory overflow-hidden group"
+                        className="flex items-center justify-between gap-3 px-3 py-2 text-xs"
                       >
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src={photo.previewUrl}
-                          alt={`Foto ${idx + 1}`}
-                          className="w-full h-full object-cover"
-                        />
-                        <span className="absolute bottom-1 left-1 bg-pine/90 text-ivory text-[10px] font-mono px-1.5 py-0.5">
-                          {String(idx + 1).padStart(2, "0")}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => removeLocalPhoto(photo.id)}
-                          className="absolute top-1 right-1 bg-offwhite/90 text-red-700 p-1 border border-pine/40 opacity-90 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity"
-                          aria-label={`Hapus foto ${idx + 1}`}
-                        >
-                          <Trash2 className="w-3 h-3" />
-                        </button>
-                      </div>
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <span className="font-mono text-[10px] font-bold bg-pine text-ivory px-1.5 py-0.5 shrink-0">
+                            {String(idx + 1).padStart(2, "0")}
+                          </span>
+                          <span className="truncate font-medium text-charcoal">
+                            {photo.file.name}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-3 shrink-0">
+                          <span className="font-mono text-[11px] text-muted">
+                            {formatFileSize(photo.file.size)}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => removeLocalPhoto(photo.id)}
+                            className="text-red-700 hover:text-red-900 p-1 cursor-pointer"
+                            aria-label={`Hapus foto ${photo.file.name}`}
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </li>
                     ))}
-                  </div>
+                  </ul>
                 </div>
               )}
             </div>
@@ -1047,7 +1041,6 @@ export function OrderFormClient() {
                   size={size}
                   pageCount={pageCount}
                   coverTitle={coverTitle}
-                  samplePhotos={uploadedPreviewUrls}
                   spreadVariant={previewSpreadIndex}
                   compact
                 />

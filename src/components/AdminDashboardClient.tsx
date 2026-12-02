@@ -32,6 +32,7 @@ interface SignedPhotoFile {
   path: string;
   filename: string;
   signedUrl: string | null;
+  downloadUrl?: string | null;
   error?: string | null;
 }
 
@@ -284,6 +285,20 @@ export function AdminDashboardClient({
     } finally {
       setLoadingPhotos(false);
     }
+  };
+
+  const handleDownloadAllPhotos = (files: SignedPhotoFile[]) => {
+    const valid = files.filter((f) => Boolean(f.downloadUrl || f.signedUrl));
+    valid.forEach((file, index) => {
+      setTimeout(() => {
+        const a = document.createElement("a");
+        a.href = (file.downloadUrl || file.signedUrl)!;
+        a.download = file.filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+      }, index * 320);
+    });
   };
 
   const handleLogout = async () => {
@@ -622,21 +637,33 @@ export function AdminDashboardClient({
                           </span>
 
                           {item.photo_source === "upload" && item.photo_urls.length > 0 && (
-                            <button
-                              type="button"
-                              onClick={() =>
-                                handleLoadCustomerPhotos(selectedOrder.id, item.photo_urls)
-                              }
-                              disabled={loadingPhotos}
-                              className="editorial-btn-secondary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-sm disabled:opacity-60"
-                            >
-                              {loadingPhotos ? (
-                                <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                              ) : (
-                                <Download className="w-3.5 h-3.5" />
+                            <div className="flex flex-wrap gap-2">
+                              {loadedPhotos && loadedPhotos.length > 1 && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleDownloadAllPhotos(loadedPhotos)}
+                                  className="editorial-btn-primary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-sm cursor-pointer"
+                                >
+                                  <Download className="w-3.5 h-3.5" />
+                                  Unduh Semua ({loadedPhotos.length})
+                                </button>
                               )}
-                              {loadedPhotos ? "Perbarui Link Unduh" : "Muat & Unduh Foto"}
-                            </button>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  handleLoadCustomerPhotos(selectedOrder.id, item.photo_urls)
+                                }
+                                disabled={loadingPhotos}
+                                className="editorial-btn-secondary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-sm disabled:opacity-60 cursor-pointer"
+                              >
+                                {loadingPhotos ? (
+                                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                ) : (
+                                  <Download className="w-3.5 h-3.5" />
+                                )}
+                                {loadedPhotos ? "Perbarui Link Unduh" : "Muat & Unduh Foto"}
+                              </button>
+                            </div>
                           )}
                         </div>
 
@@ -676,10 +703,8 @@ export function AdminDashboardClient({
                                           />
                                         </div>
                                         <a
-                                          href={file.signedUrl}
+                                          href={file.downloadUrl || file.signedUrl}
                                           download={file.filename}
-                                          target="_blank"
-                                          rel="noopener noreferrer"
                                           className="flex items-center justify-center gap-1 w-full py-1 text-[11px] font-bold bg-pine text-ivory hover:bg-pine-dark truncate px-1"
                                         >
                                           <Download className="w-3 h-3 shrink-0" />
