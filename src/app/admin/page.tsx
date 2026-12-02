@@ -17,6 +17,10 @@ export const metadata: Metadata = {
   title: "Admin Dashboard Bengkel",
   description:
     "Dashboard admin Kalapaper untuk memantau pesanan, pembayaran Midtrans, unduhan foto, dan status produksi.",
+  robots: {
+    index: false,
+    follow: false,
+  },
 };
 
 export const dynamic = "force-dynamic";

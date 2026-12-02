@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { Menu, X, ArrowRight } from "lucide-react";
 import { BrandLogo } from "./BrandLogo";
+import { NavButton } from "./NavButton";
 
 const NAV_LINKS = [
   { href: "/#katalog", label: "Katalog" },
@@ -43,13 +44,14 @@ export function Navbar() {
 
           {/* Desktop CTA */}
           <div className="hidden md:flex items-center gap-3">
-            <Link
+            <NavButton
               href="/order"
+              loadingLabel="Membuka..."
               className="editorial-btn-primary inline-flex items-center gap-2 px-5 py-2.5 text-sm rounded-sm"
             >
               Pesan Sekarang
               <ArrowRight className="w-4 h-4" />
-            </Link>
+            </NavButton>
           </div>
 
           {/* Mobile Menu Toggle */}
@@ -80,14 +82,15 @@ export function Navbar() {
               </Link>
             ))}
             <div className="pt-3">
-              <Link
+              <NavButton
                 href="/order"
+                loadingLabel="Membuka..."
                 onClick={() => setMobileOpen(false)}
                 className="editorial-btn-primary w-full inline-flex items-center justify-center gap-2 px-5 py-3 text-sm rounded-sm"
               >
                 Pesan Sekarang
                 <ArrowRight className="w-4 h-4" />
-              </Link>
+              </NavButton>
             </div>
           </div>
         </div>

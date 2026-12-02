@@ -7,6 +7,10 @@ import { OrderSuccessClient } from "@/components/OrderSuccessClient";
 export const metadata: Metadata = {
   title: "Konfirmasi Pesanan",
   description: "Konfirmasi pesanan custom photo zine Kalapaper setelah pembayaran Midtrans.",
+  robots: {
+    index: false,
+    follow: false,
+  },
 };
 
 export default function OrderSuccessPage() {

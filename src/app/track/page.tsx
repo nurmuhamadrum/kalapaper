@@ -8,6 +8,16 @@ export const metadata: Metadata = {
   title: "Cek Status Pesanan",
   description:
     "Lacak status pembayaran Midtrans dan progres cetak serta jahit tangan custom photo zine Kalapaper Anda.",
+  alternates: {
+    canonical: "/track",
+  },
+  openGraph: {
+    title: "Cek Status Pesanan | Kalapaper",
+    description:
+      "Pantau status pembayaran dan progres produksi custom photo zine Kalapaper Anda secara real-time.",
+    url: "/track",
+    type: "website",
+  },
 };
 
 export default function TrackOrderPage() {

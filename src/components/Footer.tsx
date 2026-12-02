@@ -80,6 +80,11 @@ export function Footer() {
                   Cek Status Pesanan
                 </Link>
               </li>
+              <li>
+                <Link href="/blog" className="hover:text-turmeric transition-colors">
+                  Jurnal &amp; Panduan
+                </Link>
+              </li>
             </ul>
           </div>
 
@@ -122,6 +127,14 @@ export function Footer() {
             &copy; {new Date().getFullYear()} Kalapaper — Memories &amp; Stories. Dicetak &amp;
             dijilid tangan di Indonesia.
           </p>
+          <div className="flex items-center gap-5">
+            <Link href="/terms" className="hover:text-turmeric transition-colors">
+              Syarat &amp; Ketentuan
+            </Link>
+            <Link href="/privacy" className="hover:text-turmeric transition-colors">
+              Kebijakan Privasi
+            </Link>
+          </div>
         </div>
       </div>
     </footer>

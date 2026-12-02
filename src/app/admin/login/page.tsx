@@ -10,6 +10,10 @@ import {
 export const metadata: Metadata = {
   title: "Login Admin Bengkel",
   description: "Halaman autentikasi admin Kalapaper menggunakan Supabase Auth.",
+  robots: {
+    index: false,
+    follow: false,
+  },
 };
 
 export default async function AdminLoginPage() {

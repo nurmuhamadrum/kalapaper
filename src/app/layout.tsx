@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Fraunces, Plus_Jakarta_Sans } from "next/font/google";
+import { getSiteUrl } from "@/lib/site";
 import "./globals.css";
 
 const fraunces = Fraunces({
@@ -18,6 +19,7 @@ const plusJakarta = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(getSiteUrl()),
   title: {
     default: "Kalapaper — Custom Photo Zine & Pocket Photobook Jilid Tangan",
     template: "%s | Kalapaper",
@@ -31,7 +33,33 @@ export const metadata: Metadata = {
     "jilid jahit benang",
     "saddle stitched photobook",
     "cetak zine Indonesia",
+    "cetak buku foto saku",
   ],
+  alternates: {
+    canonical: "/",
+  },
+  openGraph: {
+    title: "Kalapaper — Custom Photo Zine & Pocket Photobook Jilid Tangan",
+    description:
+      "Buku saku photo zine kustom ukuran A6 & A5 dengan cover bertekstur Concorde/Linen 220 gsm, isi kertas foto matte 120 gsm, dan jahit benang manual.",
+    url: "/",
+    siteName: "Kalapaper",
+    locale: "id_ID",
+    type: "website",
+    images: [
+      {
+        url: "/images/gallery-finished.jpg",
+        alt: "Buku saku custom photo zine Kalapaper ukuran A5 dan A6",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Kalapaper — Custom Photo Zine & Pocket Photobook Jilid Tangan",
+    description:
+      "Abadikan momen berharga dalam buku saku photo zine jilid jahit benang manual. Gratis ongkir ke seluruh Indonesia.",
+    images: ["/images/gallery-finished.jpg"],
+  },
 };
 
 export default function RootLayout({

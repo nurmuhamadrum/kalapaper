@@ -1,6 +1,6 @@
 import React from "react";
-import Link from "next/link";
 import { ArrowRight, BookOpen, Images, Layers, Sparkles } from "lucide-react";
+import { NavButton } from "@/components/NavButton";
 import { COVER_COLORS, formatIDR } from "@/lib/catalog";
 import type { Product } from "@/types/database";
 
@@ -131,15 +131,16 @@ export function CatalogSection({ products }: CatalogSectionProps) {
                     </span>
                   </div>
 
-                  <Link
+                  <NavButton
                     href={`/order?size=${product.size}&pages=${product.page_count}`}
+                    loadingLabel="Membuka form..."
                     className={`w-full inline-flex items-center justify-center gap-2 py-3 px-4 text-sm rounded-sm ${
                       isPopular ? "editorial-btn-primary" : "editorial-btn-secondary"
                     }`}
                   >
                     Pilih Paket Ini
                     <ArrowRight className="w-4 h-4" />
-                  </Link>
+                  </NavButton>
                 </div>
               </article>
             );

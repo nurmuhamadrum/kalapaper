@@ -1,6 +1,5 @@
 import React from "react";
 import Link from "next/link";
-import Image from "next/image";
 import {
   ArrowRight,
   BookMarked,
@@ -16,7 +15,11 @@ import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { CatalogSection } from "@/components/CatalogSection";
 import { HeroProcessVideo } from "@/components/HeroProcessVideo";
+import { NavButton } from "@/components/NavButton";
+import { BlurImage } from "@/components/BlurImage";
 import { getActiveProducts } from "@/lib/products";
+import { formatIndonesianDate, getAllBlogPosts } from "@/lib/blog";
+import { getSiteUrl } from "@/lib/site";
 
 export const dynamic = "force-dynamic";
 
@@ -111,10 +114,43 @@ const FAQ_ITEMS = [
 
 export default async function HomePage() {
   const products = await getActiveProducts();
+  const latestPosts = getAllBlogPosts().slice(0, 3);
+  const siteUrl = getSiteUrl();
+
+  const organizationJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    name: "Kalapaper",
+    url: siteUrl,
+    logo: `${siteUrl}/icon.svg`,
+    sameAs: ["https://instagram.com/kalapaperid"],
+    description:
+      "Penerbit mikro & bengkel jilid buku saku photo zine custom ukuran A6 dan A5 dengan jahit benang manual di Indonesia.",
+  };
+
+  const faqJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: FAQ_ITEMS.map((item) => ({
+      "@type": "Question",
+      name: item.q,
+      acceptedAnswer: {
+        "@type": "Answer",
+        text: item.a,
+      },
+    })),
+  };
 
   return (
     <div className="min-h-screen flex flex-col">
       <Navbar />
+
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify([organizationJsonLd, faqJsonLd]),
+        }}
+      />
 
       <main className="flex-1">
         {/* ================================================================
@@ -165,13 +201,14 @@ export default async function HomePage() {
 
                 {/* Primary & Secondary CTAs */}
                 <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-4 pt-1">
-                  <Link
+                  <NavButton
                     href="/order"
+                    loadingLabel="Membuka form..."
                     className="editorial-btn-primary inline-flex items-center justify-center gap-2.5 px-7 py-4 text-base rounded-sm"
                   >
                     Buat Zine Kamu
                     <ArrowRight className="w-4 h-4" />
-                  </Link>
+                  </NavButton>
                   <Link
                     href="#katalog"
                     className="editorial-btn-secondary inline-flex items-center justify-center gap-2 px-6 py-4 text-sm rounded-sm"
@@ -356,7 +393,7 @@ export default async function HomePage() {
                   <div
                     className={`relative w-full ${item.aspect} overflow-hidden border-b-[1.5px] border-pine bg-ivory`}
                   >
-                    <Image
+                    <BlurImage
                       src={item.src}
                       alt={item.alt}
                       fill
@@ -411,6 +448,78 @@ export default async function HomePage() {
         </section>
 
         {/* ================================================================
+            SECTION: DARI JURNAL KALAPAPER (BLOG PREVIEW)
+           ================================================================ */}
+        <section className="pb-16 sm:pb-20">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
+              <div className="space-y-2">
+                <span className="inline-block text-xs font-mono font-bold uppercase tracking-[0.22em] text-pine bg-turmeric/25 border border-pine/40 px-3 py-1">
+                  Jurnal Kalapaper
+                </span>
+                <h2 className="font-serif text-2xl sm:text-3xl font-bold text-pine tracking-tight">
+                  Panduan &amp; Cerita di Balik Meja Jilid
+                </h2>
+              </div>
+              <Link
+                href="/blog"
+                className="inline-flex items-center gap-2 text-sm font-bold text-pine hover:underline"
+              >
+                Lihat Semua Artikel
+                <ArrowRight className="w-4 h-4" />
+              </Link>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              {latestPosts.map((post) => (
+                <article
+                  key={post.slug}
+                  className="paper-card flex flex-col overflow-hidden group"
+                >
+                  <Link
+                    href={`/blog/${post.slug}`}
+                    className="relative aspect-[16/10] w-full overflow-hidden border-b-[1.5px] border-pine bg-offwhite"
+                  >
+                    <BlurImage
+                      src={post.coverImage}
+                      alt={post.coverAlt}
+                      fill
+                      sizes="(max-width: 768px) 100vw, 33vw"
+                      className="object-cover group-hover:scale-[1.03] transition-transform duration-500"
+                    />
+                  </Link>
+                  <div className="p-5 flex-1 flex flex-col justify-between space-y-3">
+                    <div className="space-y-2">
+                      <p className="text-[11px] font-mono font-bold uppercase tracking-wider text-pine">
+                        {post.category} • {formatIndonesianDate(post.publishedAt)}
+                      </p>
+                      <h3 className="font-serif text-lg font-bold text-pine leading-snug">
+                        <Link
+                          href={`/blog/${post.slug}`}
+                          className="hover:underline decoration-turmeric decoration-2 underline-offset-4"
+                        >
+                          {post.title}
+                        </Link>
+                      </h3>
+                      <p className="text-xs sm:text-sm text-charcoal/80 line-clamp-2">
+                        {post.excerpt}
+                      </p>
+                    </div>
+                    <Link
+                      href={`/blog/${post.slug}`}
+                      className="inline-flex items-center gap-1.5 text-xs font-bold text-pine hover:underline pt-1"
+                    >
+                      Baca Artikel
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </Link>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* ================================================================
             SECTION: CLOSING CTA BAND
            ================================================================ */}
         <section className="pb-20 sm:pb-24">
@@ -430,20 +539,22 @@ export default async function HomePage() {
                 </p>
               </div>
               <div className="flex flex-col sm:flex-row lg:flex-col gap-3 w-full lg:w-auto shrink-0">
-                <Link
+                <NavButton
                   href="/order"
+                  loadingLabel="Membuka form..."
                   className="editorial-btn-primary inline-flex items-center justify-center gap-2 px-7 py-3.5 text-sm rounded-sm whitespace-nowrap"
                 >
                   Buat Zine Sekarang
                   <ArrowRight className="w-4 h-4" />
-                </Link>
-                <Link
+                </NavButton>
+                <NavButton
                   href="/track"
+                  loadingLabel="Membuka pelacakan..."
                   className="inline-flex items-center justify-center gap-2 px-6 py-3 text-sm font-semibold text-ivory border border-ivory/40 hover:border-turmeric hover:text-turmeric transition-colors rounded-sm whitespace-nowrap"
                 >
                   <Search className="w-4 h-4" />
                   Cek Status Pesanan
-                </Link>
+                </NavButton>
               </div>
             </div>
           </div>

@@ -11,6 +11,17 @@ export const metadata: Metadata = {
   title: "Pesan Custom Photo Zine",
   description:
     "Kustomisasi ukuran, warna cover Concorde/Linen 220 gsm, tema layout, judul cover, dan unggah foto untuk buku saku Kalapaper Anda.",
+  alternates: {
+    canonical: "/order",
+  },
+  openGraph: {
+    title: "Pesan Custom Photo Zine | Kalapaper",
+    description:
+      "Rancang custom photo zine ukuran A6 atau A5 dengan cover bertekstur dan jilid jahit benang manual. Gratis ongkir seluruh Indonesia.",
+    url: "/order",
+    type: "website",
+    images: ["/images/gallery-covers-pastel.jpg"],
+  },
 };
 
 export default async function OrderPage() {

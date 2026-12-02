@@ -1,8 +1,8 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import Image from "next/image";
 import { Pause, Play } from "lucide-react";
+import { BlurImage } from "@/components/BlurImage";
 
 interface HeroProcessVideoProps {
   src?: string;
@@ -54,7 +54,7 @@ export function HeroProcessVideo({
   return (
     <div className="relative aspect-[3/4] w-full overflow-hidden border border-pine/40 bg-ivory group">
       {hasError ? (
-        <Image
+        <BlurImage
           src={poster}
           alt={ariaLabel}
           fill
