@@ -9,7 +9,7 @@ Aplikasi web e-commerce & pemesanan custom untuk **Kalapaper** (*Memories & Stor
 ## Tampilan Halaman
 
 ### 1. Katalog Edisi Zine (`/#katalog`)
-Menampilkan pilihan paket buku saku (*A6 Pocket Zine 24 Hal*, *A5 Pocket Zine 24 Hal*, *A5 Pocket Zine 32 Hal*) beserta spesifikasi kertas bertekstur **Concorde / Linen 220 gsm**, isi **Matte Double Side 120 gsm**, dan jilid jahit benang manual.
+Menampilkan pilihan 4 paket buku saku (*A6 Pocket Zine 24 Hal*, *A6 Pocket Zine 32 Hal*, *A5 Pocket Zine 24 Hal*, *A5 Pocket Zine 32 Hal*) dengan foto studio interaktif (mode `Cover` & `Dibuka`, pilihan 4 warna cover), spesifikasi kertas bertekstur **Concorde / Linen 220 gsm**, isi **Matte Double Side 120 gsm**, dan jilid jahit benang manual.
 
 ![Kalapaper — Katalog Produk](./docs/screenshots/landing-catalog.png)
 
@@ -41,7 +41,7 @@ Akses ke dashboard operasional bengkel (`/admin`) dilindungi autentikasi **Supab
   - **Unggah Foto Fleksibel & Auto-Hapus 7 Hari**: Upload multiple foto langsung ke private bucket **Supabase Storage (`customer-photos`)** (maks. 10 MB per foto; mendukung JPEG, PNG, WebP, HEIC) atau menyertakan tautan folder **Google Drive**. Foto di Supabase Storage **otomatis terhapus setelah 7 hari** melalui cron job `/api/cron/cleanup-photos` agar ruang penyimpanan tetap hemat.
   - **Checkout Midtrans Snap & Gratis Ongkir**: Terhubung ke `POST /api/checkout/midtrans` yang menyimpan pesanan ke Supabase dengan kode unik (`KLP-YYYYNNN`, contoh `KLP-2026001`), menerapkan **Gratis Ongkir ke Seluruh Indonesia (Rp 0)**, lalu mengarahkan pelanggan ke halaman pembayaran **Midtrans Snap** (QRIS, Virtual Account, E-Wallet, Kartu).
 - **Webhook Pembayaran Midtrans (`POST /api/webhooks/midtrans`)**: Verifikasi `signature_key` **SHA-512** resmi Midtrans (`order_id + status_code + gross_amount + ServerKey`), normalisasi status (`settlement`, `capture`, `pending`, `expire`, `deny`, `cancel`), dan pembaruan otomatis `payment_status` serta `order_status` di Supabase.
-- **Cek Status Pesanan Real-Time (`/track`)**: Pelacakan 5 tahap progres (*Menunggu Pembayaran → Pembayaran Diterima → Desain Layout → Proses Cetak & Jahit Tangan → Dikirim*) melalui fungsi RPC `get_order_tracking` yang aman tanpa mengekspos email, nomor WhatsApp, maupun alamat pelanggan.
+- **Cek Status Pesanan Real-Time (`/track`)**: Pelacakan 6 tahap progres (*Menunggu Pembayaran → Pembayaran Diterima → Desain Layout → Proses Cetak & Jahit Tangan → Dikirim → Selesai*) melalui fungsi RPC `get_order_tracking` yang aman tanpa mengekspos email, nomor WhatsApp, maupun alamat pelanggan.
 - **Admin Dashboard Bengkel (`/admin` & `/admin/login`)**: Dilindungi **Supabase Auth** untuk pencarian/filter pesanan, konfirmasi pembayaran 1-klik (*"Tandai Lunas (Midtrans)"*), pembaruan status produksi, nomor resi, catatan admin, dan pembuatan *signed URL* (aktif 15 menit) untuk mengunduh foto pelanggan.
 
 ---
