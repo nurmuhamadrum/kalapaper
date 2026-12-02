@@ -27,6 +27,7 @@ import {
   getLayoutThemeMeta,
 } from "@/lib/catalog";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
+import { LayoutSpreadPreview, ThemeMiniThumb } from "@/components/LayoutThemePreview";
 import type {
   CoverColorId,
   LayoutThemeId,
@@ -65,6 +66,8 @@ export function OrderFormClient() {
   );
   const [coverColor, setCoverColor] = useState<CoverColorId>("kuning");
   const [layoutTheme, setLayoutTheme] = useState<LayoutThemeId>("minimalist_editorial");
+  const [previewSpreadIndex, setPreviewSpreadIndex] = useState<0 | 1>(0);
+  const [sidebarPreviewTab, setSidebarPreviewTab] = useState<"cover" | "spread">("cover");
   const [coverTitle, setCoverTitle] = useState("");
   const [colophonText, setColophonText] = useState("");
   const [quantity, setQuantity] = useState(1);
@@ -90,6 +93,10 @@ export function OrderFormClient() {
   const activeVariant = VARIANT_PRICING[variantKey];
   const activeCover = useMemo(() => getCoverColorMeta(coverColor), [coverColor]);
   const activeTheme = useMemo(() => getLayoutThemeMeta(layoutTheme), [layoutTheme]);
+  const uploadedPreviewUrls = useMemo(
+    () => localPhotos.map((p) => p.previewUrl),
+    [localPhotos]
+  );
   const totalAmount = activeVariant.price * quantity;
 
   const supabaseReady = isSupabaseConfigured();
@@ -551,12 +558,13 @@ export function OrderFormClient() {
                   key={theme.id}
                   type="button"
                   onClick={() => setLayoutTheme(theme.id)}
-                  className={`p-4 text-left border-[1.5px] flex flex-col justify-between transition-all ${selected
+                  className={`p-4 text-left border-[1.5px] flex flex-col justify-between transition-all cursor-pointer ${selected
                       ? "bg-pine text-ivory border-pine shadow-[3px_3px_0px_0px_#E5A91A]"
                       : "bg-ivory text-charcoal border-pine/35 hover:border-pine"
                     }`}
                 >
                   <div>
+                    <ThemeMiniThumb themeId={theme.id} selected={selected} />
                     <div className="flex items-start justify-between gap-2">
                       <h3 className="font-serif text-base font-bold leading-snug">
                         {theme.name}
@@ -589,6 +597,56 @@ export function OrderFormClient() {
                 </button>
               );
             })}
+          </div>
+
+          {/* Live Spread Preview Panel for Selected Layout Theme */}
+          <div className="mt-2 bg-ivory border-[1.5px] border-pine/35 p-4 sm:p-5 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-dashed border-pine/25 pb-3">
+              <div>
+                <p className="text-[10px] font-mono font-bold uppercase tracking-[0.2em] text-pine/75">
+                  Preview Spread Halaman Dalam • {activeTheme.name}
+                </p>
+                <p className="text-xs text-muted mt-0.5">
+                  {uploadedPreviewUrls.length > 0
+                    ? `Menampilkan preview memakai ${uploadedPreviewUrls.length} foto unggahan Anda.`
+                    : "Simulasi contoh tata letak spread (cover mengikuti warna pilihan Langkah 02)."}
+                </p>
+              </div>
+              <div className="inline-flex border border-pine bg-offwhite p-0.5 text-[11px] font-mono font-bold">
+                <button
+                  type="button"
+                  onClick={() => setPreviewSpreadIndex(0)}
+                  className={`px-2.5 py-1 transition-colors cursor-pointer ${
+                    previewSpreadIndex === 0
+                      ? "bg-pine text-turmeric"
+                      : "text-pine hover:bg-ivory"
+                  }`}
+                >
+                  Hal 02–03
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPreviewSpreadIndex(1)}
+                  className={`px-2.5 py-1 transition-colors cursor-pointer ${
+                    previewSpreadIndex === 1
+                      ? "bg-pine text-turmeric"
+                      : "text-pine hover:bg-ivory"
+                  }`}
+                >
+                  Hal 08–09
+                </button>
+              </div>
+            </div>
+
+            <LayoutSpreadPreview
+              themeId={layoutTheme}
+              coverHex={activeCover.hex}
+              size={size}
+              pageCount={pageCount}
+              coverTitle={coverTitle}
+              samplePhotos={uploadedPreviewUrls}
+              spreadVariant={previewSpreadIndex}
+            />
           </div>
         </section>
 
@@ -904,48 +962,92 @@ export function OrderFormClient() {
             </span>
           </div>
 
-          {/* Live Tactile Book Cover Mockup */}
-          <div className="flex justify-center py-3 bg-ivory border border-pine/20">
-            <div
-              className={`relative border-[1.5px] border-pine shadow-[5px_5px_0px_0px_rgba(30,77,54,0.35)] transition-all duration-300 flex flex-col justify-between p-5 ${size === "A6" ? "w-44 h-60" : "w-52 h-72"
-                }`}
-              style={{
-                backgroundColor: activeCover.hex,
-                color: activeCover.textHex,
-              }}
+          {/* Switcher Cover Depan vs Isi Halaman */}
+          <div className="grid grid-cols-2 border border-pine bg-ivory p-0.5 text-[11px] font-mono font-bold">
+            <button
+              type="button"
+              onClick={() => setSidebarPreviewTab("cover")}
+              className={`py-1.5 transition-colors cursor-pointer ${
+                sidebarPreviewTab === "cover"
+                  ? "bg-pine text-turmeric"
+                  : "text-pine hover:bg-offwhite"
+              }`}
             >
-              {/* Simulated saddle-stitch spine thread on left edge */}
+              Cover Depan
+            </button>
+            <button
+              type="button"
+              onClick={() => setSidebarPreviewTab("spread")}
+              className={`py-1.5 transition-colors cursor-pointer ${
+                sidebarPreviewTab === "spread"
+                  ? "bg-pine text-turmeric"
+                  : "text-pine hover:bg-offwhite"
+              }`}
+            >
+              Isi Halaman
+            </button>
+          </div>
+
+          {/* Live Tactile Book Cover or Inside Spread Mockup */}
+          <div className="flex justify-center py-3 px-2 bg-ivory border border-pine/20 min-h-[268px] items-center">
+            {sidebarPreviewTab === "cover" ? (
               <div
-                className="absolute left-2 top-4 bottom-4 w-[2px] opacity-75"
+                className={`relative border-[1.5px] border-pine shadow-[5px_5px_0px_0px_rgba(30,77,54,0.35)] transition-all duration-300 flex flex-col justify-between p-5 ${size === "A6" ? "w-44 h-60" : "w-52 h-72"
+                  }`}
                 style={{
-                  backgroundImage: `repeating-linear-gradient(to bottom, ${activeCover.textHex} 0px, ${activeCover.textHex} 8px, transparent 8px, transparent 15px)`,
+                  backgroundColor: activeCover.hex,
+                  color: activeCover.textHex,
                 }}
-                aria-hidden="true"
-              />
-
-              <div className="pl-3 flex items-center justify-between text-[9px] font-mono uppercase tracking-[0.2em] opacity-80">
-                <span>KALAPAPER</span>
-                <span>{size}</span>
-              </div>
-
-              <div className="pl-3 space-y-2 my-auto">
-                <p className="font-serif text-lg sm:text-xl font-bold leading-snug break-words">
-                  {coverTitle.trim() || "Judul Cerita Kamu"}
-                </p>
+              >
+                {/* Simulated saddle-stitch spine thread on left edge */}
                 <div
-                  className="w-8 h-[1.5px] opacity-60"
-                  style={{ backgroundColor: activeCover.textHex }}
+                  className="absolute left-2 top-4 bottom-4 w-[2px] opacity-75"
+                  style={{
+                    backgroundImage: `repeating-linear-gradient(to bottom, ${activeCover.textHex} 0px, ${activeCover.textHex} 8px, transparent 8px, transparent 15px)`,
+                  }}
+                  aria-hidden="true"
                 />
-                <p className="text-[10px] opacity-75 leading-relaxed line-clamp-3">
-                  {colophonText.trim() || "Teks kolofon singkat akan tercetak rapi di sampul belakang."}
+
+                <div className="pl-3 flex items-center justify-between text-[9px] font-mono uppercase tracking-[0.2em] opacity-80">
+                  <span>KALAPAPER</span>
+                  <span>{size}</span>
+                </div>
+
+                <div className="pl-3 space-y-2 my-auto">
+                  <p className="font-serif text-lg sm:text-xl font-bold leading-snug break-words">
+                    {coverTitle.trim() || "Judul Cerita Kamu"}
+                  </p>
+                  <div
+                    className="w-8 h-[1.5px] opacity-60"
+                    style={{ backgroundColor: activeCover.textHex }}
+                  />
+                  <p className="text-[10px] opacity-75 leading-relaxed line-clamp-3">
+                    {colophonText.trim() || "Teks kolofon singkat akan tercetak rapi di sampul belakang."}
+                  </p>
+                </div>
+
+                <div className="pl-3 text-[8px] font-mono uppercase tracking-[0.18em] opacity-70 flex justify-between">
+                  <span>{activeTheme.name}</span>
+                  <span>{pageCount}P</span>
+                </div>
+              </div>
+            ) : (
+              <div className="w-full space-y-2.5">
+                <LayoutSpreadPreview
+                  themeId={layoutTheme}
+                  coverHex={activeCover.hex}
+                  size={size}
+                  pageCount={pageCount}
+                  coverTitle={coverTitle}
+                  samplePhotos={uploadedPreviewUrls}
+                  spreadVariant={previewSpreadIndex}
+                  compact
+                />
+                <p className="text-[10px] font-mono text-center text-pine/75 uppercase tracking-wider">
+                  {activeTheme.name} • {previewSpreadIndex === 0 ? "Hal 02–03" : "Hal 08–09"}
                 </p>
               </div>
-
-              <div className="pl-3 text-[8px] font-mono uppercase tracking-[0.18em] opacity-70 flex justify-between">
-                <span>{activeTheme.name}</span>
-                <span>{pageCount}P</span>
-              </div>
-            </div>
+            )}
           </div>
 
           {/* Ringkasan Spesifikasi */}
