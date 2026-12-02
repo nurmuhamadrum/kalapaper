@@ -63,6 +63,7 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
   const searchParams = useSearchParams();
   const initialSizeParam = searchParams.get("size")?.toUpperCase();
   const initialPagesParam = Number(searchParams.get("pages"));
+  const initialColorParam = searchParams.get("color")?.toLowerCase();
 
   const [size, setSize] = useState<ZineSize>(
     initialSizeParam === "A6" || initialSizeParam === "A5" ? initialSizeParam : "A5"
@@ -70,7 +71,14 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
   const [pageCount, setPageCount] = useState<PageCount>(
     initialPagesParam === 24 || initialPagesParam === 32 ? initialPagesParam : 24
   );
-  const [coverColor, setCoverColor] = useState<CoverColorId>("kuning");
+  const [coverColor, setCoverColor] = useState<CoverColorId>(
+    initialColorParam === "kuning" ||
+      initialColorParam === "biru" ||
+      initialColorParam === "hijau" ||
+      initialColorParam === "merah_muda"
+      ? initialColorParam
+      : "kuning"
+  );
   const [layoutTheme, setLayoutTheme] = useState<LayoutThemeId>("minimalist_editorial");
   const [previewSpreadIndex, setPreviewSpreadIndex] = useState<0 | 1>(0);
   const [sidebarPreviewTab, setSidebarPreviewTab] = useState<"cover" | "spread">("cover");

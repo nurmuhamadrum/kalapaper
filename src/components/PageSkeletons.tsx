@@ -40,14 +40,16 @@ export function HomeSkeleton() {
 
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
           <SkeletonBox className="h-8 w-64 mb-8" />
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 lg:gap-7">
             {[0, 1, 2, 3].map((i) => (
-              <div key={i} className="paper-card p-5 space-y-4">
-                <SkeletonBox className="h-6 w-28" />
-                <SkeletonBox className="h-8 w-3/4" />
-                <SkeletonBox className="h-14 w-full" />
-                <SkeletonBox className="h-20 w-full" />
-                <SkeletonBox className="h-11 w-full" />
+              <div key={i} className="space-y-4">
+                <SkeletonBox className="aspect-square w-full rounded-2xl" />
+                <div className="flex flex-col items-center space-y-2">
+                  <SkeletonBox className="h-5 w-40" />
+                  <SkeletonBox className="h-4 w-24" />
+                  <SkeletonBox className="h-4 w-28" />
+                </div>
+                <SkeletonBox className="h-12 w-full rounded-xl" />
               </div>
             ))}
           </div>
