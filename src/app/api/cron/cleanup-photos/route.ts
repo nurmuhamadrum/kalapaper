@@ -5,7 +5,7 @@ import {
   isSupabaseServerConfigured,
 } from "@/lib/supabase/server";
 
-const RETENTION_DAYS = 3;
+const RETENTION_DAYS = 7;
 
 async function isAuthorizedCleanupRequest(request: NextRequest): Promise<boolean> {
   const cronSecret = process.env.CRON_SECRET?.trim();
@@ -50,7 +50,7 @@ async function runCustomerPhotoCleanup() {
     Date.now() - RETENTION_DAYS * 24 * 60 * 60 * 1000
   ).toISOString();
 
-  // Cari item pesanan upload yang berumur > 3 hari dan masih memiliki photo_urls
+  // Cari item pesanan upload yang berumur > 7 hari dan masih memiliki photo_urls
   const { data: expiredItems, error: queryError } = await supabaseAdmin
     .from("order_items")
     .select("id, photo_urls")
@@ -76,7 +76,7 @@ async function runCustomerPhotoCleanup() {
       retentionDays: RETENTION_DAYS,
       deletedFilesCount: 0,
       cleanedOrderItemsCount: 0,
-      message: "Tidak ada foto pelanggan berumur lebih dari 3 hari.",
+      message: "Tidak ada foto pelanggan berumur lebih dari 7 hari.",
     });
   }
 

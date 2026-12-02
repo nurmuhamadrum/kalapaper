@@ -1,10 +1,12 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
+  Check,
   CheckCircle2,
+  ChevronDown,
   Download,
   ExternalLink,
   Image as ImageIcon,
@@ -58,6 +60,96 @@ const ALL_PAYMENT_STATUSES: PaymentStatus[] = [
   "failed",
 ];
 
+function StatusDropdown<T extends string>({
+  label,
+  value,
+  options,
+  metaMap,
+  onChange,
+}: {
+  label: string;
+  value: T;
+  options: T[];
+  metaMap: Record<T, { label: string; badgeClass: string }>;
+  onChange: (next: T) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const containerRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onOutsideClick = (e: MouseEvent) => {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        setOpen(false);
+      }
+    };
+    const onEscape = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("mousedown", onOutsideClick);
+    document.addEventListener("keydown", onEscape);
+    return () => {
+      document.removeEventListener("mousedown", onOutsideClick);
+      document.removeEventListener("keydown", onEscape);
+    };
+  }, [open]);
+
+  const activeMeta = metaMap[value];
+
+  return (
+    <div ref={containerRef} className="relative">
+      <label className="block text-[11px] font-bold uppercase tracking-wider text-pine mb-1.5">
+        {label}
+      </label>
+      <button
+        type="button"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        onClick={() => setOpen((prev) => !prev)}
+        className="w-full min-h-[44px] px-3.5 py-2.5 bg-offwhite border-[1.5px] border-pine/50 focus:border-pine focus:outline-none flex items-center justify-between gap-2 text-left text-sm sm:text-xs font-semibold text-charcoal cursor-pointer"
+      >
+        <span className="truncate">{activeMeta?.label ?? value}</span>
+        <ChevronDown
+          className={`w-4 h-4 text-pine shrink-0 transition-transform ${
+            open ? "rotate-180" : ""
+          }`}
+        />
+      </button>
+
+      {open && (
+        <ul
+          role="listbox"
+          className="absolute left-0 right-0 mt-1 z-30 max-h-64 overflow-y-auto bg-offwhite border-[1.5px] border-pine shadow-[4px_4px_0px_0px_#1E4D36] divide-y divide-pine/15"
+        >
+          {options.map((opt) => {
+            const isSelected = opt === value;
+            const meta = metaMap[opt];
+            return (
+              <li key={opt} role="option" aria-selected={isSelected}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onChange(opt);
+                    setOpen(false);
+                  }}
+                  className={`w-full px-3.5 py-3 sm:py-2.5 text-left text-sm sm:text-xs flex items-center justify-between gap-2 transition-colors cursor-pointer ${
+                    isSelected
+                      ? "bg-pine text-turmeric font-bold"
+                      : "text-charcoal hover:bg-ivory font-medium"
+                  }`}
+                >
+                  <span className="truncate">{meta?.label ?? opt}</span>
+                  {isSelected && <Check className="w-4 h-4 shrink-0" />}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 export function AdminDashboardClient({
   initialOrders,
   adminEmail,
@@ -97,6 +189,8 @@ export function AdminDashboardClient({
   >({});
   const [loadingPhotos, setLoadingPhotos] = useState(false);
   const [photoError, setPhotoError] = useState<string | null>(null);
+  const [cleaningPhotos, setCleaningPhotos] = useState(false);
+  const [cleanupNotice, setCleanupNotice] = useState<string | null>(null);
 
   const selectOrder = (order: Order) => {
     setSelectedOrderId(order.id);
@@ -301,6 +395,32 @@ export function AdminDashboardClient({
     });
   };
 
+  const handleCleanupExpiredPhotos = async () => {
+    setCleaningPhotos(true);
+    setCleanupNotice(null);
+    try {
+      const res = await fetch("/api/cron/cleanup-photos", { method: "POST" });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "Gagal membersihkan foto kedaluwarsa.");
+      }
+      setCleanupNotice(
+        data.deletedFilesCount > 0
+          ? `Berhasil menghapus ${data.deletedFilesCount} file foto (> 7 hari) dari Supabase Storage.`
+          : "Tidak ada foto kedaluwarsa (> 7 hari) yang perlu dihapus."
+      );
+      if (data.deletedFilesCount > 0) {
+        router.refresh();
+      }
+    } catch (err) {
+      setCleanupNotice(
+        err instanceof Error ? err.message : "Gagal menjalankan pembersihan foto."
+      );
+    } finally {
+      setCleaningPhotos(false);
+    }
+  };
+
   const handleLogout = async () => {
     const supabase = createClient();
     await supabase.auth.signOut();
@@ -335,8 +455,22 @@ export function AdminDashboardClient({
             </span>
             <button
               type="button"
+              onClick={handleCleanupExpiredPhotos}
+              disabled={cleaningPhotos}
+              className="editorial-btn-secondary inline-flex items-center gap-1.5 px-3 py-2 text-xs rounded-sm disabled:opacity-60 cursor-pointer"
+              title="Hapus foto pelanggan yang berusia lebih dari 7 hari di Supabase Storage"
+            >
+              {cleaningPhotos ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              ) : (
+                <Sparkles className="w-3.5 h-3.5 text-turmeric" />
+              )}
+              <span className="hidden sm:inline">Bersihkan Foto &gt; 7 Hari</span>
+            </button>
+            <button
+              type="button"
               onClick={() => router.refresh()}
-              className="editorial-btn-secondary inline-flex items-center gap-1.5 px-3 py-2 text-xs rounded-sm"
+              className="editorial-btn-secondary inline-flex items-center gap-1.5 px-3 py-2 text-xs rounded-sm cursor-pointer"
             >
               <RefreshCw className="w-3.5 h-3.5" />
               Muat Ulang
@@ -354,6 +488,19 @@ export function AdminDashboardClient({
       </header>
 
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+        {cleanupNotice && (
+          <div className="bg-turmeric/20 border-[1.5px] border-pine px-4 py-3 text-xs font-semibold text-pine flex items-center justify-between gap-3">
+            <span>{cleanupNotice}</span>
+            <button
+              type="button"
+              onClick={() => setCleanupNotice(null)}
+              className="underline text-pine/80 hover:text-pine cursor-pointer"
+            >
+              Tutup
+            </button>
+          </div>
+        )}
+
         {/* KPI Metric Cards */}
         <section className="grid grid-cols-2 lg:grid-cols-4 gap-4">
           {[
@@ -633,7 +780,13 @@ export function AdminDashboardClient({
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-pine">
                             <ImageIcon className="w-4 h-4 text-turmeric" />
-                            Foto Pelanggan ({item.photo_source === "gdrive" ? "Google Drive" : `${item.photo_urls.length} File di Storage`})
+                            Foto Pelanggan (
+                            {item.photo_source === "gdrive"
+                              ? "Google Drive"
+                              : item.photo_urls.length > 0
+                                ? `${item.photo_urls.length} File di Storage`
+                                : "Sudah Dibersihkan (> 7 Hari)"}
+                            )
                           </span>
 
                           {item.photo_source === "upload" && item.photo_urls.length > 0 && (
@@ -777,41 +930,21 @@ export function AdminDashboardClient({
                   </h3>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                      <label className="block text-[11px] font-bold uppercase tracking-wider text-pine mb-1">
-                        Status Pengerjaan
-                      </label>
-                      <select
-                        value={editOrderStatus}
-                        onChange={(e) => setEditOrderStatus(e.target.value as OrderStatus)}
-                        className="w-full px-3 py-2.5 bg-offwhite border-[1.5px] border-pine/50 text-xs font-semibold focus:border-pine focus:outline-none"
-                      >
-                        {ALL_ORDER_STATUSES.map((st) => (
-                          <option key={st} value={st}>
-                            {ORDER_STATUS_META[st].label}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
+                    <StatusDropdown
+                      label="Status Pengerjaan"
+                      value={editOrderStatus}
+                      options={ALL_ORDER_STATUSES}
+                      metaMap={ORDER_STATUS_META}
+                      onChange={setEditOrderStatus}
+                    />
 
-                    <div>
-                      <label className="block text-[11px] font-bold uppercase tracking-wider text-pine mb-1">
-                        Status Pembayaran (Midtrans)
-                      </label>
-                      <select
-                        value={editPaymentStatus}
-                        onChange={(e) =>
-                          setEditPaymentStatus(e.target.value as PaymentStatus)
-                        }
-                        className="w-full px-3 py-2.5 bg-offwhite border-[1.5px] border-pine/50 text-xs font-semibold focus:border-pine focus:outline-none"
-                      >
-                        {ALL_PAYMENT_STATUSES.map((st) => (
-                          <option key={st} value={st}>
-                            {PAYMENT_STATUS_META[st].label}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
+                    <StatusDropdown
+                      label="Status Pembayaran (Midtrans)"
+                      value={editPaymentStatus}
+                      options={ALL_PAYMENT_STATUSES}
+                      metaMap={PAYMENT_STATUS_META}
+                      onChange={setEditPaymentStatus}
+                    />
 
                     <div className="sm:col-span-2">
                       <label className="block text-[11px] font-bold uppercase tracking-wider text-pine mb-1">

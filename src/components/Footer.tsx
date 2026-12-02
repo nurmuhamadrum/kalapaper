@@ -1,6 +1,6 @@
 import React from "react";
 import Link from "next/link";
-import { MapPin, BookOpen, ShieldCheck } from "lucide-react";
+import { MapPin, BookOpen } from "lucide-react";
 import { BrandLogo } from "./BrandLogo";
 
 function InstagramIcon({ className = "w-4 h-4" }: { className?: string }) {
@@ -122,13 +122,6 @@ export function Footer() {
             &copy; {new Date().getFullYear()} Kalapaper — Memories &amp; Stories. Dicetak &amp;
             dijilid tangan di Indonesia.
           </p>
-          <Link
-            href="/admin"
-            className="inline-flex items-center gap-1.5 text-ivory/60 hover:text-turmeric transition-colors"
-          >
-            <ShieldCheck className="w-3.5 h-3.5" />
-            Admin Bengkel
-          </Link>
         </div>
       </div>
     </footer>

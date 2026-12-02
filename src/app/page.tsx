@@ -116,6 +116,25 @@ const GALLERY_ITEMS = [
   },
 ];
 
+const FAQ_ITEMS = [
+  {
+    q: "Berapa lama proses cetak dan jahit tangan?",
+    a: "Estimasi pengerjaan Pre-Order adalah 3–5 hari kerja setelah pembayaran Midtrans terverifikasi, karena setiap eksemplar ditata, dicetak matte dua sisi, dilipat, dan dijahit benang manual satu per satu.",
+  },
+  {
+    q: "Berapa jumlah foto yang disarankan?",
+    a: "Untuk paket 24 halaman disarankan 20–28 foto (A6/A5), sedangkan edisi 32 halaman idealnya 26–36 foto. Jangan khawatir soal penataan—tim kami sudah menyertakan jasa layout sesuai tema pilihanmu.",
+  },
+  {
+    q: "Apakah benar gratis ongkir ke seluruh Indonesia?",
+    a: "Ya! Seluruh pesanan sudah termasuk gratis ongkos kirim ke seluruh wilayah Indonesia tanpa minimal pembelian dan tanpa biaya tambahan saat checkout.",
+  },
+  {
+    q: "Bagaimana keamanan foto yang saya unggah?",
+    a: "Foto disimpan di penyimpanan privat khusus tim bengkel untuk keperluan cetak, dan akan terhapus secara otomatis dari server setelah 7 hari.",
+  },
+];
+
 export default async function HomePage() {
   const products = await getCatalogProducts();
 
@@ -383,6 +402,35 @@ export default async function HomePage() {
                     </p>
                   </figcaption>
                 </figure>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* ================================================================
+            SECTION: PERTANYAAN UMUM (FAQ)
+           ================================================================ */}
+        <section className="py-16 sm:py-20 bg-offwhite border-t-2 border-b-2 border-pine mb-16 sm:mb-20">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="max-w-2xl mb-10 space-y-2">
+              <span className="inline-block text-xs font-mono font-bold uppercase tracking-[0.22em] text-pine bg-turmeric/25 border border-pine/40 px-3 py-1">
+                Pertanyaan Umum
+              </span>
+              <h2 className="font-serif text-2xl sm:text-3xl font-bold text-pine tracking-tight">
+                Hal yang Sering Ditanyakan
+              </h2>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {FAQ_ITEMS.map((item) => (
+                <div key={item.q} className="bg-ivory border-[1.5px] border-pine/40 p-5 sm:p-6 space-y-2">
+                  <h3 className="font-serif text-base sm:text-lg font-bold text-pine leading-snug">
+                    {item.q}
+                  </h3>
+                  <p className="text-xs sm:text-sm text-charcoal/80 leading-relaxed">
+                    {item.a}
+                  </p>
+                </div>
               ))}
             </div>
           </div>

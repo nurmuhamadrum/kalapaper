@@ -353,6 +353,10 @@ export function OrderTrackerClient() {
                     {getLayoutThemeMeta(item.layout_theme).name}
                   </span>
                 </div>
+                <div className="sm:col-span-2 pt-2 border-t border-pine/15 flex items-center justify-between">
+                  <span className="text-muted">Pengiriman</span>
+                  <span className="font-bold text-pine">Gratis Ongkir (Seluruh Indonesia)</span>
+                </div>
               </div>
             ))}
           </div>

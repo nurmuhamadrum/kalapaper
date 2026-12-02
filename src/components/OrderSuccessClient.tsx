@@ -220,7 +220,10 @@ export function OrderSuccessClient() {
                 <div>
                   <dt className="text-muted">Total Pembayaran</dt>
                   <dd className="font-serif text-base font-bold text-pine">
-                    {formatIDR(order.total_amount)}
+                    {formatIDR(order.total_amount)}{" "}
+                    <span className="font-sans text-[11px] font-semibold text-muted">
+                      • Gratis Ongkir
+                    </span>
                   </dd>
                 </div>
               </dl>
