@@ -18,7 +18,7 @@ export function HomeSkeleton() {
       <main className="flex-1">
         <div className="border-b-2 border-pine">
           <div className="bg-pine/90 h-10 w-full" />
-          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
               <div className="lg:col-span-7 space-y-6">
                 <SkeletonBox className="h-7 w-52" />
@@ -39,15 +39,15 @@ export function HomeSkeleton() {
           </div>
         </div>
 
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
           <SkeletonBox className="h-8 w-64 mb-8" />
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-7">
-            {[0, 1, 2].map((i) => (
-              <div key={i} className="paper-card p-6 space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            {[0, 1, 2, 3].map((i) => (
+              <div key={i} className="paper-card p-5 space-y-4">
                 <SkeletonBox className="h-6 w-28" />
                 <SkeletonBox className="h-8 w-3/4" />
-                <SkeletonBox className="h-16 w-full" />
-                <SkeletonBox className="h-28 w-full" />
+                <SkeletonBox className="h-14 w-full" />
+                <SkeletonBox className="h-20 w-full" />
                 <SkeletonBox className="h-11 w-full" />
               </div>
             ))}
@@ -64,7 +64,7 @@ export function OrderSkeleton() {
     <div className="min-h-screen flex flex-col">
       <Navbar />
       <main className="flex-1 py-12 sm:py-16">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
           <div className="max-w-3xl space-y-3">
             <SkeletonBox className="h-6 w-52" />
             <SkeletonBox className="h-10 w-80 sm:w-96" />
@@ -125,7 +125,7 @@ export function BlogIndexSkeleton() {
     <div className="min-h-screen flex flex-col">
       <Navbar />
       <main className="flex-1 py-12 sm:py-16">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
           <div className="max-w-3xl space-y-4">
             <SkeletonBox className="h-6 w-40" />
             <SkeletonBox className="h-12 w-full max-w-2xl" />

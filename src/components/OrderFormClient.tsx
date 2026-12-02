@@ -1231,7 +1231,7 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
 
       {/* Mobile Sticky Checkout Bar (< lg) */}
       <div className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-offwhite/95 backdrop-blur-sm border-t-2 border-pine px-4 py-3 shadow-[0_-4px_16px_rgba(30,77,54,0.12)]">
-        <div className="max-w-6xl mx-auto flex items-center justify-between gap-3">
+        <div className="max-w-7xl mx-auto flex items-center justify-between gap-3">
           <div className="min-w-0">
             <p className="text-[10px] font-mono uppercase tracking-wider text-pine/80 truncate">
               {size} • {pageCount} Hal • Gratis Ongkir

@@ -159,7 +159,7 @@ export default async function HomePage() {
         <section className="relative overflow-hidden border-b-2 border-pine">
           {/* Editorial Issue Ticker Bar */}
           <div className="bg-pine text-ivory border-b border-pine">
-            <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono uppercase tracking-[0.2em]">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono uppercase tracking-[0.2em]">
               <span className="flex items-center gap-2">
                 <span className="w-2 h-2 rounded-full bg-turmeric inline-block" />
                 Kalapaper Press — Custom Photo Zine &amp; Pocket Photobook
@@ -170,7 +170,7 @@ export default async function HomePage() {
             </div>
           </div>
 
-          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20 lg:py-24">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20 lg:py-24">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-10 items-center">
               {/* Left Copy Column */}
               <div className="lg:col-span-7 space-y-7">
@@ -293,7 +293,7 @@ export default async function HomePage() {
           id="cara-pesan"
           className="py-20 sm:py-24 bg-offwhite border-b-2 border-pine scroll-mt-20"
         >
-          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="max-w-2xl mb-14 space-y-3">
               <span className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.22em] text-pine bg-ivory border border-pine/40 px-3 py-1">
                 <Sparkles className="w-3.5 h-3.5 text-turmeric" />
@@ -351,7 +351,7 @@ export default async function HomePage() {
            ================================================================ */}
         <CatalogSection products={products} />
 
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="stitch-divider" />
         </div>
 
@@ -359,7 +359,7 @@ export default async function HomePage() {
             SECTION: GALERI / PREVIEW HASIL JADI
            ================================================================ */}
         <section id="galeri" className="py-20 sm:py-24 scroll-mt-20">
-          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
               <div className="max-w-2xl space-y-3">
                 <span className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.22em] text-pine bg-offwhite border border-pine/40 px-3 py-1">
@@ -422,7 +422,7 @@ export default async function HomePage() {
             SECTION: PERTANYAAN UMUM (FAQ)
            ================================================================ */}
         <section className="py-16 sm:py-20 bg-offwhite border-t-2 border-b-2 border-pine mb-16 sm:mb-20">
-          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="max-w-2xl mb-10 space-y-2">
               <span className="inline-block text-xs font-mono font-bold uppercase tracking-[0.22em] text-pine bg-turmeric/25 border border-pine/40 px-3 py-1">
                 Pertanyaan Umum
@@ -451,7 +451,7 @@ export default async function HomePage() {
             SECTION: DARI JURNAL KALAPAPER (BLOG PREVIEW)
            ================================================================ */}
         <section className="pb-16 sm:pb-20">
-          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
               <div className="space-y-2">
                 <span className="inline-block text-xs font-mono font-bold uppercase tracking-[0.22em] text-pine bg-turmeric/25 border border-pine/40 px-3 py-1">
@@ -523,7 +523,7 @@ export default async function HomePage() {
             SECTION: CLOSING CTA BAND
            ================================================================ */}
         <section className="pb-20 sm:pb-24">
-          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="bg-pine text-ivory border-2 border-pine shadow-[6px_6px_0px_0px_#E5A91A] p-8 sm:p-12 lg:p-14 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-8">
               <div className="space-y-3 max-w-2xl">
                 <p className="text-xs font-mono uppercase tracking-[0.24em] text-turmeric font-bold">

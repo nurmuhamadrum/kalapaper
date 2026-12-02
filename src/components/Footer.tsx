@@ -25,7 +25,7 @@ function InstagramIcon({ className = "w-4 h-4" }: { className?: string }) {
 export function Footer() {
   return (
     <footer className="bg-pine text-ivory border-t-2 border-pine mt-auto">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-10 pb-10 border-b border-ivory/20">
           {/* Brand & Indie Publisher Note */}
           <div className="md:col-span-5 space-y-4">

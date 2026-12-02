@@ -11,7 +11,7 @@ interface CatalogSectionProps {
 export function CatalogSection({ products }: CatalogSectionProps) {
   return (
     <section id="katalog" className="py-20 sm:py-24 scroll-mt-20">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Section Heading */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
           <div className="max-w-2xl space-y-3">
@@ -35,98 +35,80 @@ export function CatalogSection({ products }: CatalogSectionProps) {
         </div>
 
         {/* Product Cards Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-7">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
           {products.map((product) => {
             const isPopular = product.badge === "Paling Populer";
             const dimensionLabel =
               product.size === "A6"
-                ? "10,5 × 14,8 cm (Saku • ¼ A4)"
-                : "14,8 × 21 cm (Editorial • ½ A4)";
+                ? "10,5 × 14,8 cm (Saku)"
+                : "14,8 × 21 cm (Editorial)";
 
             return (
               <article
                 key={product.slug}
-                className={`paper-card paper-card-hover flex flex-col justify-between p-6 sm:p-7 relative ${
+                className={`paper-card paper-card-hover flex flex-col justify-between p-5 sm:p-6 relative ${
                   isPopular ? "ring-2 ring-turmeric ring-offset-2 ring-offset-ivory" : ""
                 }`}
               >
-                {/* Badge */}
-                {product.badge && (
-                  <div
-                    className={`inline-flex items-center gap-1.5 self-start text-[11px] font-bold uppercase tracking-[0.16em] px-2.5 py-1 border border-pine mb-5 ${
-                      isPopular
-                        ? "bg-turmeric text-pine"
-                        : "bg-ivory text-pine"
-                    }`}
-                  >
-                    {isPopular && <Sparkles className="w-3 h-3" />}
-                    {product.badge}
-                  </div>
-                )}
+                <div>
+                  {/* Badge */}
+                  {product.badge && (
+                    <div
+                      className={`inline-flex items-center gap-1.5 self-start text-[11px] font-bold uppercase tracking-[0.16em] px-2.5 py-1 border border-pine mb-4 ${
+                        isPopular
+                          ? "bg-turmeric text-pine"
+                          : "bg-ivory text-pine"
+                      }`}
+                    >
+                      {isPopular && <Sparkles className="w-3 h-3" />}
+                      {product.badge}
+                    </div>
+                  )}
 
-                <div className="space-y-4">
-                  <div className="flex items-baseline justify-between gap-2">
-                    <span className="font-mono text-xs font-bold uppercase tracking-widest text-pine/70">
+                  <div className="space-y-3">
+                    <span className="block font-mono text-xs font-bold uppercase tracking-widest text-pine/70">
                       Format {product.size} • {product.page_count} Hal
                     </span>
+
+                    <h3 className="font-serif text-xl font-bold text-pine leading-snug">
+                      {product.name}
+                    </h3>
+
+                    <p className="text-xs sm:text-sm text-muted leading-relaxed">
+                      {product.description}
+                    </p>
+
+                    {/* Compact Differentiator Specs */}
+                    <div className="pt-3 mt-3 border-t border-dashed border-pine/25 grid grid-cols-1 gap-2 text-xs">
+                      <div className="flex items-center justify-between gap-2 bg-ivory/80 border border-pine/20 px-3 py-2">
+                        <span className="text-muted flex items-center gap-1.5 shrink-0">
+                          <Layers className="w-3.5 h-3.5 text-pine" />
+                          Dimensi
+                        </span>
+                        <span className="font-semibold text-charcoal text-right">
+                          {dimensionLabel}
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between gap-2 bg-ivory/80 border border-pine/20 px-3 py-2">
+                        <span className="text-muted flex items-center gap-1.5 shrink-0">
+                          <Images className="w-3.5 h-3.5 text-pine" />
+                          Foto
+                        </span>
+                        <span className="font-semibold text-charcoal text-right">
+                          {product.photo_slot_count}
+                        </span>
+                      </div>
+                    </div>
                   </div>
-
-                  <h3 className="font-serif text-2xl font-bold text-pine leading-snug">
-                    {product.name}
-                  </h3>
-
-                  <p className="text-sm text-muted leading-relaxed">
-                    {product.description}
-                  </p>
-
-                  {/* Spec Table */}
-                  <dl className="pt-4 mt-4 border-t border-dashed border-pine/30 space-y-2.5 text-xs">
-                    <div className="flex items-start justify-between gap-3">
-                      <dt className="text-muted flex items-center gap-1.5 shrink-0">
-                        <Layers className="w-3.5 h-3.5 text-pine" />
-                        Dimensi
-                      </dt>
-                      <dd className="font-semibold text-charcoal text-right">
-                        {dimensionLabel}
-                      </dd>
-                    </div>
-                    <div className="flex items-start justify-between gap-3">
-                      <dt className="text-muted flex items-center gap-1.5 shrink-0">
-                        <Images className="w-3.5 h-3.5 text-pine" />
-                        Kapasitas Foto
-                      </dt>
-                      <dd className="font-semibold text-charcoal text-right">
-                        {product.photo_slot_count}
-                      </dd>
-                    </div>
-                    <div className="flex items-start justify-between gap-3">
-                      <dt className="text-muted shrink-0">Cover</dt>
-                      <dd className="font-medium text-charcoal text-right">
-                        {product.cover_paper}
-                      </dd>
-                    </div>
-                    <div className="flex items-start justify-between gap-3">
-                      <dt className="text-muted shrink-0">Isi Halaman</dt>
-                      <dd className="font-medium text-charcoal text-right">
-                        {product.inner_paper}
-                      </dd>
-                    </div>
-                    <div className="flex items-start justify-between gap-3">
-                      <dt className="text-muted shrink-0">Jilid</dt>
-                      <dd className="font-medium text-charcoal text-right">
-                        Jahit Benang Manual
-                      </dd>
-                    </div>
-                  </dl>
                 </div>
 
                 {/* Price & CTA */}
-                <div className="pt-6 mt-6 border-t-[1.5px] border-pine/20 space-y-4">
+                <div className="pt-5 mt-5 border-t-[1.5px] border-pine/20 space-y-3.5">
                   <div className="flex items-baseline justify-between">
-                    <span className="text-xs uppercase tracking-wider font-semibold text-muted">
+                    <span className="text-[11px] uppercase tracking-wider font-semibold text-muted">
                       Mulai dari
                     </span>
-                    <span className="font-serif text-2xl font-extrabold text-pine">
+                    <span className="font-serif text-xl xl:text-2xl font-extrabold text-pine">
                       {formatIDR(product.price_idr)}
                     </span>
                   </div>
@@ -134,7 +116,7 @@ export function CatalogSection({ products }: CatalogSectionProps) {
                   <NavButton
                     href={`/order?size=${product.size}&pages=${product.page_count}`}
                     loadingLabel="Membuka form..."
-                    className={`w-full inline-flex items-center justify-center gap-2 py-3 px-4 text-sm rounded-sm ${
+                    className={`w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 text-sm rounded-sm ${
                       isPopular ? "editorial-btn-primary" : "editorial-btn-secondary"
                     }`}
                   >
@@ -147,8 +129,35 @@ export function CatalogSection({ products }: CatalogSectionProps) {
           })}
         </div>
 
-        {/* Tactile Cover Swatches Strip */}
-        <div className="mt-12 paper-card-subtle p-6 sm:p-7">
+        {/* Shared Specs & Tactile Cover Swatches Strip */}
+        <div className="mt-10 paper-card-subtle p-6 sm:p-7 space-y-6">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 pb-6 border-b border-dashed border-pine/25 text-xs">
+            <div className="space-y-1">
+              <p className="font-mono uppercase tracking-wider text-muted text-[10px]">
+                Kertas Cover
+              </p>
+              <p className="font-semibold text-pine">Concorde / Linen 220 gsm</p>
+            </div>
+            <div className="space-y-1">
+              <p className="font-mono uppercase tracking-wider text-muted text-[10px]">
+                Kertas Isi
+              </p>
+              <p className="font-semibold text-pine">Matte Double Side 120 gsm</p>
+            </div>
+            <div className="space-y-1">
+              <p className="font-mono uppercase tracking-wider text-muted text-[10px]">
+                Teknik Jilid
+              </p>
+              <p className="font-semibold text-pine">Jahit Benang Manual</p>
+            </div>
+            <div className="space-y-1">
+              <p className="font-mono uppercase tracking-wider text-muted text-[10px]">
+                Layanan Termasuk
+              </p>
+              <p className="font-semibold text-pine">Jasa Layout &amp; Gratis Ongkir</p>
+            </div>
+          </div>
+
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
             <div className="space-y-1">
               <p className="text-xs font-bold uppercase tracking-[0.2em] text-pine">

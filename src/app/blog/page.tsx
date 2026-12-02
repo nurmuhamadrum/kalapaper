@@ -33,7 +33,7 @@ export default function BlogIndexPage() {
       <Navbar />
 
       <main className="flex-1 py-12 sm:py-16">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
           {/* Header */}
           <header className="max-w-3xl space-y-4">
             <span className="inline-flex items-center gap-2 text-xs font-mono font-bold uppercase tracking-[0.22em] text-pine bg-turmeric/25 border border-pine/40 px-3 py-1">
