@@ -1,0 +1,363 @@
+"use client";
+
+import React, { useCallback, useEffect, useState } from "react";
+import { useSearchParams, useRouter } from "next/navigation";
+import Link from "next/link";
+import {
+  AlertCircle,
+  Check,
+  ExternalLink,
+  Loader2,
+  Package,
+  Search,
+  Truck,
+  XCircle,
+} from "lucide-react";
+import {
+  ORDER_STATUS_META,
+  ORDER_STATUS_STEPS,
+  PAYMENT_STATUS_META,
+  formatIDR,
+  getCoverColorMeta,
+  getLayoutThemeMeta,
+} from "@/lib/catalog";
+import type { OrderStatus, OrderTrackingPayload } from "@/types/database";
+
+function getStepIndex(status: OrderStatus): number {
+  if (status === "completed") return ORDER_STATUS_STEPS.length - 1;
+  return ORDER_STATUS_STEPS.findIndex((s) => s.key === status);
+}
+
+export function OrderTrackerClient() {
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  const initialCode = searchParams.get("code") || "";
+
+  const [inputCode, setInputCode] = useState(initialCode);
+  const [order, setOrder] = useState<OrderTrackingPayload | null>(null);
+  const [loading, setLoading] = useState(Boolean(initialCode));
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [searchedCode, setSearchedCode] = useState<string | null>(
+    initialCode ? initialCode.trim().toUpperCase() : null
+  );
+
+  const performLookup = useCallback(async (codeToSearch: string) => {
+    const clean = codeToSearch.trim().toUpperCase();
+    if (!clean) return;
+
+    setLoading(true);
+    setErrorMsg(null);
+    setSearchedCode(clean);
+
+    try {
+      const res = await fetch(
+        `/api/orders/track?code=${encodeURIComponent(clean)}`,
+        { cache: "no-store" }
+      );
+      const data = await res.json();
+
+      if (!res.ok) {
+        setOrder(null);
+        setErrorMsg(data.error || "Pesanan tidak ditemukan.");
+        return;
+      }
+
+      setOrder(data.order as OrderTrackingPayload);
+    } catch {
+      setOrder(null);
+      setErrorMsg("Gagal menghubungi server pelacakan. Coba beberapa saat lagi.");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!initialCode) return;
+    const clean = initialCode.trim().toUpperCase();
+    let active = true;
+
+    (async () => {
+      try {
+        const res = await fetch(
+          `/api/orders/track?code=${encodeURIComponent(clean)}`,
+          { cache: "no-store" }
+        );
+        const data = await res.json();
+        if (!active) return;
+
+        if (!res.ok) {
+          setOrder(null);
+          setErrorMsg(data.error || "Pesanan tidak ditemukan.");
+          return;
+        }
+        setOrder(data.order as OrderTrackingPayload);
+      } catch {
+        if (active) {
+          setOrder(null);
+          setErrorMsg("Gagal menghubungi server pelacakan. Coba beberapa saat lagi.");
+        }
+      } finally {
+        if (active) setLoading(false);
+      }
+    })();
+
+    return () => {
+      active = false;
+    };
+  }, [initialCode]);
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const clean = inputCode.trim().toUpperCase();
+    if (!clean) return;
+    router.replace(`/track?code=${encodeURIComponent(clean)}`, { scroll: false });
+    performLookup(clean);
+  };
+
+  const currentStepIdx = order ? getStepIndex(order.order_status) : -1;
+  const isCancelled = order?.order_status === "cancelled";
+
+  return (
+    <div className="max-w-3xl mx-auto space-y-8">
+      {/* Search Form Card */}
+      <form onSubmit={handleSubmit} className="paper-card p-6 sm:p-8 space-y-4">
+        <label
+          htmlFor="orderCodeInput"
+          className="block text-xs font-bold uppercase tracking-[0.2em] text-pine"
+        >
+          Masukkan Kode Pesanan Kalapaper
+        </label>
+        <div className="flex flex-col sm:flex-row gap-3">
+          <input
+            id="orderCodeInput"
+            type="text"
+            value={inputCode}
+            onChange={(e) => setInputCode(e.target.value.toUpperCase())}
+            placeholder="Contoh: KLP-2026001"
+            className="flex-1 px-4 py-3.5 bg-ivory border-[1.5px] border-pine font-mono text-base font-bold tracking-wider text-pine placeholder:text-muted/50 focus:outline-none focus:ring-2 focus:ring-turmeric"
+          />
+          <button
+            type="submit"
+            disabled={loading}
+            className="editorial-btn-primary inline-flex items-center justify-center gap-2 px-7 py-3.5 text-sm rounded-sm disabled:opacity-60"
+          >
+            {loading ? (
+              <Loader2 className="w-4 h-4 animate-spin" />
+            ) : (
+              <Search className="w-4 h-4" />
+            )}
+            Cek Status
+          </button>
+        </div>
+        <p className="text-xs text-muted">
+          Kode pesanan dikirimkan setelah Anda mengisi formulir pemesanan di halaman{" "}
+          <Link href="/order" className="text-pine font-semibold underline">
+            /order
+          </Link>
+          .
+        </p>
+      </form>
+
+      {/* Error State */}
+      {errorMsg && (
+        <div className="paper-card-subtle bg-offwhite border-red-400 p-5 flex items-start gap-3 text-sm text-red-900">
+          <AlertCircle className="w-5 h-5 shrink-0 mt-0.5 text-red-700" />
+          <div className="space-y-1">
+            <p className="font-bold">Pesanan tidak ditemukan ({searchedCode})</p>
+            <p className="text-xs text-red-800/90 leading-relaxed">{errorMsg}</p>
+          </div>
+        </div>
+      )}
+
+      {/* Tracking Result */}
+      {order && (
+        <div className="paper-card p-6 sm:p-8 space-y-7">
+          {/* Header Row */}
+          <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 pb-5 border-b border-dashed border-pine/30">
+            <div>
+              <p className="text-xs font-mono uppercase tracking-[0.18em] text-muted">
+                Kode Pesanan
+              </p>
+              <h2 className="font-mono text-2xl sm:text-3xl font-extrabold text-pine tracking-wider">
+                {order.order_code}
+              </h2>
+              <p className="text-xs text-muted mt-1">
+                Pemesan: <strong className="text-charcoal">{order.customer_name}</strong> • Dibuat{" "}
+                {new Date(order.created_at).toLocaleDateString("id-ID", {
+                  day: "numeric",
+                  month: "long",
+                  year: "numeric",
+                })}
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <span
+                className={`text-xs font-bold px-3 py-1.5 border ${
+                  PAYMENT_STATUS_META[order.payment_status].badgeClass
+                }`}
+              >
+                {PAYMENT_STATUS_META[order.payment_status].label}
+              </span>
+              <span
+                className={`text-xs font-bold px-3 py-1.5 border ${
+                  ORDER_STATUS_META[order.order_status].badgeClass
+                }`}
+              >
+                {ORDER_STATUS_META[order.order_status].label}
+              </span>
+            </div>
+          </div>
+
+          {/* Cancelled Banner OR 5-Step Progress Timeline */}
+          {isCancelled ? (
+            <div className="bg-red-50 border border-red-400 p-5 flex items-start gap-3">
+              <XCircle className="w-6 h-6 text-red-700 shrink-0" />
+              <div className="space-y-1">
+                <h3 className="font-serif text-lg font-bold text-red-900">
+                  Pesanan Dibatalkan / Pembayaran Kedaluwarsa
+                </h3>
+                <p className="text-xs text-red-800 leading-relaxed">
+                  Pesanan ini tidak dilanjutkan karena pembayaran melewati batas waktu atau
+                  dibatalkan. Anda dapat membuat pesanan baru kapan saja.
+                </p>
+              </div>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              <h3 className="font-serif text-lg font-bold text-pine">
+                Progres Pengerjaan Bengkel
+              </h3>
+              <ol className="space-y-4">
+                {ORDER_STATUS_STEPS.map((step, index) => {
+                  const isDone = currentStepIdx > index;
+                  const isCurrent = currentStepIdx === index;
+
+                  return (
+                    <li
+                      key={step.key}
+                      className={`flex items-start gap-4 p-4 border transition-colors ${
+                        isCurrent
+                          ? "bg-ivory border-pine shadow-[3px_3px_0px_0px_#E5A91A]"
+                          : isDone
+                            ? "bg-offwhite border-pine/35"
+                            : "bg-offwhite/50 border-pine/15 opacity-60"
+                      }`}
+                    >
+                      <div
+                        className={`w-8 h-8 shrink-0 flex items-center justify-center border-[1.5px] font-mono text-xs font-bold ${
+                          isDone
+                            ? "bg-pine text-turmeric border-pine"
+                            : isCurrent
+                              ? "bg-turmeric text-pine border-pine"
+                              : "bg-ivory text-muted border-pine/30"
+                        }`}
+                      >
+                        {isDone ? <Check className="w-4 h-4" /> : index + 1}
+                      </div>
+                      <div className="space-y-0.5">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <p className="font-serif font-bold text-base text-pine">
+                            {step.label}
+                          </p>
+                          {isCurrent && (
+                            <span className="text-[10px] font-mono uppercase tracking-widest bg-pine text-turmeric px-2 py-0.5 font-bold">
+                              Tahap Saat Ini
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-xs text-muted leading-relaxed">
+                          {step.description}
+                        </p>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ol>
+            </div>
+          )}
+
+          {/* Resi Pengiriman jika sudah dikirim */}
+          {order.tracking_number && (
+            <div className="bg-pine text-ivory p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <Truck className="w-6 h-6 text-turmeric shrink-0" />
+                <div>
+                  <p className="text-[11px] font-mono uppercase tracking-[0.18em] text-turmeric">
+                    Nomor Resi Pengiriman
+                  </p>
+                  <p className="font-mono text-lg font-bold tracking-wider">
+                    {order.tracking_number}
+                  </p>
+                </div>
+              </div>
+              <span className="text-xs text-ivory/75">Paket dalam perjalanan ke alamat Anda</span>
+            </div>
+          )}
+
+          {/* Lanjutkan Pembayaran jika masih pending */}
+          {order.payment_status === "pending_payment" && order.payment_url && (
+            <div className="bg-turmeric/20 border-[1.5px] border-pine p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="space-y-1">
+                <p className="font-serif text-base font-bold text-pine">
+                  Menunggu Pembayaran OrderHero
+                </p>
+                <p className="text-xs text-charcoal/80">
+                  Total {formatIDR(order.total_amount)} — selesaikan pembayaran agar pesanan segera
+                  diproses.
+                </p>
+              </div>
+              <a
+                href={order.payment_url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="editorial-btn-primary inline-flex items-center justify-center gap-2 px-5 py-2.5 text-xs rounded-sm shrink-0"
+              >
+                Bayar Sekarang
+                <ExternalLink className="w-3.5 h-3.5" />
+              </a>
+            </div>
+          )}
+
+          {/* Ringkasan Item Zine */}
+          <div className="pt-4 border-t border-dashed border-pine/30 space-y-3">
+            <h3 className="text-xs font-bold uppercase tracking-[0.2em] text-pine flex items-center gap-2">
+              <Package className="w-4 h-4 text-turmeric" />
+              Detail Buku Zine
+            </h3>
+            {order.items.map((item, idx) => (
+              <div
+                key={idx}
+                className="bg-ivory border border-pine/25 p-4 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs"
+              >
+                <div>
+                  <span className="text-muted block">Paket &amp; Jumlah</span>
+                  <strong className="text-pine text-sm">
+                    {item.product_name} ({item.quantity} buku)
+                  </strong>
+                </div>
+                <div>
+                  <span className="text-muted block">Judul Cover Depan</span>
+                  <strong className="text-charcoal text-sm">
+                    &ldquo;{item.cover_title}&rdquo;
+                  </strong>
+                </div>
+                <div>
+                  <span className="text-muted block">Warna Cover 220 gsm</span>
+                  <span className="font-semibold text-charcoal">
+                    {getCoverColorMeta(item.cover_color).name}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-muted block">Template Layout</span>
+                  <span className="font-semibold text-charcoal">
+                    {getLayoutThemeMeta(item.layout_theme).name}
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

@@ -1,0 +1,1057 @@
+"use client";
+
+import React, { useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import Link from "next/link";
+import {
+  ArrowRight,
+  BookOpen,
+  Check,
+  CloudUpload,
+  ExternalLink,
+  ImagePlus,
+  Link2,
+  Loader2,
+  Sparkles,
+  Trash2,
+  AlertCircle,
+  CheckCircle2,
+  Copy,
+} from "lucide-react";
+import {
+  COVER_COLORS,
+  LAYOUT_THEMES,
+  VARIANT_PRICING,
+  formatIDR,
+  getCoverColorMeta,
+  getLayoutThemeMeta,
+} from "@/lib/catalog";
+import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
+import type {
+  CoverColorId,
+  LayoutThemeId,
+  PageCount,
+  PhotoSource,
+  ZineSize,
+} from "@/types/database";
+
+interface LocalPhotoFile {
+  id: string;
+  file: File;
+  previewUrl: string;
+}
+
+interface CheckoutSuccessResponse {
+  success: boolean;
+  savedToDatabase: boolean;
+  demo_mode?: boolean;
+  order_code: string;
+  total_amount: number;
+  payment_mode: "api" | "fallback_redirect";
+  payment_reference_id: string;
+  payment_url: string;
+}
+
+export function OrderFormClient() {
+  const searchParams = useSearchParams();
+  const initialSizeParam = searchParams.get("size")?.toUpperCase();
+  const initialPagesParam = Number(searchParams.get("pages"));
+
+  const [size, setSize] = useState<ZineSize>(
+    initialSizeParam === "A6" || initialSizeParam === "A5" ? initialSizeParam : "A5"
+  );
+  const [pageCount, setPageCount] = useState<PageCount>(
+    initialPagesParam === 24 || initialPagesParam === 32 ? initialPagesParam : 24
+  );
+  const [coverColor, setCoverColor] = useState<CoverColorId>("kuning_kunyit");
+  const [layoutTheme, setLayoutTheme] = useState<LayoutThemeId>("minimalist_editorial");
+  const [coverTitle, setCoverTitle] = useState("");
+  const [colophonText, setColophonText] = useState("");
+  const [quantity, setQuantity] = useState(1);
+
+  const [photoSource, setPhotoSource] = useState<PhotoSource>("upload");
+  const [localPhotos, setLocalPhotos] = useState<LocalPhotoFile[]>([]);
+  const [gdriveLink, setGdriveLink] = useState("");
+  const [customerNotes, setCustomerNotes] = useState("");
+
+  const [customerName, setCustomerName] = useState("");
+  const [customerEmail, setCustomerEmail] = useState("");
+  const [customerWhatsapp, setCustomerWhatsapp] = useState("");
+  const [shippingAddress, setShippingAddress] = useState("");
+
+  const [submitting, setSubmitting] = useState(false);
+  const [uploadProgressText, setUploadProgressText] = useState<string | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [checkoutHandoff, setCheckoutHandoff] =
+    useState<CheckoutSuccessResponse | null>(null);
+  const [copiedCode, setCopiedCode] = useState(false);
+
+  const variantKey = `${size}-${pageCount}` as keyof typeof VARIANT_PRICING;
+  const activeVariant = VARIANT_PRICING[variantKey];
+  const activeCover = useMemo(() => getCoverColorMeta(coverColor), [coverColor]);
+  const activeTheme = useMemo(() => getLayoutThemeMeta(layoutTheme), [layoutTheme]);
+  const totalAmount = activeVariant.price * quantity;
+
+  const supabaseReady = isSupabaseConfigured();
+
+  const handlePhotoFilesSelected = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    if (!files || files.length === 0) return;
+
+    const maxAllowed = 40;
+    const incoming = Array.from(files).slice(0, Math.max(0, maxAllowed - localPhotos.length));
+    const mapped: LocalPhotoFile[] = incoming.map((file) => ({
+      id: `${file.name}-${file.size}-${Math.random().toString(36).slice(2, 8)}`,
+      file,
+      previewUrl: URL.createObjectURL(file),
+    }));
+
+    setLocalPhotos((prev) => [...prev, ...mapped]);
+    e.target.value = "";
+  };
+
+  const removeLocalPhoto = (id: string) => {
+    setLocalPhotos((prev) => {
+      const target = prev.find((p) => p.id === id);
+      if (target) URL.revokeObjectURL(target.previewUrl);
+      return prev.filter((p) => p.id !== id);
+    });
+  };
+
+  const uploadPhotosToSupabase = async (): Promise<string[]> => {
+    if (!supabaseReady) {
+      // Mode lokal tanpa Supabase env: simpan nama file sebagai placeholder
+      return localPhotos.map((p) => `local-preview/${p.file.name}`);
+    }
+
+    const supabase = createClient();
+    const draftFolder = `orders/draft-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+    const uploadedPaths: string[] = [];
+
+    for (let i = 0; i < localPhotos.length; i++) {
+      const item = localPhotos[i];
+      setUploadProgressText(
+        `Mengunggah foto ${i + 1} dari ${localPhotos.length} ke penyimpanan aman...`
+      );
+      const safeName = item.file.name
+        .toLowerCase()
+        .replace(/[^a-z0-9.\-_]/g, "-");
+      const storagePath = `${draftFolder}/${String(i + 1).padStart(2, "0")}-${safeName}`;
+
+      const { error } = await supabase.storage
+        .from("customer-photos")
+        .upload(storagePath, item.file, {
+          cacheControl: "3600",
+          upsert: false,
+        });
+
+      if (error) {
+        throw new Error(
+          `Gagal mengunggah "${item.file.name}": ${error.message}. Pastikan bucket "customer-photos" sudah dibuat di Supabase Storage.`
+        );
+      }
+
+      uploadedPaths.push(storagePath);
+    }
+
+    return uploadedPaths;
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErrorMsg(null);
+
+    if (!coverTitle.trim()) {
+      setErrorMsg("Mohon isi Judul Cover Depan terlebih dahulu.");
+      return;
+    }
+
+    if (photoSource === "upload" && localPhotos.length === 0) {
+      setErrorMsg(
+        "Unggah minimal 1 foto atau beralih ke opsi Link Google Drive sebelum melanjutkan."
+      );
+      return;
+    }
+
+    if (photoSource === "gdrive" && !gdriveLink.trim()) {
+      setErrorMsg("Mohon masukkan tautan folder Google Drive yang berisi foto Anda.");
+      return;
+    }
+
+    if (
+      !customerName.trim() ||
+      !customerEmail.trim() ||
+      !customerWhatsapp.trim() ||
+      !shippingAddress.trim()
+    ) {
+      setErrorMsg("Mohon lengkapi seluruh data pemesan & alamat pengiriman.");
+      return;
+    }
+
+    setSubmitting(true);
+    setUploadProgressText(null);
+
+    try {
+      let uploadedPaths: string[] = [];
+      if (photoSource === "upload") {
+        uploadedPaths = await uploadPhotosToSupabase();
+      }
+
+      setUploadProgressText("Menyimpan pesanan & menyiapkan tagihan OrderHero...");
+
+      const response = await fetch("/api/checkout/orderhero", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          size,
+          pageCount,
+          coverColor,
+          layoutTheme,
+          coverTitle: coverTitle.trim(),
+          colophonText: colophonText.trim(),
+          photoSource,
+          photoUrls: uploadedPaths,
+          gdriveLink: photoSource === "gdrive" ? gdriveLink.trim() : null,
+          customerNotes: customerNotes.trim(),
+          quantity,
+          customerName: customerName.trim(),
+          customerEmail: customerEmail.trim(),
+          customerWhatsapp: customerWhatsapp.trim(),
+          shippingAddress: shippingAddress.trim(),
+        }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || "Gagal memproses pesanan.");
+      }
+
+      const result = data as CheckoutSuccessResponse;
+
+      // Jika terhubung langsung ke API OrderHero produksi, langsung arahkan pelanggan ke halaman pembayaran
+      if (result.payment_mode === "api" && result.payment_url) {
+        setUploadProgressText("Mengarahkan ke halaman pembayaran OrderHero...");
+        window.location.href = result.payment_url;
+        return;
+      }
+
+      // Jika fallback redirect / mode demo lokal, tampilkan panel handoff yang jelas
+      setCheckoutHandoff(result);
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error ? err.message : "Terjadi kesalahan yang tidak terduga."
+      );
+    } finally {
+      setSubmitting(false);
+      setUploadProgressText(null);
+    }
+  };
+
+  const handleCopyCode = async (code: string) => {
+    try {
+      await navigator.clipboard.writeText(code);
+      setCopiedCode(true);
+      setTimeout(() => setCopiedCode(false), 2000);
+    } catch {
+      // Abaikan jika browser memblokir clipboard
+    }
+  };
+
+  // Tampilan handoff pembayaran OrderHero (saat mode fallback_redirect / preview)
+  if (checkoutHandoff) {
+    return (
+      <div className="max-w-2xl mx-auto paper-card p-7 sm:p-10 space-y-6">
+        <div className="flex items-start gap-4">
+          <div className="w-12 h-12 bg-turmeric text-pine border-[1.5px] border-pine flex items-center justify-center shrink-0">
+            <CheckCircle2 className="w-6 h-6" />
+          </div>
+          <div className="space-y-1">
+            <p className="text-xs font-mono uppercase tracking-[0.2em] text-pine font-bold">
+              Pesanan Tercatat • Menunggu Pembayaran
+            </p>
+            <h2 className="font-serif text-2xl sm:text-3xl font-bold text-pine">
+              Siap Menuju Pembayaran OrderHero
+            </h2>
+          </div>
+        </div>
+
+        <div className="bg-ivory border-[1.5px] border-pine p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-wider text-muted">
+              Kode Pesanan Unik Anda
+            </p>
+            <p className="font-mono text-2xl font-extrabold text-pine tracking-wider mt-0.5">
+              {checkoutHandoff.order_code}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => handleCopyCode(checkoutHandoff.order_code)}
+            className="editorial-btn-secondary inline-flex items-center justify-center gap-2 px-4 py-2 text-xs rounded-sm"
+          >
+            {copiedCode ? (
+              <>
+                <Check className="w-3.5 h-3.5" />
+                Tersalin
+              </>
+            ) : (
+              <>
+                <Copy className="w-3.5 h-3.5" />
+                Salin Kode
+              </>
+            )}
+          </button>
+        </div>
+
+        <dl className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm bg-offwhite border border-pine/25 p-4">
+          <div>
+            <dt className="text-xs text-muted">Produk</dt>
+            <dd className="font-semibold text-pine">
+              {activeVariant.name} × {quantity}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-xs text-muted">Total Pembayaran</dt>
+            <dd className="font-serif text-lg font-bold text-pine">
+              {formatIDR(checkoutHandoff.total_amount)}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-xs text-muted">Cover &amp; Tema</dt>
+            <dd className="font-medium text-charcoal">
+              {activeCover.name} • {activeTheme.name}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-xs text-muted">Provider Pembayaran</dt>
+            <dd className="font-medium text-charcoal">OrderHero (orderhero.id)</dd>
+          </div>
+        </dl>
+
+        {checkoutHandoff.demo_mode && (
+          <div className="bg-turmeric/15 border border-turmeric p-4 text-xs text-charcoal leading-relaxed">
+            <strong className="text-pine">Mode Preview Lokal:</strong> Kredensial{" "}
+            <code className="font-mono bg-ivory px-1">SUPABASE_SERVICE_ROLE_KEY</code> atau{" "}
+            <code className="font-mono bg-ivory px-1">ORDERHERO_API_KEY</code> belum diisi pada{" "}
+            <code className="font-mono bg-ivory px-1">.env.local</code>, sehingga tombol di bawah
+            mengarahkan ke URL fallback OrderHero.
+          </div>
+        )}
+
+        <div className="flex flex-col sm:flex-row gap-3 pt-2">
+          <a
+            href={checkoutHandoff.payment_url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="editorial-btn-primary flex-1 inline-flex items-center justify-center gap-2 px-6 py-3.5 text-sm rounded-sm"
+          >
+            Lanjutkan ke OrderHero
+            <ExternalLink className="w-4 h-4" />
+          </a>
+          <Link
+            href={`/order/success?order_id=${encodeURIComponent(checkoutHandoff.order_code)}`}
+            className="editorial-btn-secondary inline-flex items-center justify-center gap-2 px-5 py-3.5 text-sm rounded-sm"
+          >
+            Halaman Konfirmasi
+            <ArrowRight className="w-4 h-4" />
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <form onSubmit={handleSubmit} className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+      {/* ================================================================
+          KOLOM KIRI: FORM KONFIGURASI CUSTOM ZINE
+         ================================================================ */}
+      <div className="lg:col-span-8 space-y-7">
+        {/* STEP 1: UKURAN & JUMLAH HALAMAN */}
+        <section className="paper-card p-6 sm:p-7 space-y-5">
+          <div className="flex items-center justify-between border-b border-dashed border-pine/30 pb-3">
+            <div>
+              <span className="text-[11px] font-mono font-bold uppercase tracking-[0.2em] text-turmeric bg-pine px-2 py-0.5">
+                Langkah 01
+              </span>
+              <h2 className="font-serif text-xl sm:text-2xl font-bold text-pine mt-2">
+                Ukuran &amp; Jumlah Halaman
+              </h2>
+            </div>
+            <span className="text-xs font-mono text-muted">{activeVariant.dimensions}</span>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {/* Pilih Ukuran */}
+            <div className="space-y-2">
+              <label className="block text-xs font-bold uppercase tracking-wider text-pine">
+                Ukuran Buku
+              </label>
+              <div className="grid grid-cols-2 gap-3">
+                {(["A6", "A5"] as ZineSize[]).map((opt) => {
+                  const selected = size === opt;
+                  return (
+                    <button
+                      key={opt}
+                      type="button"
+                      onClick={() => setSize(opt)}
+                      className={`p-4 text-left border-[1.5px] transition-all ${
+                        selected
+                          ? "bg-pine text-ivory border-pine shadow-[3px_3px_0px_0px_#E5A91A]"
+                          : "bg-ivory text-charcoal border-pine/40 hover:border-pine"
+                      }`}
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="font-serif text-xl font-bold">{opt}</span>
+                        {selected && <Check className="w-4 h-4 text-turmeric" />}
+                      </div>
+                      <p
+                        className={`text-xs mt-1 ${
+                          selected ? "text-ivory/80" : "text-muted"
+                        }`}
+                      >
+                        {opt === "A6" ? "10,5 × 14,8 cm (Saku)" : "14,8 × 21 cm (Klasik)"}
+                      </p>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Pilih Jumlah Halaman */}
+            <div className="space-y-2">
+              <label className="block text-xs font-bold uppercase tracking-wider text-pine">
+                Jumlah Halaman
+              </label>
+              <div className="grid grid-cols-2 gap-3">
+                {([24, 32] as PageCount[]).map((opt) => {
+                  const selected = pageCount === opt;
+                  const key = `${size}-${opt}` as keyof typeof VARIANT_PRICING;
+                  return (
+                    <button
+                      key={opt}
+                      type="button"
+                      onClick={() => setPageCount(opt)}
+                      className={`p-4 text-left border-[1.5px] transition-all ${
+                        selected
+                          ? "bg-pine text-ivory border-pine shadow-[3px_3px_0px_0px_#E5A91A]"
+                          : "bg-ivory text-charcoal border-pine/40 hover:border-pine"
+                      }`}
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="font-serif text-xl font-bold">{opt} Hal</span>
+                        {selected && <Check className="w-4 h-4 text-turmeric" />}
+                      </div>
+                      <p
+                        className={`text-xs mt-1 ${
+                          selected ? "text-turmeric font-semibold" : "text-muted"
+                        }`}
+                      >
+                        {formatIDR(VARIANT_PRICING[key].price)}
+                      </p>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+
+          {/* Jumlah Eksemplar */}
+          <div className="pt-2 flex flex-wrap items-center justify-between gap-4 border-t border-pine/15">
+            <div>
+              <p className="text-sm font-semibold text-pine">Jumlah Eksemplar</p>
+              <p className="text-xs text-muted">
+                Cocok untuk dicetak lebih dari satu sebagai hadiah pasangan atau sahabat.
+              </p>
+            </div>
+            <div className="inline-flex items-center border-[1.5px] border-pine bg-ivory">
+              <button
+                type="button"
+                onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+                className="px-3.5 py-2 text-base font-bold text-pine hover:bg-turmeric/25"
+                aria-label="Kurangi jumlah"
+              >
+                −
+              </button>
+              <span className="px-4 py-2 font-mono text-sm font-bold text-charcoal min-w-[3rem] text-center">
+                {quantity}
+              </span>
+              <button
+                type="button"
+                onClick={() => setQuantity((q) => Math.min(20, q + 1))}
+                className="px-3.5 py-2 text-base font-bold text-pine hover:bg-turmeric/25"
+                aria-label="Tambah jumlah"
+              >
+                +
+              </button>
+            </div>
+          </div>
+        </section>
+
+        {/* STEP 2: WARNA COVER KERTAS BERTEKSTUR */}
+        <section className="paper-card p-6 sm:p-7 space-y-5">
+          <div className="border-b border-dashed border-pine/30 pb-3">
+            <span className="text-[11px] font-mono font-bold uppercase tracking-[0.2em] text-turmeric bg-pine px-2 py-0.5">
+              Langkah 02
+            </span>
+            <h2 className="font-serif text-xl sm:text-2xl font-bold text-pine mt-2">
+              Warna Cover Kertas Bertekstur (220 gsm)
+            </h2>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            {COVER_COLORS.map((color) => {
+              const selected = coverColor === color.id;
+              return (
+                <button
+                  key={color.id}
+                  type="button"
+                  onClick={() => setCoverColor(color.id)}
+                  className={`flex items-center gap-3.5 p-3.5 text-left border-[1.5px] transition-all ${
+                    selected
+                      ? "bg-ivory border-pine shadow-[3px_3px_0px_0px_#1E4D36]"
+                      : "bg-offwhite border-pine/30 hover:border-pine"
+                  }`}
+                >
+                  <span
+                    className="w-11 h-11 shrink-0 border-[1.5px] border-pine flex items-center justify-center"
+                    style={{ backgroundColor: color.hex }}
+                  >
+                    {selected && (
+                      <Check
+                        className="w-5 h-5"
+                        style={{ color: color.textHex }}
+                      />
+                    )}
+                  </span>
+                  <div className="min-w-0">
+                    <p className="font-semibold text-sm text-pine">{color.name}</p>
+                    <p className="text-[11px] text-muted truncate">{color.paperNote}</p>
+                    <p className="text-[11px] text-charcoal/75">{color.threadColor}</p>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* STEP 3: TEMA TEMPLATE LAYOUT */}
+        <section className="paper-card p-6 sm:p-7 space-y-5">
+          <div className="border-b border-dashed border-pine/30 pb-3">
+            <span className="text-[11px] font-mono font-bold uppercase tracking-[0.2em] text-turmeric bg-pine px-2 py-0.5">
+              Langkah 03
+            </span>
+            <h2 className="font-serif text-xl sm:text-2xl font-bold text-pine mt-2">
+              Tema Template Layout
+            </h2>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {LAYOUT_THEMES.map((theme) => {
+              const selected = layoutTheme === theme.id;
+              return (
+                <button
+                  key={theme.id}
+                  type="button"
+                  onClick={() => setLayoutTheme(theme.id)}
+                  className={`p-4 text-left border-[1.5px] flex flex-col justify-between transition-all ${
+                    selected
+                      ? "bg-pine text-ivory border-pine shadow-[3px_3px_0px_0px_#E5A91A]"
+                      : "bg-ivory text-charcoal border-pine/35 hover:border-pine"
+                  }`}
+                >
+                  <div>
+                    <div className="flex items-start justify-between gap-2">
+                      <h3 className="font-serif text-base font-bold leading-snug">
+                        {theme.name}
+                      </h3>
+                      {selected && (
+                        <Check className="w-4 h-4 text-turmeric shrink-0 mt-0.5" />
+                      )}
+                    </div>
+                    <p
+                      className={`text-xs font-semibold mt-1 ${
+                        selected ? "text-turmeric" : "text-pine"
+                      }`}
+                    >
+                      {theme.tagline}
+                    </p>
+                    <p
+                      className={`text-xs mt-2 leading-relaxed ${
+                        selected ? "text-ivory/80" : "text-muted"
+                      }`}
+                    >
+                      {theme.description}
+                    </p>
+                  </div>
+                  <p
+                    className={`text-[11px] mt-3 pt-2 border-t ${
+                      selected
+                        ? "border-ivory/20 text-ivory/75"
+                        : "border-pine/15 text-muted"
+                    }`}
+                  >
+                    Cocok untuk: {theme.bestFor}
+                  </p>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* STEP 4: JUDUL COVER & TEKS KOLOFON */}
+        <section className="paper-card p-6 sm:p-7 space-y-5">
+          <div className="border-b border-dashed border-pine/30 pb-3">
+            <span className="text-[11px] font-mono font-bold uppercase tracking-[0.2em] text-turmeric bg-pine px-2 py-0.5">
+              Langkah 04
+            </span>
+            <h2 className="font-serif text-xl sm:text-2xl font-bold text-pine mt-2">
+              Judul Cover Depan &amp; Kolofon Belakang
+            </h2>
+          </div>
+
+          <div className="space-y-4">
+            <div>
+              <label
+                htmlFor="coverTitle"
+                className="block text-xs font-bold uppercase tracking-wider text-pine mb-1.5"
+              >
+                Judul Cover Depan <span className="text-red-700">*</span>
+              </label>
+              <input
+                id="coverTitle"
+                type="text"
+                required
+                maxLength={70}
+                value={coverTitle}
+                onChange={(e) => setCoverTitle(e.target.value)}
+                placeholder="Contoh: Sore di Yogyakarta, Vol. 01"
+                className="w-full px-4 py-3 bg-ivory border-[1.5px] border-pine/50 focus:border-pine focus:outline-none text-sm text-charcoal placeholder:text-muted/60"
+              />
+              <p className="text-[11px] text-muted mt-1">
+                Akan dicetak di halaman depan dengan tipografi editorial Kalapaper.
+              </p>
+            </div>
+
+            <div>
+              <label
+                htmlFor="colophonText"
+                className="block text-xs font-bold uppercase tracking-wider text-pine mb-1.5"
+              >
+                Teks Kolofon Belakang{" "}
+                <span className="font-normal text-muted normal-case">(Opsional)</span>
+              </label>
+              <textarea
+                id="colophonText"
+                rows={3}
+                maxLength={240}
+                value={colophonText}
+                onChange={(e) => setColophonText(e.target.value)}
+                placeholder="Contoh: Dipotret sepanjang Agustus 2026 bersama Raka & Naya. Untuk kenangan yang tak ingin lekas pudar."
+                className="w-full px-4 py-3 bg-ivory border-[1.5px] border-pine/50 focus:border-pine focus:outline-none text-sm text-charcoal placeholder:text-muted/60"
+              />
+            </div>
+          </div>
+        </section>
+
+        {/* STEP 5: UPLOAD FOTO / LINK GOOGLE DRIVE */}
+        <section className="paper-card p-6 sm:p-7 space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-dashed border-pine/30 pb-3">
+            <div>
+              <span className="text-[11px] font-mono font-bold uppercase tracking-[0.2em] text-turmeric bg-pine px-2 py-0.5">
+                Langkah 05
+              </span>
+              <h2 className="font-serif text-xl sm:text-2xl font-bold text-pine mt-2">
+                Kirim Foto Kamu ({activeVariant.photoRange})
+              </h2>
+            </div>
+          </div>
+
+          {/* Toggle Metode Kirim Foto */}
+          <div className="grid grid-cols-2 gap-3">
+            <button
+              type="button"
+              onClick={() => setPhotoSource("upload")}
+              className={`flex items-center justify-center gap-2 py-3 px-4 text-xs sm:text-sm font-bold border-[1.5px] transition-all ${
+                photoSource === "upload"
+                  ? "bg-pine text-ivory border-pine shadow-[2.5px_2.5px_0px_0px_#E5A91A]"
+                  : "bg-ivory text-pine border-pine/40 hover:border-pine"
+              }`}
+            >
+              <CloudUpload className="w-4 h-4" />
+              Upload Foto Langsung
+            </button>
+            <button
+              type="button"
+              onClick={() => setPhotoSource("gdrive")}
+              className={`flex items-center justify-center gap-2 py-3 px-4 text-xs sm:text-sm font-bold border-[1.5px] transition-all ${
+                photoSource === "gdrive"
+                  ? "bg-pine text-ivory border-pine shadow-[2.5px_2.5px_0px_0px_#E5A91A]"
+                  : "bg-ivory text-pine border-pine/40 hover:border-pine"
+              }`}
+            >
+              <Link2 className="w-4 h-4" />
+              Link Google Drive
+            </button>
+          </div>
+
+          {photoSource === "upload" ? (
+            <div className="space-y-4">
+              <label className="block border-2 border-dashed border-pine/60 bg-ivory hover:bg-turmeric/10 transition-colors p-6 sm:p-8 text-center cursor-pointer">
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,image/heic"
+                  multiple
+                  onChange={handlePhotoFilesSelected}
+                  className="sr-only"
+                />
+                <ImagePlus className="w-9 h-9 text-pine mx-auto mb-3" />
+                <p className="font-serif text-base font-bold text-pine">
+                  Klik untuk memilih beberapa foto sekaligus
+                </p>
+                <p className="text-xs text-muted mt-1">
+                  Format JPG, PNG, WebP (maks. 10 MB per foto). Disarankan{" "}
+                  <strong>{activeVariant.photoRange}</strong>.
+                </p>
+                <p className="text-[11px] font-mono text-pine/75 mt-2">
+                  Foto disimpan aman di Supabase Storage (bucket: customer-photos)
+                </p>
+              </label>
+
+              {localPhotos.length > 0 && (
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-bold text-pine">
+                      {localPhotos.length} foto terpilih
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        localPhotos.forEach((p) => URL.revokeObjectURL(p.previewUrl));
+                        setLocalPhotos([]);
+                      }}
+                      className="text-red-700 hover:underline font-semibold"
+                    >
+                      Hapus Semua
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-3 sm:grid-cols-5 md:grid-cols-6 gap-2.5">
+                    {localPhotos.map((photo, idx) => (
+                      <div
+                        key={photo.id}
+                        className="relative aspect-square border border-pine/40 bg-ivory overflow-hidden group"
+                      >
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={photo.previewUrl}
+                          alt={`Foto ${idx + 1}`}
+                          className="w-full h-full object-cover"
+                        />
+                        <span className="absolute bottom-1 left-1 bg-pine/90 text-ivory text-[10px] font-mono px-1.5 py-0.5">
+                          {String(idx + 1).padStart(2, "0")}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => removeLocalPhoto(photo.id)}
+                          className="absolute top-1 right-1 bg-offwhite/90 text-red-700 p-1 border border-pine/40 opacity-90 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity"
+                          aria-label={`Hapus foto ${idx + 1}`}
+                        >
+                          <Trash2 className="w-3 h-3" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="space-y-2">
+              <label
+                htmlFor="gdriveLink"
+                className="block text-xs font-bold uppercase tracking-wider text-pine"
+              >
+                Tautan Folder Google Drive <span className="text-red-700">*</span>
+              </label>
+              <input
+                id="gdriveLink"
+                type="url"
+                value={gdriveLink}
+                onChange={(e) => setGdriveLink(e.target.value)}
+                placeholder="https://drive.google.com/drive/folders/..."
+                className="w-full px-4 py-3 bg-ivory border-[1.5px] border-pine/50 focus:border-pine focus:outline-none text-sm text-charcoal"
+              />
+              <p className="text-xs text-muted">
+                Pastikan akses folder sudah diatur ke{" "}
+                <strong>&ldquo;Siapa saja yang memiliki link dapat melihat&rdquo;</strong>{" "}
+                agar tim layout kami dapat mengunduh foto dengan lancar.
+              </p>
+            </div>
+          )}
+
+          <div>
+            <label
+              htmlFor="customerNotes"
+              className="block text-xs font-bold uppercase tracking-wider text-pine mb-1.5"
+            >
+              Catatan Urutan Foto / Caption Khusus{" "}
+              <span className="font-normal text-muted normal-case">(Opsional)</span>
+            </label>
+            <textarea
+              id="customerNotes"
+              rows={2}
+              value={customerNotes}
+              onChange={(e) => setCustomerNotes(e.target.value)}
+              placeholder="Contoh: Foto nomor 01 jadikan halaman pembuka, sisanya urutkan sesuai nama file."
+              className="w-full px-4 py-2.5 bg-ivory border-[1.5px] border-pine/50 focus:border-pine focus:outline-none text-sm text-charcoal"
+            />
+          </div>
+        </section>
+
+        {/* STEP 6: DATA PEMESAN & ALAMAT PENGIRIMAN */}
+        <section className="paper-card p-6 sm:p-7 space-y-5">
+          <div className="border-b border-dashed border-pine/30 pb-3">
+            <span className="text-[11px] font-mono font-bold uppercase tracking-[0.2em] text-turmeric bg-pine px-2 py-0.5">
+              Langkah 06
+            </span>
+            <h2 className="font-serif text-xl sm:text-2xl font-bold text-pine mt-2">
+              Data Pemesan &amp; Pengiriman
+            </h2>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label
+                htmlFor="customerName"
+                className="block text-xs font-bold uppercase tracking-wider text-pine mb-1.5"
+              >
+                Nama Lengkap <span className="text-red-700">*</span>
+              </label>
+              <input
+                id="customerName"
+                type="text"
+                required
+                value={customerName}
+                onChange={(e) => setCustomerName(e.target.value)}
+                placeholder="Nama penerima paket"
+                className="w-full px-4 py-3 bg-ivory border-[1.5px] border-pine/50 focus:border-pine focus:outline-none text-sm"
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="customerEmail"
+                className="block text-xs font-bold uppercase tracking-wider text-pine mb-1.5"
+              >
+                Email <span className="text-red-700">*</span>
+              </label>
+              <input
+                id="customerEmail"
+                type="email"
+                required
+                value={customerEmail}
+                onChange={(e) => setCustomerEmail(e.target.value)}
+                placeholder="nama@email.com"
+                className="w-full px-4 py-3 bg-ivory border-[1.5px] border-pine/50 focus:border-pine focus:outline-none text-sm"
+              />
+            </div>
+
+            <div className="sm:col-span-2">
+              <label
+                htmlFor="customerWhatsapp"
+                className="block text-xs font-bold uppercase tracking-wider text-pine mb-1.5"
+              >
+                Nomor WhatsApp Aktif <span className="text-red-700">*</span>
+              </label>
+              <input
+                id="customerWhatsapp"
+                type="tel"
+                required
+                value={customerWhatsapp}
+                onChange={(e) => setCustomerWhatsapp(e.target.value)}
+                placeholder="0812xxxxxxxx"
+                className="w-full px-4 py-3 bg-ivory border-[1.5px] border-pine/50 focus:border-pine focus:outline-none text-sm"
+              />
+              <p className="text-[11px] text-muted mt-1">
+                Digunakan untuk konfirmasi preview layout &amp; update nomor resi pengiriman.
+              </p>
+            </div>
+
+            <div className="sm:col-span-2">
+              <label
+                htmlFor="shippingAddress"
+                className="block text-xs font-bold uppercase tracking-wider text-pine mb-1.5"
+              >
+                Alamat Pengiriman Lengkap <span className="text-red-700">*</span>
+              </label>
+              <textarea
+                id="shippingAddress"
+                required
+                rows={3}
+                value={shippingAddress}
+                onChange={(e) => setShippingAddress(e.target.value)}
+                placeholder="Nama jalan, nomor rumah, RT/RW, kelurahan, kecamatan, kota/kabupaten, kode pos"
+                className="w-full px-4 py-3 bg-ivory border-[1.5px] border-pine/50 focus:border-pine focus:outline-none text-sm"
+              />
+            </div>
+          </div>
+        </section>
+      </div>
+
+      {/* ================================================================
+          KOLOM KANAN: LIVE PREVIEW BUKU & RINGKASAN CHECKOUT
+         ================================================================ */}
+      <aside className="lg:col-span-4 lg:sticky lg:top-24 space-y-5">
+        <div className="paper-card p-6 space-y-5">
+          <div className="flex items-center justify-between border-b border-dashed border-pine/30 pb-3">
+            <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.16em] text-pine">
+              <BookOpen className="w-4 h-4 text-turmeric" />
+              Preview Buku Saku
+            </span>
+            <span className="font-mono text-[11px] text-muted">
+              {size} • {pageCount} Hal
+            </span>
+          </div>
+
+          {/* Live Tactile Book Cover Mockup */}
+          <div className="flex justify-center py-3 bg-ivory border border-pine/20">
+            <div
+              className={`relative border-[1.5px] border-pine shadow-[5px_5px_0px_0px_rgba(30,77,54,0.35)] transition-all duration-300 flex flex-col justify-between p-5 ${
+                size === "A6" ? "w-44 h-60" : "w-52 h-72"
+              }`}
+              style={{
+                backgroundColor: activeCover.hex,
+                color: activeCover.textHex,
+              }}
+            >
+              {/* Simulated saddle-stitch spine thread on left edge */}
+              <div
+                className="absolute left-2 top-4 bottom-4 w-[2px] opacity-75"
+                style={{
+                  backgroundImage: `repeating-linear-gradient(to bottom, ${activeCover.textHex} 0px, ${activeCover.textHex} 8px, transparent 8px, transparent 15px)`,
+                }}
+                aria-hidden="true"
+              />
+
+              <div className="pl-3 flex items-center justify-between text-[9px] font-mono uppercase tracking-[0.2em] opacity-80">
+                <span>KALAPAPER</span>
+                <span>{size}</span>
+              </div>
+
+              <div className="pl-3 space-y-2 my-auto">
+                <p className="font-serif text-lg sm:text-xl font-bold leading-snug break-words">
+                  {coverTitle.trim() || "Judul Cerita Kamu"}
+                </p>
+                <div
+                  className="w-8 h-[1.5px] opacity-60"
+                  style={{ backgroundColor: activeCover.textHex }}
+                />
+                <p className="text-[10px] opacity-75 leading-relaxed line-clamp-3">
+                  {colophonText.trim() || "Teks kolofon singkat akan tercetak rapi di sampul belakang."}
+                </p>
+              </div>
+
+              <div className="pl-3 text-[8px] font-mono uppercase tracking-[0.18em] opacity-70 flex justify-between">
+                <span>{activeTheme.name}</span>
+                <span>{pageCount}P</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Ringkasan Spesifikasi */}
+          <dl className="space-y-2 text-xs">
+            <div className="flex justify-between gap-2">
+              <dt className="text-muted">Paket</dt>
+              <dd className="font-bold text-pine text-right">{activeVariant.name}</dd>
+            </div>
+            <div className="flex justify-between gap-2">
+              <dt className="text-muted">Cover 220 gsm</dt>
+              <dd className="font-semibold text-charcoal text-right">{activeCover.name}</dd>
+            </div>
+            <div className="flex justify-between gap-2">
+              <dt className="text-muted">Template</dt>
+              <dd className="font-semibold text-charcoal text-right">{activeTheme.name}</dd>
+            </div>
+            <div className="flex justify-between gap-2">
+              <dt className="text-muted">Foto</dt>
+              <dd className="font-semibold text-charcoal text-right">
+                {photoSource === "upload"
+                  ? `${localPhotos.length} file dipilih`
+                  : gdriveLink
+                    ? "Tautan Google Drive"
+                    : "Belum diisi"}
+              </dd>
+            </div>
+            <div className="flex justify-between gap-2">
+              <dt className="text-muted">Jumlah</dt>
+              <dd className="font-semibold text-charcoal text-right">{quantity} buku</dd>
+            </div>
+            <div className="flex justify-between gap-2 pt-3 mt-2 border-t-[1.5px] border-pine/25 items-baseline">
+              <dt className="text-sm font-bold text-pine">Total Estimasi</dt>
+              <dd className="font-serif text-2xl font-extrabold text-pine">
+                {formatIDR(totalAmount)}
+              </dd>
+            </div>
+          </dl>
+
+          {errorMsg && (
+            <div
+              role="alert"
+              className="flex items-start gap-2.5 bg-red-50 border border-red-400 text-red-900 p-3 text-xs leading-relaxed"
+            >
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+              <span>{errorMsg}</span>
+            </div>
+          )}
+
+          {uploadProgressText && (
+            <div className="flex items-center gap-2 bg-turmeric/20 border border-pine/40 p-3 text-xs font-semibold text-pine">
+              <Loader2 className="w-4 h-4 animate-spin shrink-0" />
+              <span>{uploadProgressText}</span>
+            </div>
+          )}
+
+          <button
+            type="submit"
+            disabled={submitting}
+            className="editorial-btn-primary w-full py-4 px-5 text-sm inline-flex items-center justify-center gap-2 rounded-sm disabled:opacity-60 disabled:cursor-not-allowed"
+          >
+            {submitting ? (
+              <>
+                <Loader2 className="w-4 h-4 animate-spin" />
+                Memproses Pesanan...
+              </>
+            ) : (
+              <>
+                Lanjut ke Pembayaran
+                <ArrowRight className="w-4 h-4" />
+              </>
+            )}
+          </button>
+
+          <p className="text-[11px] text-muted text-center leading-relaxed">
+            Pembayaran diproses aman melalui{" "}
+            <strong className="text-pine">OrderHero (orderhero.id)</strong>. Estimasi pengerjaan
+            cetak &amp; jahit tangan 3–5 hari kerja setelah pembayaran terverifikasi.
+          </p>
+        </div>
+
+        <div className="paper-card-subtle p-4 flex items-start gap-3 text-xs text-muted">
+          <Sparkles className="w-4 h-4 text-turmeric shrink-0 mt-0.5" />
+          <p className="leading-relaxed">
+            Bingung memilih jumlah foto atau butuh bantuan sebelum pesan? Hubungi kami di Instagram{" "}
+            <a
+              href="https://instagram.com/kalapaper.id"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-bold text-pine underline"
+            >
+              @kalapaper.id
+            </a>
+            .
+          </p>
+        </div>
+      </aside>
+    </form>
+  );
+}

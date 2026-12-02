@@ -1,36 +1,43 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Kalapaper — Custom Photo Zine & Pocket Photobook
 
-## Getting Started
+Aplikasi web e-commerce & pemesanan custom untuk **Kalapaper** (*Memories & Stories*) — buku saku photo zine jilid jahit benang manual (*saddle-stitched*), dibangun dengan **Next.js (App Router)**, **TypeScript**, **Tailwind CSS**, **Supabase**, dan integrasi pembayaran **OrderHero (`https://orderhero.id/`)**.
 
-First, run the development server:
+## Fitur Utama (MVP)
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+- **Landing Page (`/`)**: Hero editorial dengan showcase buku saku kuning kunyit, panduan 3 langkah pemesanan, katalog produk (*A6 Pocket Zine 24 Hal*, *A5 Pocket Zine 24 Hal*, *A5 Pocket Zine 32 Hal*), galeri detail cetak & jahitan benang, serta footer kolofon penerbit indie.
+- **Form Pemesanan Custom (`/order`)**:
+  - Pilihan ukuran (`A6` / `A5`), jumlah halaman (`24` / `32`), jumlah eksemplar, warna cover kertas bertekstur 220 gsm (*Kuning Kunyit*, *Putih Gading*, *Hijau Pinus*, *Hitam Arang*), tema layout (*Minimalist Editorial*, *Photo Walk / Travel*, *Couple / Anniversary*, *Film Strip*), judul cover depan, teks kolofon belakang, serta **Live Preview Cover Buku**.
+  - Upload multiple foto langsung ke **Supabase Storage (`customer-photos`)** atau tautan folder **Google Drive**.
+  - Checkout ke **OrderHero** via `POST /api/checkout/orderhero` dengan kode pesanan unik (`KLP-2026001`) dan halaman konfirmasi `/order/success?order_id=...`.
+- **Webhook Pembayaran OrderHero (`POST /api/webhooks/orderhero`)**: Verifikasi signature/secret (`ORDERHERO_WEBHOOK_SECRET`) dan pembaruan otomatis `payment_status` & `order_status` di Supabase.
+- **Cek Status Pesanan (`/track`)**: Pelacakan progres real-time (*Menunggu Pembayaran → Pembayaran Diterima → Desain Layout → Proses Cetak & Jahit Tangan → Dikirim*) melalui fungsi RPC aman `get_order_tracking`.
+- **Admin Dashboard (`/admin` & `/admin/login`)**: Dilindungi **Supabase Auth** untuk memantau pesanan masuk, status pembayaran OrderHero, mengunduh foto pelanggan dari Supabase Storage via signed URL, serta mengubah status produksi & nomor resi.
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Menjalankan Proyek Secara Lokal
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+1. **Instalasi dependensi**
+   ```bash
+   npm install
+   ```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+2. **Konfigurasi Environment Variables**
+   Salin `.env.example` menjadi `.env.local` lalu lengkapi kredensial Supabase dan OrderHero:
+   ```bash
+   cp .env.example .env.local
+   ```
 
-## Learn More
+3. **Setup Database & Storage Supabase**
+   - Buka **Supabase Dashboard → SQL Editor**.
+   - Jalankan seluruh isi file [`supabase/schema.sql`](./supabase/schema.sql) untuk membuat tabel `products`, `orders`, `order_items`, fungsi `generate_order_code()`, fungsi RPC `get_order_tracking()`, Row Level Security (RLS) policies, seed produk, dan bucket Storage `customer-photos`.
+   - Buat akun admin di **Supabase Dashboard → Authentication → Users** untuk masuk ke `/admin`.
 
-To learn more about Next.js, take a look at the following resources:
+4. **Konfigurasi Pembayaran OrderHero**
+   - Sesuaikan `ORDERHERO_API_URL`, `ORDERHERO_API_KEY`, `ORDERHERO_WEBHOOK_SECRET`, dan `ORDERHERO_CHECKOUT_FALLBACK_URL` pada `.env.local`.
+   - Arahkan webhook callback di dashboard OrderHero ke `https://<domain-anda>/api/webhooks/orderhero`.
+   - Struktur payload transaksi dan pemetaan status webhook terisolasi di [`src/lib/orderhero.ts`](./src/lib/orderhero.ts) agar mudah disesuaikan dengan dokumentasi API OrderHero.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+5. **Jalankan Development Server**
+   ```bash
+   npm run dev
+   ```
+   Buka [http://localhost:3000](http://localhost:3000).

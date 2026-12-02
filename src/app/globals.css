@@ -1,26 +1,120 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --ivory: #F5F2EB;
+  --offwhite: #FAF8F3;
+  --pine: #1E4D36;
+  --pine-dark: #153827;
+  --turmeric: #E5A91A;
+  --turmeric-hover: #D49812;
+  --charcoal: #2B2B2B;
+  --muted: #5C5952;
+  --border-subtle: rgba(30, 77, 54, 0.22);
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-ivory: var(--ivory);
+  --color-offwhite: var(--offwhite);
+  --color-pine: var(--pine);
+  --color-pine-dark: var(--pine-dark);
+  --color-turmeric: var(--turmeric);
+  --color-turmeric-hover: var(--turmeric-hover);
+  --color-charcoal: var(--charcoal);
+  --color-muted: var(--muted);
+
+  --font-serif: var(--font-fraunces), Georgia, "Times New Roman", serif;
+  --font-sans: var(--font-plus-jakarta), -apple-system, BlinkMacSystemFont, sans-serif;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  scroll-behavior: smooth;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background-color: var(--ivory);
+  color: var(--charcoal);
+  font-family: var(--font-plus-jakarta), -apple-system, BlinkMacSystemFont, sans-serif;
+  background-image:
+    radial-gradient(rgba(30, 77, 54, 0.045) 1px, transparent 0);
+  background-size: 24px 24px;
+}
+
+/* Tactile indie press & stationery utilities */
+.paper-card {
+  background-color: var(--offwhite);
+  border: 1.5px solid var(--pine);
+  box-shadow: 4px 4px 0px 0px var(--pine);
+  transition: transform 180ms ease, box-shadow 180ms ease;
+}
+
+.paper-card-hover:hover {
+  transform: translate(-2px, -2px);
+  box-shadow: 6px 6px 0px 0px var(--pine);
+}
+
+.paper-card-subtle {
+  background-color: var(--offwhite);
+  border: 1.5px solid rgba(30, 77, 54, 0.28);
+}
+
+.editorial-btn-primary {
+  background-color: var(--turmeric);
+  color: var(--pine);
+  border: 1.5px solid var(--pine);
+  box-shadow: 3px 3px 0px 0px var(--pine);
+  font-weight: 700;
+  transition: transform 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
+}
+
+.editorial-btn-primary:hover {
+  background-color: var(--turmeric-hover);
+  transform: translate(-1.5px, -1.5px);
+  box-shadow: 4.5px 4.5px 0px 0px var(--pine);
+}
+
+.editorial-btn-primary:active {
+  transform: translate(1.5px, 1.5px);
+  box-shadow: 1.5px 1.5px 0px 0px var(--pine);
+}
+
+.editorial-btn-secondary {
+  background-color: var(--offwhite);
+  color: var(--pine);
+  border: 1.5px solid var(--pine);
+  box-shadow: 3px 3px 0px 0px var(--pine);
+  font-weight: 600;
+  transition: transform 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
+}
+
+.editorial-btn-secondary:hover {
+  background-color: var(--ivory);
+  transform: translate(-1.5px, -1.5px);
+  box-shadow: 4.5px 4.5px 0px 0px var(--pine);
+}
+
+.stitch-divider {
+  background-image: repeating-linear-gradient(
+    to right,
+    var(--pine) 0px,
+    var(--pine) 8px,
+    transparent 8px,
+    transparent 16px
+  );
+  height: 2px;
+}
+
+.stitch-vertical {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    var(--pine) 0px,
+    var(--pine) 7px,
+    transparent 7px,
+    transparent 13px
+  );
+  width: 2px;
+}
+
+::selection {
+  background-color: var(--turmeric);
+  color: var(--pine);
 }

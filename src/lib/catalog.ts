@@ -1,0 +1,288 @@
+import type {
+  CoverColorId,
+  LayoutThemeId,
+  OrderStatus,
+  PageCount,
+  PaymentStatus,
+  Product,
+  ZineSize,
+} from "@/types/database";
+
+export const DEFAULT_PRODUCTS: Product[] = [
+  {
+    id: "default-a6-24",
+    slug: "a6-pocket-zine-24",
+    name: "A6 Pocket Zine 24 Hal",
+    size: "A6",
+    page_count: 24,
+    photo_slot_count: "20–24 Foto",
+    cover_paper: "Concorde / Linen 220 gsm",
+    inner_paper: "Matte Double Side 120 gsm",
+    binding_type: "Jahit Benang Manual (Saddle-Stitched)",
+    price_idr: 89000,
+    badge: "Favorit Pemula",
+    description:
+      "Ukuran ringkas seukuran saku (10,5 × 14,8 cm). Cocok untuk foto jalan-jalan akhir pekan, kado kecil, atau catatan perjalanan singkat.",
+    is_active: true,
+    sort_order: 1,
+  },
+  {
+    id: "default-a5-24",
+    slug: "a5-pocket-zine-24",
+    name: "A5 Pocket Zine 24 Hal",
+    size: "A5",
+    page_count: 24,
+    photo_slot_count: "22–28 Foto",
+    cover_paper: "Concorde / Linen 220 gsm",
+    inner_paper: "Matte Double Side 120 gsm",
+    binding_type: "Jahit Benang Manual (Saddle-Stitched)",
+    price_idr: 129000,
+    badge: "Paling Populer",
+    description:
+      "Format editorial klasik (14,8 × 21 cm) dengan ruang napas lega untuk detail foto film, teks cerita, dan spread panorama dua halaman.",
+    is_active: true,
+    sort_order: 2,
+  },
+  {
+    id: "default-a5-32",
+    slug: "a5-pocket-zine-32",
+    name: "A5 Pocket Zine 32 Hal",
+    size: "A5",
+    page_count: 32,
+    photo_slot_count: "28–36 Foto",
+    cover_paper: "Concorde / Linen 220 gsm",
+    inner_paper: "Matte Double Side 120 gsm",
+    binding_type: "Jahit Benang Manual (Saddle-Stitched)",
+    price_idr: 159000,
+    badge: "Edisi Lengkap",
+    description:
+      "Kapasitas maksimal untuk merangkum satu perjalanan panjang, perayaan anniversary, atau arsip foto tahunan dalam satu buku jilid tangan.",
+    is_active: true,
+    sort_order: 3,
+  },
+];
+
+// Harga dinamis untuk seluruh kombinasi Ukuran (A6 / A5) & Halaman (24 / 32)
+export const VARIANT_PRICING: Record<`${ZineSize}-${PageCount}`, { name: string; price: number; photoRange: string; dimensions: string }> = {
+  "A6-24": {
+    name: "A6 Pocket Zine 24 Hal",
+    price: 89000,
+    photoRange: "20–24 Foto",
+    dimensions: "10,5 × 14,8 cm",
+  },
+  "A6-32": {
+    name: "A6 Pocket Zine 32 Hal",
+    price: 109000,
+    photoRange: "26–32 Foto",
+    dimensions: "10,5 × 14,8 cm",
+  },
+  "A5-24": {
+    name: "A5 Pocket Zine 24 Hal",
+    price: 129000,
+    photoRange: "22–28 Foto",
+    dimensions: "14,8 × 21 cm",
+  },
+  "A5-32": {
+    name: "A5 Pocket Zine 32 Hal",
+    price: 159000,
+    photoRange: "28–36 Foto",
+    dimensions: "14,8 × 21 cm",
+  },
+};
+
+export interface CoverColorOption {
+  id: CoverColorId;
+  name: string;
+  hex: string;
+  textHex: string;
+  threadColor: string;
+  paperNote: string;
+}
+
+export const COVER_COLORS: CoverColorOption[] = [
+  {
+    id: "kuning_kunyit",
+    name: "Kuning Kunyit",
+    hex: "#E5A91A",
+    textHex: "#1E4D36",
+    threadColor: "Benang Hijau Pinus",
+    paperNote: "Linen Tekstur 220 gsm (Signature)",
+  },
+  {
+    id: "putih_gading",
+    name: "Putih Gading",
+    hex: "#F5F2EB",
+    textHex: "#1E4D36",
+    threadColor: "Benang Hijau Pinus / Krem",
+    paperNote: "Concorde Warm Ivory 220 gsm",
+  },
+  {
+    id: "hijau_pinus",
+    name: "Hijau Pinus",
+    hex: "#1E4D36",
+    textHex: "#FAF8F3",
+    threadColor: "Benang Kuning Kunyit",
+    paperNote: "Linen Deep Pine 220 gsm",
+  },
+  {
+    id: "hitam_arang",
+    name: "Hitam Arang",
+    hex: "#2B2B2B",
+    textHex: "#FAF8F3",
+    threadColor: "Benang Gading / Emas",
+    paperNote: "Linen Matte Charcoal 220 gsm",
+  },
+];
+
+export interface LayoutThemeOption {
+  id: LayoutThemeId;
+  name: string;
+  tagline: string;
+  description: string;
+  bestFor: string;
+}
+
+export const LAYOUT_THEMES: LayoutThemeOption[] = [
+  {
+    id: "minimalist_editorial",
+    name: "Minimalist Editorial",
+    tagline: "Margin lega & tipografi tenang",
+    description:
+      "Satu foto fokus per halaman dengan ruang putih luas dan penomoran halaman ala majalah independen.",
+    bestFor: "Portofolio, momen tenang, & arsip visual",
+  },
+  {
+    id: "photo_walk",
+    name: "Photo Walk / Travel",
+    tagline: "Ritme dinamis & catatan lokasi",
+    description:
+      "Perpaduan foto penuh satu halaman, kolase dua frame, dan ruang catatan tanggal/kota di sudut halaman.",
+    bestFor: "Perjalanan, liburan, & street photography",
+  },
+  {
+    id: "couple_anniversary",
+    name: "Couple / Anniversary",
+    tagline: "Hangat, intim, & penuh cerita",
+    description:
+      "Komposisi romantis dengan halaman pembuka surat pendek dan kutipan kenangan di antara spread foto.",
+    bestFor: "Hadiah pasangan, pre-wedding, & anniversary",
+  },
+  {
+    id: "film_strip",
+    name: "Film Strip",
+    tagline: "Nuansa analog 35mm & contact sheet",
+    description:
+      "Bingkai bernuansa rol film analog lengkap dengan nomor frame dan susunan sekuensial yang nostalgik.",
+    bestFor: "Foto kamera analog, disposable, & candid",
+  },
+];
+
+export const ORDER_STATUS_STEPS: Array<{
+  key: OrderStatus;
+  label: string;
+  shortLabel: string;
+  description: string;
+}> = [
+  {
+    key: "pending_payment",
+    label: "Menunggu Pembayaran",
+    shortLabel: "Menunggu Bayar",
+    description: "Pesanan tercatat. Selesaikan pembayaran via OrderHero agar segera masuk antrean.",
+  },
+  {
+    key: "payment_received",
+    label: "Pembayaran Diterima",
+    shortLabel: "Dibayar",
+    description: "Pembayaran terverifikasi. Tim Kalapaper sedang memeriksa kelengkapan foto Anda.",
+  },
+  {
+    key: "layout_design",
+    label: "Desain Layout",
+    shortLabel: "Layout",
+    description: "Foto sedang ditata sesuai tema pilihan, penyelarasan warna, dan pracetak kolofon.",
+  },
+  {
+    key: "printing_stitching",
+    label: "Proses Cetak & Jahit Tangan",
+    shortLabel: "Cetak & Jahit",
+    description: "Dicetak pada kertas matte 120 gsm, dilipat, dan dijahit benang manual (PO 3–5 hari).",
+  },
+  {
+    key: "shipped",
+    label: "Dikirim",
+    shortLabel: "Dikirim",
+    description: "Photo zine dikemas aman dengan amplop kraft & pelindung kaku, lalu diserahkan ke kurir.",
+  },
+];
+
+export const PAYMENT_STATUS_META: Record<
+  PaymentStatus,
+  { label: string; badgeClass: string }
+> = {
+  pending_payment: {
+    label: "Menunggu Pembayaran",
+    badgeClass: "bg-turmeric/20 text-pine border-turmeric",
+  },
+  paid: {
+    label: "Lunas (OrderHero)",
+    badgeClass: "bg-pine text-ivory border-pine",
+  },
+  expired: {
+    label: "Kedaluwarsa",
+    badgeClass: "bg-charcoal/10 text-charcoal border-charcoal/40",
+  },
+  failed: {
+    label: "Gagal",
+    badgeClass: "bg-red-100 text-red-900 border-red-400",
+  },
+};
+
+export const ORDER_STATUS_META: Record<
+  OrderStatus,
+  { label: string; badgeClass: string }
+> = {
+  pending_payment: {
+    label: "Menunggu Pembayaran",
+    badgeClass: "bg-turmeric/20 text-pine border-turmeric",
+  },
+  payment_received: {
+    label: "Pembayaran Diterima",
+    badgeClass: "bg-emerald-100 text-pine border-pine",
+  },
+  layout_design: {
+    label: "Desain Layout",
+    badgeClass: "bg-amber-100 text-charcoal border-amber-700/40",
+  },
+  printing_stitching: {
+    label: "Proses Cetak & Jahit Tangan",
+    badgeClass: "bg-pine/15 text-pine border-pine",
+  },
+  shipped: {
+    label: "Dikirim",
+    badgeClass: "bg-pine text-ivory border-pine",
+  },
+  completed: {
+    label: "Selesai",
+    badgeClass: "bg-pine text-turmeric border-pine",
+  },
+  cancelled: {
+    label: "Dibatalkan",
+    badgeClass: "bg-red-100 text-red-900 border-red-400",
+  },
+};
+
+export function formatIDR(amount: number): string {
+  return new Intl.NumberFormat("id-ID", {
+    style: "currency",
+    currency: "IDR",
+    maximumFractionDigits: 0,
+  }).format(amount);
+}
+
+export function getCoverColorMeta(id: CoverColorId): CoverColorOption {
+  return COVER_COLORS.find((c) => c.id === id) ?? COVER_COLORS[0];
+}
+
+export function getLayoutThemeMeta(id: LayoutThemeId): LayoutThemeOption {
+  return LAYOUT_THEMES.find((t) => t.id === id) ?? LAYOUT_THEMES[0];
+}
