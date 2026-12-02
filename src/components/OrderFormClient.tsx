@@ -27,6 +27,7 @@ import {
 } from "@/lib/catalog";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
 import { LayoutSpreadPreview, ThemeMiniThumb } from "@/components/LayoutThemePreview";
+import { BrandEmblem } from "@/components/BrandLogo";
 import type {
   CoverColorId,
   LayoutThemeId,
@@ -157,8 +158,7 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
 
     if (rejected.length > 0) {
       setPhotoSelectionWarning(
-        `Beberapa file dilewati: ${rejected.slice(0, 3).join(", ")}${
-          rejected.length > 3 ? ` (+${rejected.length - 3} lainnya)` : ""
+        `Beberapa file dilewati: ${rejected.slice(0, 3).join(", ")}${rejected.length > 3 ? ` (+${rejected.length - 3} lainnya)` : ""
         }.`
       );
     }
@@ -465,8 +465,8 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
                       type="button"
                       onClick={() => setSize(opt)}
                       className={`p-4 text-left border transition-all ${selected
-                          ? "bg-pine text-ivory border-pine ring-1 ring-pine/30"
-                          : "bg-ivory text-charcoal border-pine/40 hover:border-pine"
+                        ? "bg-pine text-ivory border-pine ring-1 ring-pine/30"
+                        : "bg-ivory text-charcoal border-pine/40 hover:border-pine"
                         }`}
                     >
                       <div className="flex items-center justify-between">
@@ -502,8 +502,8 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
                       type="button"
                       onClick={() => setPageCount(opt)}
                       className={`p-4 text-left border transition-all ${selected
-                          ? "bg-pine text-ivory border-pine ring-1 ring-pine/30"
-                          : "bg-ivory text-charcoal border-pine/40 hover:border-pine"
+                        ? "bg-pine text-ivory border-pine ring-1 ring-pine/30"
+                        : "bg-ivory text-charcoal border-pine/40 hover:border-pine"
                         }`}
                     >
                       <div className="flex items-center justify-between">
@@ -575,8 +575,8 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
                   type="button"
                   onClick={() => setCoverColor(color.id)}
                   className={`flex items-center gap-3.5 p-3.5 text-left border transition-all ${selected
-                      ? "bg-ivory border-pine ring-1 ring-pine/25"
-                      : "bg-offwhite border-pine/30 hover:border-pine"
+                    ? "bg-ivory border-pine ring-1 ring-pine/25"
+                    : "bg-offwhite border-pine/30 hover:border-pine"
                     }`}
                 >
                   <span
@@ -621,8 +621,8 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
                   type="button"
                   onClick={() => setLayoutTheme(theme.id)}
                   className={`p-4 text-left border flex flex-col justify-between transition-all cursor-pointer ${selected
-                      ? "bg-pine text-ivory border-pine ring-1 ring-pine/30"
-                      : "bg-ivory text-charcoal border-pine/35 hover:border-pine"
+                    ? "bg-pine text-ivory border-pine ring-1 ring-pine/30"
+                    : "bg-ivory text-charcoal border-pine/35 hover:border-pine"
                     }`}
                 >
                   <div>
@@ -650,8 +650,8 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
                   </div>
                   <p
                     className={`text-[11px] mt-3 pt-2 border-t ${selected
-                        ? "border-ivory/20 text-ivory/75"
-                        : "border-pine/15 text-muted"
+                      ? "border-ivory/20 text-ivory/75"
+                      : "border-pine/15 text-muted"
                       }`}
                   >
                     Cocok untuk: {theme.bestFor}
@@ -676,22 +676,20 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
                 <button
                   type="button"
                   onClick={() => setPreviewSpreadIndex(0)}
-                  className={`px-2.5 py-1 transition-colors cursor-pointer ${
-                    previewSpreadIndex === 0
-                      ? "bg-pine text-turmeric"
-                      : "text-pine hover:bg-ivory"
-                  }`}
+                  className={`px-2.5 py-1 transition-colors cursor-pointer ${previewSpreadIndex === 0
+                    ? "bg-pine text-turmeric"
+                    : "text-pine hover:bg-ivory"
+                    }`}
                 >
                   Hal 02–03
                 </button>
                 <button
                   type="button"
                   onClick={() => setPreviewSpreadIndex(1)}
-                  className={`px-2.5 py-1 transition-colors cursor-pointer ${
-                    previewSpreadIndex === 1
-                      ? "bg-pine text-turmeric"
-                      : "text-pine hover:bg-ivory"
-                  }`}
+                  className={`px-2.5 py-1 transition-colors cursor-pointer ${previewSpreadIndex === 1
+                    ? "bg-pine text-turmeric"
+                    : "text-pine hover:bg-ivory"
+                    }`}
                 >
                   Hal 08–09
                 </button>
@@ -783,8 +781,8 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
               type="button"
               onClick={() => setPhotoSource("upload")}
               className={`flex items-center justify-center gap-2 py-3 px-4 text-xs sm:text-sm font-semibold border transition-all ${photoSource === "upload"
-                  ? "bg-pine text-ivory border-pine"
-                  : "bg-ivory text-pine border-pine/40 hover:border-pine"
+                ? "bg-pine text-ivory border-pine"
+                : "bg-ivory text-pine border-pine/40 hover:border-pine"
                 }`}
             >
               <CloudUpload className="w-4 h-4" />
@@ -794,8 +792,8 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
               type="button"
               onClick={() => setPhotoSource("gdrive")}
               className={`flex items-center justify-center gap-2 py-3 px-4 text-xs sm:text-sm font-semibold border transition-all ${photoSource === "gdrive"
-                  ? "bg-pine text-ivory border-pine"
-                  : "bg-ivory text-pine border-pine/40 hover:border-pine"
+                ? "bg-pine text-ivory border-pine"
+                : "bg-ivory text-pine border-pine/40 hover:border-pine"
                 }`}
             >
               <Link2 className="w-4 h-4" />
@@ -918,7 +916,7 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
             </label>
             <textarea
               id="customerNotes"
-              rows={2}
+              rows={6}
               value={customerNotes}
               onChange={(e) => setCustomerNotes(e.target.value)}
               placeholder="Contoh: Foto nomor 01 jadikan halaman pembuka, sisanya urutkan sesuai nama file."
@@ -1037,22 +1035,20 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
             <button
               type="button"
               onClick={() => setSidebarPreviewTab("cover")}
-              className={`py-1.5 transition-colors cursor-pointer ${
-                sidebarPreviewTab === "cover"
-                  ? "bg-pine text-turmeric"
-                  : "text-pine hover:bg-offwhite"
-              }`}
+              className={`py-1.5 transition-colors cursor-pointer ${sidebarPreviewTab === "cover"
+                ? "bg-pine text-turmeric"
+                : "text-pine hover:bg-offwhite"
+                }`}
             >
               Cover Depan
             </button>
             <button
               type="button"
               onClick={() => setSidebarPreviewTab("spread")}
-              className={`py-1.5 transition-colors cursor-pointer ${
-                sidebarPreviewTab === "spread"
-                  ? "bg-pine text-turmeric"
-                  : "text-pine hover:bg-offwhite"
-              }`}
+              className={`py-1.5 transition-colors cursor-pointer ${sidebarPreviewTab === "spread"
+                ? "bg-pine text-turmeric"
+                : "text-pine hover:bg-offwhite"
+                }`}
             >
               Isi Halaman
             </button>
@@ -1062,7 +1058,7 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
           <div className="flex justify-center py-3 px-2 bg-ivory border border-pine/20 min-h-[268px] items-center">
             {sidebarPreviewTab === "cover" ? (
               <div
-                className={`relative border border-pine/25 shadow-sm transition-all duration-300 flex flex-col justify-between p-5 ${size === "A6" ? "w-44 h-60" : "w-52 h-72"
+                className={`relative border border-pine/25 shadow-sm transition-all duration-300 flex flex-col justify-between px-5 pt-6 pb-4 ${size === "A6" ? "w-44 h-60" : "w-52 h-72"
                   }`}
                 style={{
                   backgroundColor: activeCover.hex,
@@ -1078,27 +1074,31 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
                   aria-hidden="true"
                 />
 
-                <div className="pl-3 flex items-center justify-between text-[9px] font-mono uppercase tracking-[0.2em] opacity-80">
-                  <span>KALAPAPER</span>
-                  <span>{size}</span>
-                </div>
-
-                <div className="pl-3 space-y-2 my-auto">
-                  <p className="font-serif text-lg sm:text-xl font-bold leading-snug break-words">
-                    {coverTitle.trim() || "Judul Cerita Kamu"}
+                {/* Editorial Cover Title & Subtitle */}
+                <div className="pl-2.5 space-y-2">
+                  <p className="font-serif text-lg sm:text-xl font-semibold leading-snug break-words">
+                    {coverTitle.trim() || "Sore di Yogyakarta Vol. 1"}
                   </p>
-                  <div
-                    className="w-8 h-[1.5px] opacity-60"
-                    style={{ backgroundColor: activeCover.textHex }}
-                  />
-                  <p className="text-[10px] opacity-75 leading-relaxed line-clamp-3">
-                    {colophonText.trim() || "Teks kolofon singkat akan tercetak rapi di sampul belakang."}
+                  <p className="text-[10px] opacity-80 leading-relaxed line-clamp-3">
+                    {colophonText.trim() ||
+                      "Catatan kecil perjalanan, kopi sore, dan sudut kota yang tak ingin lupa."}
                   </p>
                 </div>
 
-                <div className="pl-3 text-[8px] font-mono uppercase tracking-[0.18em] opacity-70 flex justify-between">
-                  <span>{activeTheme.name}</span>
-                  <span>{pageCount}P</span>
+                {/* Small Centered Horizontal Brand Logo at Bottom */}
+                <div className="pl-2 flex items-center justify-center pt-2">
+                  <div className="inline-flex items-center gap-1 select-none">
+                    <BrandEmblem className="w-4 h-4 shrink-0" />
+                    <div className="flex flex-col leading-none">
+                      <span className="font-sans text-[10px] font-extrabold tracking-tight leading-none">
+                        <span className="text-turmeric">kala</span>{" "}
+                        <span className="text-pine">paper</span>
+                      </span>
+                      <span className="text-[4.5px] font-semibold uppercase tracking-[0.18em] text-charcoal/80 mt-[2px]">
+                        MEMORIES &amp; STORIES
+                      </span>
+                    </div>
+                  </div>
                 </div>
               </div>
             ) : (

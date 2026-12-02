@@ -2,6 +2,7 @@ import React from "react";
 import Link from "next/link";
 import { MapPin, BookOpen } from "lucide-react";
 import { BrandLogo } from "./BrandLogo";
+import { AnchorLink } from "./AnchorLink";
 
 function InstagramIcon({ className = "w-4 h-4" }: { className?: string }) {
   return (
@@ -56,14 +57,14 @@ export function Footer() {
             </h3>
             <ul className="space-y-2 text-sm text-ivory/85">
               <li>
-                <Link href="/#katalog" className="hover:text-turmeric transition-colors">
+                <AnchorLink href="/#katalog" className="hover:text-turmeric transition-colors">
                   Katalog Zine
-                </Link>
+                </AnchorLink>
               </li>
               <li>
-                <Link href="/#galeri" className="hover:text-turmeric transition-colors">
+                <AnchorLink href="/#galeri" className="hover:text-turmeric transition-colors">
                   Galeri Hasil Cetak
-                </Link>
+                </AnchorLink>
               </li>
               <li>
                 <Link href="/order" className="hover:text-turmeric transition-colors">

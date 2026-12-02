@@ -20,7 +20,7 @@ export const metadata: Metadata = {
       "Rancang custom photo zine ukuran A6 atau A5 dengan cover bertekstur dan jilid jahit benang manual. Gratis ongkir seluruh Indonesia.",
     url: "/order",
     type: "website",
-    images: ["/images/gallery-covers-pastel.jpg"],
+    images: ["/images/gallery-covers-pastel-v2.jpg"],
   },
 };
 

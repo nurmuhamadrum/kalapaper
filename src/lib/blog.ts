@@ -38,7 +38,7 @@ export const BLOG_POSTS: BlogPost[] = [
     publishedAt: "2026-11-20",
     updatedAt: "2026-12-01",
     readingTime: "4 menit baca",
-    coverImage: "/images/gallery-finished.jpg",
+    coverImage: "/images/gallery-finished-v2.jpg",
     coverAlt:
       "Koleksi buku saku photo zine Kalapaper ukuran A5 dan A6 dengan empat pilihan warna cover pastel",
     sections: [
@@ -87,7 +87,7 @@ export const BLOG_POSTS: BlogPost[] = [
     publishedAt: "2026-11-24",
     updatedAt: "2026-12-01",
     readingTime: "4 menit baca",
-    coverImage: "/images/gallery-covers-pastel.jpg",
+    coverImage: "/images/gallery-covers-pastel-v2.jpg",
     coverAlt:
       "Empat varian warna cover kertas bertekstur Concorde dan Linen 220 gsm Kalapaper",
     sections: [

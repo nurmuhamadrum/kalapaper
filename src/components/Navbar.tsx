@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { Menu, X, ArrowRight } from "lucide-react";
 import { BrandLogo } from "./BrandLogo";
 import { NavButton } from "./NavButton";
@@ -13,7 +14,31 @@ const NAV_LINKS = [
 ];
 
 export function Navbar() {
+  const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
+
+  const handleNavClick = (
+    e: React.MouseEvent<HTMLAnchorElement>,
+    href: string,
+    closeMobile = false
+  ) => {
+    if (closeMobile) {
+      setMobileOpen(false);
+    }
+
+    const hashIndex = href.indexOf("#");
+    if (hashIndex !== -1 && pathname === "/") {
+      const targetId = href.slice(hashIndex + 1);
+      const targetEl = document.getElementById(targetId);
+      if (targetEl) {
+        e.preventDefault();
+        window.history.replaceState(null, "", `/#${targetId}`);
+        window.requestAnimationFrame(() => {
+          targetEl.scrollIntoView({ behavior: "smooth", block: "start" });
+        });
+      }
+    }
+  };
 
   return (
     <header className="sticky top-0 z-50 bg-ivory/95 backdrop-blur-sm border-b border-pine/15">
@@ -34,6 +59,7 @@ export function Navbar() {
               <Link
                 key={item.href}
                 href={item.href}
+                onClick={(e) => handleNavClick(e, item.href)}
                 className="text-sm font-semibold text-charcoal hover:text-pine transition-colors relative after:content-[''] after:absolute after:left-0 after:-bottom-1 after:h-[2px] after:w-0 after:bg-turmeric hover:after:w-full after:transition-all"
               >
                 {item.label}
@@ -74,7 +100,7 @@ export function Navbar() {
               <Link
                 key={item.href}
                 href={item.href}
-                onClick={() => setMobileOpen(false)}
+                onClick={(e) => handleNavClick(e, item.href, true)}
                 className="block py-2.5 px-3 text-sm font-semibold text-charcoal hover:bg-ivory hover:text-pine border-b border-pine/10"
               >
                 {item.label}

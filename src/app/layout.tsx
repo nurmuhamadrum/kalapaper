@@ -48,7 +48,7 @@ export const metadata: Metadata = {
     type: "website",
     images: [
       {
-        url: "/images/gallery-finished.jpg",
+        url: "/images/gallery-finished-v2.jpg",
         alt: "Buku saku custom photo zine Kalapaper ukuran A5 dan A6",
       },
     ],
@@ -58,7 +58,7 @@ export const metadata: Metadata = {
     title: "Kalapaper — Custom Photo Zine & Pocket Photobook Jilid Tangan",
     description:
       "Abadikan momen berharga dalam buku saku photo zine jilid jahit benang manual. Gratis ongkir ke seluruh Indonesia.",
-    images: ["/images/gallery-finished.jpg"],
+    images: ["/images/gallery-finished-v2.jpg"],
   },
 };
 

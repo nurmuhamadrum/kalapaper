@@ -1,5 +1,4 @@
 import React from "react";
-import Link from "next/link";
 import { ArrowRight, ChevronDown } from "lucide-react";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
@@ -7,6 +6,8 @@ import { CatalogSection } from "@/components/CatalogSection";
 import { HeroProcessVideo } from "@/components/HeroProcessVideo";
 import { NavButton } from "@/components/NavButton";
 import { BlurImage } from "@/components/BlurImage";
+import { HashScrollHandler } from "@/components/HashScrollHandler";
+import { AnchorLink } from "@/components/AnchorLink";
 import { getActiveProducts } from "@/lib/products";
 import { getSiteUrl } from "@/lib/site";
 
@@ -26,13 +27,13 @@ const GALLERY_ITEMS = [
     aspect: "aspect-[4/3]",
   },
   {
-    src: "/images/gallery-covers-pastel.jpg",
+    src: "/images/gallery-covers-pastel-v2.jpg",
     alt: "Empat varian warna cover kertas bertekstur Concorde Linen Pastel 220 gsm Kalapaper: Kuning, Biru, Hijau, dan Merah Muda",
     caption: "Empat warna cover kertas bertekstur Concorde / Linen 220 gsm.",
     aspect: "aspect-[4/3]",
   },
   {
-    src: "/images/gallery-finished.jpg",
+    src: "/images/gallery-finished-v2.jpg",
     alt: "Hasil jadi buku saku photo zine Kalapaper ukuran A5 dan A6 dalam 4 pilihan warna cover pastel siap dibawa atau dihadiahkan",
     caption: "Format saku A6 dan editorial A5, ringkas dibawa dan awet disimpan di rak.",
     aspect: "aspect-[4/3]",
@@ -88,6 +89,7 @@ export default async function HomePage() {
 
   return (
     <div className="min-h-screen flex flex-col">
+      <HashScrollHandler />
       <Navbar />
 
       <script
@@ -130,12 +132,12 @@ export default async function HomePage() {
                     Pesan Sekarang
                     <ArrowRight className="w-4 h-4" />
                   </NavButton>
-                  <Link
-                    href="#katalog"
+                  <AnchorLink
+                    href="/#katalog"
                     className="text-sm font-semibold text-pine hover:underline underline-offset-4 px-2 py-2"
                   >
                     Lihat daftar harga ↓
-                  </Link>
+                  </AnchorLink>
                 </div>
 
                 <p className="text-xs text-muted pt-1">

@@ -21,7 +21,7 @@ export const metadata: Metadata = {
       "Cerita di balik meja jilid, panduan kertas cetak, dan inspirasi menyusun buku saku photo zine.",
     url: "/blog",
     type: "website",
-    images: ["/images/gallery-finished.jpg"],
+    images: ["/images/gallery-finished-v2.jpg"],
   },
 };
 

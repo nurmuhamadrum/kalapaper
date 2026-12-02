@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { BookOpen, Eye, Layers, X } from "lucide-react";
 import { BlurImage } from "@/components/BlurImage";
 import { NavButton } from "@/components/NavButton";
@@ -19,11 +19,17 @@ const DEFAULT_CARD_COLORS: CoverColorId[] = [
 ];
 
 function getCatalogBookImage(
+  size: Product["size"],
   pageCount: number,
-  color: CoverColorId
+  color: CoverColorId,
+  viewMode: "cover" | "open"
 ): string {
+  const prefix = size === "A6" ? "zine-a6" : "zine";
+  if (viewMode === "open") {
+    return `/images/catalog/${prefix}-open-${color}.jpg`;
+  }
   const thickness = pageCount >= 32 ? 32 : 24;
-  return `/images/catalog/zine-${thickness}-${color}.jpg`;
+  return `/images/catalog/${prefix}-${thickness}-${color}-v2.jpg`;
 }
 
 function CatalogProductCard({
@@ -36,6 +42,7 @@ function CatalogProductCard({
   const [selectedColor, setSelectedColor] = useState<CoverColorId>(
     DEFAULT_CARD_COLORS[index % DEFAULT_CARD_COLORS.length]
   );
+  const [viewMode, setViewMode] = useState<"cover" | "open">("cover");
   const [isDescOpen, setIsDescOpen] = useState(false);
 
   const isPopular = product.badge === "Paling Populer";
@@ -44,28 +51,24 @@ function CatalogProductCard({
   const orderHref = `/order?size=${product.size}&pages=${product.page_count}&color=${selectedColor}`;
   const selectedColorObj =
     COVER_COLORS.find((c) => c.id === selectedColor) ?? COVER_COLORS[0];
-  const bookImageSrc = getCatalogBookImage(product.page_count, selectedColor);
+  const bookImageSrc = getCatalogBookImage(
+    product.size,
+    product.page_count,
+    selectedColor,
+    viewMode
+  );
 
   return (
-    <article className="flex flex-col">
-      {/* Square Studio Visual Stage */}
+    <article className="flex flex-col w-[82vw] max-w-[320px] shrink-0 snap-center sm:w-auto sm:max-w-none sm:shrink">
+      {/* Square Studio Visual Stage (full-bleed edge-to-edge for both A6 and A5) */}
       <div className="group relative aspect-square w-full rounded-2xl overflow-hidden bg-[#FAF8F3] border border-pine/15">
-        {/* Scaled Book Photograph: A6 visibly more compact than A5 */}
-        <div
-          className={`w-full h-full flex items-center justify-center transition-transform duration-500 lg:group-hover:scale-[1.04] ${
-            isCompactA6 ? "p-9 sm:p-10" : "p-1.5 sm:p-2"
-          }`}
-        >
-          <div className="relative w-full h-full">
-            <BlurImage
-              src={bookImageSrc}
-              alt={`${product.name} warna cover ${selectedColorObj.name} (${dimensionShort})`}
-              fill
-              sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
-              className="object-contain"
-            />
-          </div>
-        </div>
+        <BlurImage
+          src={bookImageSrc}
+          alt={`${product.name} ${viewMode === "open" ? "tampilan halaman terbuka" : "cover depan"} warna ${selectedColorObj.name} (${dimensionShort})`}
+          fill
+          sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
+          className="object-cover transition-transform duration-500 lg:group-hover:scale-[1.04]"
+        />
 
         {/* Top-left Size & Popular Pill */}
         <div className="absolute top-3 left-3 z-20 flex items-center gap-1.5">
@@ -80,7 +83,7 @@ function CatalogProductCard({
           )}
         </div>
 
-        {/* Top-right Quick-View / Description Toggle (essential for Mobile without hover) */}
+        {/* Top-right Quick-View / Description Toggle (mobile/tablet only, hidden on desktop hover) */}
         <button
           type="button"
           onClick={() => setIsDescOpen((prev) => !prev)}
@@ -91,24 +94,24 @@ function CatalogProductCard({
               : `Lihat deskripsi ${product.name}`
           }
           title={isDescOpen ? "Tutup deskripsi" : "Lihat deskripsi"}
-          className="absolute top-3 right-3 z-30 inline-flex items-center justify-center gap-1.5 h-9 px-3 lg:px-0 lg:w-9 rounded-full bg-offwhite/95 hover:bg-offwhite text-pine border border-pine/15 shadow-sm transition-colors cursor-pointer"
+          className="lg:hidden absolute top-3 right-3 z-30 inline-flex items-center justify-center gap-1.5 h-9 px-3 rounded-full bg-offwhite/95 hover:bg-offwhite text-pine border border-pine/15 shadow-sm transition-colors cursor-pointer"
         >
           {isDescOpen ? (
             <>
               <X className="w-4 h-4" />
-              <span className="lg:hidden text-[11px] font-semibold">Tutup</span>
+              <span className="text-[11px] font-semibold">Tutup</span>
             </>
           ) : (
             <>
               <Eye className="w-4 h-4" />
-              <span className="lg:hidden text-[11px] font-semibold">Detail</span>
+              <span className="text-[11px] font-semibold">Detail</span>
             </>
           )}
         </button>
 
         {/* Description Overlay: Desktop on Hover, Mobile on Tap */}
         <div
-          className={`absolute inset-0 z-10 flex flex-col items-center justify-center p-5 pb-16 text-center bg-pine/82 backdrop-blur-[2px] text-ivory transition-opacity duration-300 ${
+          className={`absolute inset-0 z-10 flex flex-col items-center justify-center p-5 pb-20 text-center bg-pine/85 backdrop-blur-[2px] text-ivory transition-opacity duration-300 ${
             isDescOpen
               ? "opacity-100 pointer-events-auto"
               : "opacity-0 pointer-events-none lg:group-hover:opacity-100 lg:group-hover:pointer-events-auto"
@@ -127,7 +130,7 @@ function CatalogProductCard({
 
         {/* Bottom-centered Pill CTA: Always visible on mobile, revealed on hover on desktop */}
         <div
-          className={`absolute inset-x-4 bottom-4 z-20 flex justify-center transition-all duration-300 ${
+          className={`absolute inset-x-4 bottom-5 z-20 flex justify-center transition-all duration-300 ${
             isDescOpen
               ? "opacity-100 translate-y-0"
               : "opacity-100 translate-y-0 lg:opacity-0 lg:translate-y-2 lg:group-hover:opacity-100 lg:group-hover:translate-y-0"
@@ -136,15 +139,57 @@ function CatalogProductCard({
           <NavButton
             href={orderHref}
             loadingLabel="Membuka..."
-            className="inline-flex items-center justify-center gap-2 rounded-full bg-pine/92 hover:bg-pine-dark text-ivory px-6 py-2.5 text-xs font-semibold uppercase tracking-[0.14em] shadow-md backdrop-blur-xs transition-colors"
+            className="inline-flex items-center justify-center gap-2 rounded-full bg-turmeric hover:bg-ivory text-pine px-6 py-2.5 text-xs font-bold uppercase tracking-[0.14em] shadow-md transition-colors"
           >
             Pilih Paket
           </NavButton>
         </div>
       </div>
 
+      {/* Cover / Dibuka Switcher Pill (cleanly spaced below image, outside hover group) */}
+      <div className="flex justify-center mt-3 relative z-20">
+        <div
+          className="inline-flex items-center rounded-full bg-offwhite border border-pine/20 p-0.5 shadow-xs text-[11px] font-medium"
+          role="tablist"
+          aria-label={`Tampilan foto ${product.name}`}
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={viewMode === "cover"}
+            onClick={() => {
+              setViewMode("cover");
+              setIsDescOpen(false);
+            }}
+            className={`px-3 py-1 rounded-full transition-colors cursor-pointer ${
+              viewMode === "cover"
+                ? "bg-pine text-ivory"
+                : "text-muted hover:text-pine"
+            }`}
+          >
+            Cover
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={viewMode === "open"}
+            onClick={() => {
+              setViewMode("open");
+              setIsDescOpen(false);
+            }}
+            className={`px-3 py-1 rounded-full transition-colors cursor-pointer ${
+              viewMode === "open"
+                ? "bg-pine text-ivory"
+                : "text-muted hover:text-pine"
+            }`}
+          >
+            Dibuka
+          </button>
+        </div>
+      </div>
+
       {/* Centered Product Title, Price & Swatches */}
-      <div className="pt-4 text-center space-y-1.5">
+      <div className="pt-3 text-center space-y-1.5">
         <h3 className="text-sm sm:text-[15px] font-semibold uppercase tracking-[0.06em] text-charcoal leading-snug">
           <NavButton
             href={orderHref}
@@ -221,6 +266,28 @@ function CatalogProductCard({
 }
 
 export function CatalogSection({ products }: CatalogSectionProps) {
+  const sliderRef = useRef<HTMLDivElement | null>(null);
+  const [activeSlide, setActiveSlide] = useState(0);
+
+  const handleSliderScroll = () => {
+    const el = sliderRef.current;
+    if (!el || products.length <= 1) return;
+    const maxScroll = el.scrollWidth - el.clientWidth;
+    if (maxScroll <= 0) return;
+    const ratio = el.scrollLeft / maxScroll;
+    const nextIdx = Math.round(ratio * (products.length - 1));
+    setActiveSlide(Math.max(0, Math.min(products.length - 1, nextIdx)));
+  };
+
+  const scrollToSlide = (index: number) => {
+    const el = sliderRef.current;
+    if (!el) return;
+    const card = el.children[index] as HTMLElement | undefined;
+    if (!card) return;
+    card.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+    setActiveSlide(index);
+  };
+
   return (
     <section id="katalog" className="py-16 sm:py-20 scroll-mt-20">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -239,8 +306,12 @@ export function CatalogSection({ products }: CatalogSectionProps) {
           </p>
         </div>
 
-        {/* 4-Column Product Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 lg:gap-7">
+        {/* Mobile Horizontal Snap-Slider / Tablet 2x2 / Desktop 4-Column Grid */}
+        <div
+          ref={sliderRef}
+          onScroll={handleSliderScroll}
+          className="flex sm:grid sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 lg:gap-7 overflow-x-auto sm:overflow-visible snap-x snap-mandatory sm:snap-none pb-2 sm:pb-0 -mx-4 px-4 sm:mx-0 sm:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        >
           {products.map((product, index) => (
             <CatalogProductCard
               key={product.slug}
@@ -249,6 +320,30 @@ export function CatalogSection({ products }: CatalogSectionProps) {
             />
           ))}
         </div>
+
+        {/* Mobile Slide Dots & Hint */}
+        {products.length > 1 && (
+          <div className="sm:hidden mt-4 flex flex-col items-center gap-2">
+            <div className="flex items-center gap-2" role="tablist" aria-label="Pilih slide produk">
+              {products.map((product, idx) => (
+                <button
+                  key={product.slug}
+                  type="button"
+                  role="tab"
+                  aria-selected={activeSlide === idx}
+                  aria-label={`Lihat ${product.name}`}
+                  onClick={() => scrollToSlide(idx)}
+                  className={`h-2 rounded-full transition-all cursor-pointer ${
+                    activeSlide === idx ? "w-6 bg-pine" : "w-2 bg-pine/25"
+                  }`}
+                />
+              ))}
+            </div>
+            <p className="text-[11px] font-mono text-muted">
+              Geser untuk lihat paket lain ({activeSlide + 1}/{products.length})
+            </p>
+          </div>
+        )}
 
         {/* Shared Material Note */}
         <p className="mt-8 pt-6 border-t border-pine/15 text-xs text-muted text-center">
