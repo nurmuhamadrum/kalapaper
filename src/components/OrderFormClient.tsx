@@ -395,20 +395,18 @@ export function OrderFormClient() {
                       key={opt}
                       type="button"
                       onClick={() => setSize(opt)}
-                      className={`p-4 text-left border-[1.5px] transition-all ${
-                        selected
+                      className={`p-4 text-left border-[1.5px] transition-all ${selected
                           ? "bg-pine text-ivory border-pine shadow-[3px_3px_0px_0px_#E5A91A]"
                           : "bg-ivory text-charcoal border-pine/40 hover:border-pine"
-                      }`}
+                        }`}
                     >
                       <div className="flex items-center justify-between">
                         <span className="font-serif text-xl font-bold">{opt}</span>
                         {selected && <Check className="w-4 h-4 text-turmeric" />}
                       </div>
                       <p
-                        className={`text-xs mt-1 ${
-                          selected ? "text-ivory/80" : "text-muted"
-                        }`}
+                        className={`text-xs mt-1 ${selected ? "text-ivory/80" : "text-muted"
+                          }`}
                       >
                         {opt === "A6"
                           ? "10,5 × 14,8 cm (Saku • ¼ A4)"
@@ -434,20 +432,18 @@ export function OrderFormClient() {
                       key={opt}
                       type="button"
                       onClick={() => setPageCount(opt)}
-                      className={`p-4 text-left border-[1.5px] transition-all ${
-                        selected
+                      className={`p-4 text-left border-[1.5px] transition-all ${selected
                           ? "bg-pine text-ivory border-pine shadow-[3px_3px_0px_0px_#E5A91A]"
                           : "bg-ivory text-charcoal border-pine/40 hover:border-pine"
-                      }`}
+                        }`}
                     >
                       <div className="flex items-center justify-between">
                         <span className="font-serif text-xl font-bold">{opt} Hal</span>
                         {selected && <Check className="w-4 h-4 text-turmeric" />}
                       </div>
                       <p
-                        className={`text-xs mt-1 ${
-                          selected ? "text-turmeric font-semibold" : "text-muted"
-                        }`}
+                        className={`text-xs mt-1 ${selected ? "text-turmeric font-semibold" : "text-muted"
+                          }`}
                       >
                         {formatIDR(VARIANT_PRICING[key].price)}
                       </p>
@@ -509,11 +505,10 @@ export function OrderFormClient() {
                   key={color.id}
                   type="button"
                   onClick={() => setCoverColor(color.id)}
-                  className={`flex items-center gap-3.5 p-3.5 text-left border-[1.5px] transition-all ${
-                    selected
+                  className={`flex items-center gap-3.5 p-3.5 text-left border-[1.5px] transition-all ${selected
                       ? "bg-ivory border-pine shadow-[3px_3px_0px_0px_#1E4D36]"
                       : "bg-offwhite border-pine/30 hover:border-pine"
-                  }`}
+                    }`}
                 >
                   <span
                     className="w-11 h-11 shrink-0 border-[1.5px] border-pine flex items-center justify-center"
@@ -556,11 +551,10 @@ export function OrderFormClient() {
                   key={theme.id}
                   type="button"
                   onClick={() => setLayoutTheme(theme.id)}
-                  className={`p-4 text-left border-[1.5px] flex flex-col justify-between transition-all ${
-                    selected
+                  className={`p-4 text-left border-[1.5px] flex flex-col justify-between transition-all ${selected
                       ? "bg-pine text-ivory border-pine shadow-[3px_3px_0px_0px_#E5A91A]"
                       : "bg-ivory text-charcoal border-pine/35 hover:border-pine"
-                  }`}
+                    }`}
                 >
                   <div>
                     <div className="flex items-start justify-between gap-2">
@@ -572,26 +566,23 @@ export function OrderFormClient() {
                       )}
                     </div>
                     <p
-                      className={`text-xs font-semibold mt-1 ${
-                        selected ? "text-turmeric" : "text-pine"
-                      }`}
+                      className={`text-xs font-semibold mt-1 ${selected ? "text-turmeric" : "text-pine"
+                        }`}
                     >
                       {theme.tagline}
                     </p>
                     <p
-                      className={`text-xs mt-2 leading-relaxed ${
-                        selected ? "text-ivory/80" : "text-muted"
-                      }`}
+                      className={`text-xs mt-2 leading-relaxed ${selected ? "text-ivory/80" : "text-muted"
+                        }`}
                     >
                       {theme.description}
                     </p>
                   </div>
                   <p
-                    className={`text-[11px] mt-3 pt-2 border-t ${
-                      selected
+                    className={`text-[11px] mt-3 pt-2 border-t ${selected
                         ? "border-ivory/20 text-ivory/75"
                         : "border-pine/15 text-muted"
-                    }`}
+                      }`}
                   >
                     Cocok untuk: {theme.bestFor}
                   </p>
@@ -674,11 +665,10 @@ export function OrderFormClient() {
             <button
               type="button"
               onClick={() => setPhotoSource("upload")}
-              className={`flex items-center justify-center gap-2 py-3 px-4 text-xs sm:text-sm font-bold border-[1.5px] transition-all ${
-                photoSource === "upload"
+              className={`flex items-center justify-center gap-2 py-3 px-4 text-xs sm:text-sm font-bold border-[1.5px] transition-all ${photoSource === "upload"
                   ? "bg-pine text-ivory border-pine shadow-[2.5px_2.5px_0px_0px_#E5A91A]"
                   : "bg-ivory text-pine border-pine/40 hover:border-pine"
-              }`}
+                }`}
             >
               <CloudUpload className="w-4 h-4" />
               Upload Foto Langsung
@@ -686,11 +676,10 @@ export function OrderFormClient() {
             <button
               type="button"
               onClick={() => setPhotoSource("gdrive")}
-              className={`flex items-center justify-center gap-2 py-3 px-4 text-xs sm:text-sm font-bold border-[1.5px] transition-all ${
-                photoSource === "gdrive"
+              className={`flex items-center justify-center gap-2 py-3 px-4 text-xs sm:text-sm font-bold border-[1.5px] transition-all ${photoSource === "gdrive"
                   ? "bg-pine text-ivory border-pine shadow-[2.5px_2.5px_0px_0px_#E5A91A]"
                   : "bg-ivory text-pine border-pine/40 hover:border-pine"
-              }`}
+                }`}
             >
               <Link2 className="w-4 h-4" />
               Link Google Drive
@@ -918,9 +907,8 @@ export function OrderFormClient() {
           {/* Live Tactile Book Cover Mockup */}
           <div className="flex justify-center py-3 bg-ivory border border-pine/20">
             <div
-              className={`relative border-[1.5px] border-pine shadow-[5px_5px_0px_0px_rgba(30,77,54,0.35)] transition-all duration-300 flex flex-col justify-between p-5 ${
-                size === "A6" ? "w-44 h-60" : "w-52 h-72"
-              }`}
+              className={`relative border-[1.5px] border-pine shadow-[5px_5px_0px_0px_rgba(30,77,54,0.35)] transition-all duration-300 flex flex-col justify-between p-5 ${size === "A6" ? "w-44 h-60" : "w-52 h-72"
+                }`}
               style={{
                 backgroundColor: activeCover.hex,
                 color: activeCover.textHex,
@@ -1043,12 +1031,12 @@ export function OrderFormClient() {
           <p className="leading-relaxed">
             Bingung memilih jumlah foto atau butuh bantuan sebelum pesan? Hubungi kami di Instagram{" "}
             <a
-              href="https://instagram.com/kalapaper.id"
+              href="https://instagram.com/kalapaperid"
               target="_blank"
               rel="noopener noreferrer"
               className="font-bold text-pine underline"
             >
-              @kalapaper.id
+              @kalapaperid
             </a>
             .
           </p>

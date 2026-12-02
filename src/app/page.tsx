@@ -15,6 +15,7 @@ import {
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { CatalogSection } from "@/components/CatalogSection";
+import { HeroProcessVideo } from "@/components/HeroProcessVideo";
 import { DEFAULT_PRODUCTS } from "@/lib/catalog";
 import {
   createServerSupabaseClient,
@@ -74,8 +75,8 @@ const ORDER_STEPS = [
 
 const GALLERY_ITEMS = [
   {
-    src: "/images/gallery-stitch.jpg",
-    alt: "Detail jahitan benang saddle-stitch manual warna hijau pinus pada punggung buku kuning kunyit",
+    src: "/images/gallery-stitch-pastel.jpg",
+    alt: "Detail jahitan benang saddle-stitch manual warna hijau pinus pada punggung zine cover kuning pastel",
     tag: "Detail Jilid",
     title: "Jahit Benang Manual (Saddle-Stitch)",
     caption:
@@ -84,8 +85,8 @@ const GALLERY_ITEMS = [
     aspect: "aspect-square",
   },
   {
-    src: "/images/gallery-spread.jpg",
-    alt: "Tampilan dalam spread dua halaman photo zine pada kertas foto matte 120 gsm",
+    src: "/images/gallery-spread-pastel.jpg",
+    alt: "Tampilan dalam spread dua halaman photo zine A5 pada kertas foto matte 120 gsm dengan cover biru pastel",
     tag: "Spread Halaman",
     title: "Kertas Foto Matte Double Side 120 gsm",
     caption:
@@ -94,8 +95,8 @@ const GALLERY_ITEMS = [
     aspect: "aspect-[4/3]",
   },
   {
-    src: "/images/gallery-covers.jpg",
-    alt: "Empat varian warna cover kertas bertekstur Concorde Linen 220 gsm Kalapaper",
+    src: "/images/gallery-covers-pastel.jpg",
+    alt: "Empat varian warna cover kertas bertekstur Concorde Linen Pastel 220 gsm Kalapaper: Kuning, Biru, Hijau, dan Merah Muda",
     tag: "Palet Cover",
     title: "4 Pilihan Kertas Bertekstur Concorde / Linen 220 gsm",
     caption:
@@ -104,12 +105,12 @@ const GALLERY_ITEMS = [
     aspect: "aspect-[4/3]",
   },
   {
-    src: "/images/hero-zine.jpg",
-    alt: "Buku saku photo zine Kalapaper warna kuning kunyit siap dibawa atau dihadiahkan",
+    src: "/images/gallery-finished.jpg",
+    alt: "Hasil jadi buku saku photo zine Kalapaper ukuran A5 dan A6 dalam 4 pilihan warna cover pastel siap dibawa atau dihadiahkan",
     tag: "Hasil Jadi",
     title: "Ringkas Masuk Saku, Tahan Lama di Rak",
     caption:
-      "Kenangan digital dari kamera ponsel atau analog yang akhirnya bisa disentuh, dibalik halamannya, dan disimpan bertahun-tahun.",
+      "Kenangan digital dari kamera ponsel atau analog dalam format A5 & A6 yang akhirnya bisa disentuh, dibalik halamannya, dan disimpan bertahun-tahun.",
     span: "md:col-span-5",
     aspect: "aspect-[4/3] md:aspect-[3/4]",
   },
@@ -226,28 +227,22 @@ export default async function HomePage() {
 
                   <figure className="paper-card p-3 sm:p-4">
                     <div className="flex items-center justify-between text-[11px] font-mono text-pine/80 pb-2.5 mb-2.5 border-b border-dashed border-pine/30">
-                      <span>SPECIMEN NO. 01</span>
-                      <span className="font-bold text-pine">KUNING KUNYIT EDITION</span>
+                      <span>PROSES BENGKEL • 01</span>
+                      <span className="font-bold text-pine">HANDMADE A5 &amp; A6</span>
                     </div>
 
-                    <div className="relative aspect-[3/4] w-full overflow-hidden border border-pine/40 bg-ivory">
-                      <Image
-                        src="/images/hero-zine.jpg"
-                        alt="Buku saku custom photo zine Kalapaper dengan cover linen kuning kunyit dan jahitan benang hijau pinus"
-                        fill
-                        priority
-                        sizes="(max-width: 1024px) 100vw, 42vw"
-                        className="object-cover"
-                      />
-                    </div>
+                    <HeroProcessVideo
+                      src="/videos/hero-zine-process.mp4"
+                      poster="/images/hero-video-poster.jpg"
+                    />
 
                     <figcaption className="pt-3.5 flex items-center justify-between gap-3">
                       <div>
                         <p className="font-serif text-sm font-bold text-pine">
-                          Pocket Zine Jahit Benang
+                          Proses Pembuatan Zine A5 &amp; A6
                         </p>
                         <p className="text-xs text-muted">
-                          Cover Linen 220 gsm • Benang Hijau Pinus
+                          Cetak A4 • Lipat &amp; Potong • Jahit Benang Manual
                         </p>
                       </div>
                       <span className="shrink-0 text-[11px] font-bold bg-turmeric text-pine border border-pine px-2.5 py-1">
@@ -350,12 +345,12 @@ export default async function HomePage() {
                 </p>
               </div>
               <a
-                href="https://instagram.com/kalapaper.id"
+                href="https://instagram.com/kalapaperid"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="text-sm font-bold text-pine underline decoration-turmeric decoration-2 underline-offset-4 hover:text-pine-dark"
               >
-                Lihat lebih banyak di @kalapaper.id →
+                Lihat lebih banyak di @kalapaperid →
               </a>
             </div>
 

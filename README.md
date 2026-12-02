@@ -32,7 +32,7 @@ Akses ke dashboard operasional bengkel (`/admin`) dilindungi autentikasi **Supab
 
 ## Fitur Utama
 
-- **Landing Page Editorial (`/`)**: Hero dengan showcase *Kuning Kunyit Edition*, panduan 3 langkah pemesanan, katalog produk dinamis dari tabel `products` Supabase (dengan *fallback* data default), galeri detail kertas & jahitan benang, serta footer kolofon penerbit indie.
+- **Landing Page Editorial (`/`)**: Hero dengan video *auto-play* proses pembuatan zine A5 & A6 (`HeroProcessVideo`), panduan 3 langkah pemesanan, katalog produk dinamis dari tabel `products` Supabase (dengan *fallback* data default), galeri detail kertas & jahitan benang, serta footer kolofon penerbit indie.
 - **Form Pemesanan Custom (`/order`)**:
   - **Ukuran & Halaman (Berbasis Kertas A4)**: Kombinasi ukuran `A6` (10,5 × 14,8 cm — ¼ A4, A4 dipotong dua lalu dilipat) / `A5` (14,8 × 21 cm — ½ A4, 1 lembar A4 dilipat dua) dan `24` / `32` halaman, dengan jumlah 1–20 eksemplar.
   - **4 Pilihan Warna Cover Bertekstur (220 gsm)**: *Kuning*, *Biru*, *Hijau*, dan *Merah Muda* (palet pastel Concorde / Linen) — masing-masing dengan warna benang jilid serasi.
@@ -100,7 +100,8 @@ kala-paper/
 ├── docs/
 │   └── screenshots/            # Aset tangkapan layar halaman untuk dokumentasi
 ├── public/
-│   └── images/                 # Foto produk & galeri cetak (hero, cover, spread, jahitan)
+│   ├── images/                 # Foto produk, galeri cetak, & poster video Hero
+│   └── videos/                 # Video auto-play proses pembuatan zine A5 & A6 di Hero
 ├── src/
 │   ├── app/
 │   │   ├── admin/              # Halaman /admin & /admin/login
@@ -167,7 +168,10 @@ cp .env.example .env.local
 - Arahkan URL webhook callback di dashboard OrderHero ke `https://<domain-anda>/api/webhooks/orderhero`.
 - Struktur payload transaksi dan pemetaan status webhook terisolasi di [`src/lib/orderhero.ts`](./src/lib/orderhero.ts) agar mudah disesuaikan dengan skema API akun OrderHero Anda.
 
-### 5. Jalankan Development Server
+### 5. Mengganti Video Proses di Hero *(Opsional)*
+Video *auto-play* pada Hero Section dimuat dari `public/videos/hero-zine-process.mp4` dengan gambar poster `public/images/hero-video-poster.jpg` melalui komponen [`HeroProcessVideo.tsx`](./src/components/HeroProcessVideo.tsx). Saat rekaman asli proses pembuatan zine A5 & A6 sudah siap, cukup ganti kedua file tersebut (disarankan rasio portrait `3:4`, codec H.264 `yuv420p`, `-movflags +faststart`, tanpa audio atau muted).
+
+### 6. Jalankan Development Server
 ```bash
 npm run dev
 ```
