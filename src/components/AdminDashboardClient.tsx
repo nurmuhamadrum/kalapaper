@@ -13,6 +13,7 @@ import {
   LogOut,
   MessageCircle,
   Package,
+  Printer,
   RefreshCw,
   Save,
   Search,
@@ -682,16 +683,32 @@ export function AdminDashboardClient({
                       className="border border-pine/20 bg-offwhite p-5 space-y-4"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <h3 className="font-serif text-lg font-bold text-pine">
-                          {item.product_name} × {item.quantity}
-                        </h3>
-                        <span className="inline-flex items-center gap-1.5 text-xs font-semibold bg-ivory border border-pine/40 px-2.5 py-1">
-                          <span
-                            className="w-3.5 h-3.5 border border-pine"
-                            style={{ backgroundColor: coverMeta.hex }}
-                          />
-                          {coverMeta.name}
-                        </span>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h3 className="font-serif text-lg font-bold text-pine">
+                            {item.product_name} × {item.quantity}
+                          </h3>
+                          {item.layout_config && (
+                            <span className="text-[10px] font-mono uppercase tracking-wider bg-pine/10 text-pine border border-pine/30 px-2 py-0.5">
+                              Draft Layout Tersimpan
+                            </span>
+                          )}
+                        </div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="inline-flex items-center gap-1.5 text-xs font-semibold bg-ivory border border-pine/40 px-2.5 py-1">
+                            <span
+                              className="w-3.5 h-3.5 border border-pine"
+                              style={{ backgroundColor: coverMeta.hex }}
+                            />
+                            {coverMeta.name}
+                          </span>
+                          <Link
+                            href={`/admin/studio/${selectedOrder.id}?item=${item.id}`}
+                            className="editorial-btn-primary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-sm"
+                          >
+                            <Printer className="w-3.5 h-3.5" />
+                            Buka Studio Layout &amp; Cetak
+                          </Link>
+                        </div>
                       </div>
 
                       <dl className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">

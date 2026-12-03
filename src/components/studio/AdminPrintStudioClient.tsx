@@ -1,0 +1,2112 @@
+"use client";
+
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
+import {
+  ArrowLeft,
+  ArrowRight,
+  BookOpen,
+  CheckCircle2,
+  ExternalLink,
+  FileArchive,
+  Grid,
+  ImagePlus,
+  Layers,
+  Loader2,
+  Printer,
+  RefreshCw,
+  RotateCw,
+  Save,
+  Scissors,
+  SlidersHorizontal,
+  Trash2,
+  Upload,
+} from "lucide-react";
+import JSZip from "jszip";
+import { PrintSheetDocument, type ActivePrintJob } from "@/components/studio/PrintSheetDocument";
+import { ZineCoverRenderer } from "@/components/studio/ZineCoverRenderer";
+import { ZinePageRenderer } from "@/components/studio/ZinePageRenderer";
+import { COVER_COLORS, LAYOUT_THEMES, ORDER_STATUS_META } from "@/lib/catalog";
+import {
+  PAGE_TEMPLATES,
+  buildEditorSpreads,
+  buildPhysicalPrintSheets,
+  createDefaultSlot,
+  generateAutoLayout,
+  getAllowedPaperModes,
+  getPrinterGuide,
+  getSlotCountForTemplate,
+  naturalSortPhotos,
+  type StudioPhoto,
+} from "@/lib/studio/imposition";
+import type {
+  CoverColorId,
+  DuplexPrintMode,
+  LayoutThemeId,
+  Order,
+  OrderItem,
+  OrderStatus,
+  PageLayoutConfig,
+  PageTemplateId,
+  PhotoFilterId,
+  PhotoSlotConfig,
+  PrintPaperMode,
+  ZineLayoutConfig,
+} from "@/types/database";
+
+interface SignedPhotoResponseItem {
+  path: string;
+  filename: string;
+  signedUrl: string | null;
+}
+
+interface AdminPrintStudioClientProps {
+  order: Order;
+  items: OrderItem[];
+  initialItem: OrderItem;
+  adminEmail: string;
+}
+
+type StudioTab = "cover" | "spread" | "imposition";
+
+const IMAGE_EXT_REGEX = /\.(jpe?g|png|webp|gif)$/i;
+
+export function AdminPrintStudioClient({
+  order,
+  items,
+  initialItem,
+  adminEmail,
+}: AdminPrintStudioClientProps) {
+  const storageKey = `kalapaper_studio_layout_${initialItem.id}`;
+
+  const [orderStatus, setOrderStatus] = useState<OrderStatus>(order.order_status);
+  const [photos, setPhotos] = useState<StudioPhoto[]>([]);
+  const [loadingPhotos, setLoadingPhotos] = useState<boolean>(
+    initialItem.photo_source === "upload" && initialItem.photo_urls.length > 0
+  );
+  const [photoStatusText, setPhotoStatusText] = useState<string>("");
+
+  const [layout, setLayout] = useState<ZineLayoutConfig>(() => {
+    if (initialItem.layout_config) {
+      return initialItem.layout_config;
+    }
+    return generateAutoLayout(initialItem, []);
+  });
+
+  const [activeTab, setActiveTab] = useState<StudioTab>("cover");
+  const [activeSpreadIndex, setActiveSpreadIndex] = useState<number>(0);
+  const [selectedPageNumber, setSelectedPageNumber] = useState<number>(1);
+  const [selectedSlotIndex, setSelectedSlotIndex] = useState<number | null>(0);
+  const [showSafetyGuides, setShowSafetyGuides] = useState<boolean>(true);
+  const [impositionFilter, setImpositionFilter] = useState<"all" | "front" | "back">("all");
+
+  const [savingDraft, setSavingDraft] = useState<boolean>(false);
+  const [updatingStatus, setUpdatingStatus] = useState<boolean>(false);
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+
+  // Print Modal & Print Job State
+  const [printModalKind, setPrintModalKind] = useState<"cover" | "pages" | null>(null);
+  const [duplexMode, setDuplexMode] = useState<DuplexPrintMode>("all");
+  const [reverseBackOrder, setReverseBackOrder] = useState<boolean>(false);
+  const [activePrintJob, setActivePrintJob] = useState<ActivePrintJob>(null);
+
+  const objectUrlsRef = useRef<string[]>([]);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const photoMap = useMemo(() => {
+    const map: Record<string, StudioPhoto> = {};
+    for (const p of photos) {
+      map[p.id] = p;
+    }
+    return map;
+  }, [photos]);
+
+  const usedPhotoPagesMap = useMemo(() => {
+    const map: Record<string, number[]> = {};
+    for (const pg of layout.pages) {
+      for (const sl of pg.slots) {
+        if (sl.photoId) {
+          if (!map[sl.photoId]) map[sl.photoId] = [];
+          map[sl.photoId].push(pg.pageNumber);
+        }
+      }
+    }
+    return map;
+  }, [layout.pages]);
+
+  const spreads = useMemo(
+    () => buildEditorSpreads(initialItem.page_count),
+    [initialItem.page_count]
+  );
+
+  const currentSpread = spreads[activeSpreadIndex] ?? spreads[0];
+
+  const activePage = useMemo(() => {
+    return (
+      layout.pages.find((p) => p.pageNumber === selectedPageNumber) ??
+      layout.pages[0]
+    );
+  }, [layout.pages, selectedPageNumber]);
+
+  const selectedSlot: PhotoSlotConfig | null = useMemo(() => {
+    if (!activePage || selectedSlotIndex === null) return null;
+    return activePage.slots[selectedSlotIndex] ?? null;
+  }, [activePage, selectedSlotIndex]);
+
+  const registerBlobUrl = useCallback((url: string) => {
+    objectUrlsRef.current.push(url);
+  }, []);
+
+  // Bersihkan blob URL saat unmount
+  useEffect(() => {
+    return () => {
+      for (const u of objectUrlsRef.current) {
+        URL.revokeObjectURL(u);
+      }
+      objectUrlsRef.current = [];
+    };
+  }, []);
+
+  // Dengarkan afterprint untuk membersihkan print root
+  useEffect(() => {
+    const handleAfterPrint = () => {
+      setActivePrintJob(null);
+    };
+    window.addEventListener("afterprint", handleAfterPrint);
+    return () => window.removeEventListener("afterprint", handleAfterPrint);
+  }, []);
+
+  // Helper ekstrak ZIP (dipakai baik untuk ZIP pelanggan maupun upload lokal)
+  const extractZipBlob = useCallback(
+    async (blob: Blob, zipLabel: string): Promise<StudioPhoto[]> => {
+      const zip = await JSZip.loadAsync(blob);
+      const extracted: StudioPhoto[] = [];
+
+      const entries = Object.values(zip.files);
+      for (const entry of entries) {
+        if (entry.dir) continue;
+        const cleanPath = entry.name.replace(/\\/g, "/");
+        if (
+          cleanPath.startsWith("__MACOSX/") ||
+          cleanPath.split("/").some((part) => part.startsWith("."))
+        ) {
+          continue;
+        }
+        if (!IMAGE_EXT_REGEX.test(cleanPath)) continue;
+
+        const fileBlob = await entry.async("blob");
+        const blobUrl = URL.createObjectURL(fileBlob);
+        registerBlobUrl(blobUrl);
+
+        const baseName = cleanPath.split("/").pop() || cleanPath;
+        extracted.push({
+          id: `zip::${zipLabel}::${cleanPath}`,
+          name: baseName,
+          url: blobUrl,
+          source: "zip",
+        });
+      }
+
+      return extracted.sort(naturalSortPhotos);
+    },
+    [registerBlobUrl]
+  );
+
+  // Inisialisasi awal: baca draft localStorage + muat foto pelanggan dari Supabase Storage (termasuk auto-unzip)
+  useEffect(() => {
+    let cancelled = false;
+
+    async function initStudioAssets() {
+      // Beri jeda microtask agar state update tidak sinkron di awal mount
+      await Promise.resolve();
+      if (cancelled) return;
+
+      let restoredFromStorage: ZineLayoutConfig | null = null;
+      if (!initialItem.layout_config) {
+        try {
+          const raw = window.localStorage.getItem(storageKey);
+          if (raw) {
+            restoredFromStorage = JSON.parse(raw) as ZineLayoutConfig;
+            setLayout(restoredFromStorage);
+          }
+        } catch {
+          // abaikan parse error localStorage
+        }
+      }
+
+      const activeBaseline = initialItem.layout_config ?? restoredFromStorage;
+      const hasExistingPhotosInLayout = Boolean(
+        activeBaseline?.pages.some((p) => p.slots.some((s) => Boolean(s.photoId)))
+      );
+
+      if (
+        initialItem.photo_source === "upload" &&
+        initialItem.photo_urls.length > 0
+      ) {
+        try {
+          const res = await fetch("/api/admin/photos/signed-url", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ paths: initialItem.photo_urls }),
+          });
+
+          if (!res.ok) {
+            throw new Error("Gagal mengambil URL foto pelanggan.");
+          }
+
+          const payload = (await res.json()) as {
+            files?: SignedPhotoResponseItem[];
+          };
+
+          const collected: StudioPhoto[] = [];
+          let zipCount = 0;
+
+          for (const file of payload.files ?? []) {
+            if (!file.signedUrl) continue;
+
+            if (/\.zip$/i.test(file.filename)) {
+              zipCount += 1;
+              setPhotoStatusText(`Mengekstrak arsip ${file.filename}...`);
+              const zipRes = await fetch(file.signedUrl);
+              if (zipRes.ok) {
+                const zipBlob = await zipRes.blob();
+                const unzipped = await extractZipBlob(zipBlob, file.filename);
+                collected.push(...unzipped);
+              }
+            } else if (IMAGE_EXT_REGEX.test(file.filename)) {
+              collected.push({
+                id: file.path,
+                name: file.filename,
+                url: file.signedUrl,
+                source: "storage",
+              });
+            }
+          }
+
+          if (cancelled) return;
+
+          const sorted = collected.sort(naturalSortPhotos);
+          setPhotos(sorted);
+          setPhotoStatusText(
+            zipCount > 0
+              ? `${sorted.length} foto dimuat (termasuk ekstrak ${zipCount} arsip ZIP).`
+              : `${sorted.length} foto dimuat dari penyimpanan pesanan.`
+          );
+
+          // Jika belum ada foto terpasang di draft, jalankan auto-layout awal otomatis
+          if (!hasExistingPhotosInLayout && sorted.length > 0) {
+            setLayout((prev) =>
+              generateAutoLayout(initialItem, sorted, prev.cover, prev.theme)
+            );
+          }
+        } catch (err) {
+          if (!cancelled) {
+            setPhotoStatusText(
+              err instanceof Error ? err.message : "Gagal memuat foto pelanggan."
+            );
+          }
+        } finally {
+          if (!cancelled) {
+            setLoadingPhotos(false);
+          }
+        }
+      } else {
+        setLoadingPhotos(false);
+      }
+    }
+
+    initStudioAssets();
+    return () => {
+      cancelled = true;
+    };
+  }, [extractZipBlob, initialItem, storageKey]);
+
+  const showToast = useCallback((msg: string) => {
+    setToastMessage(msg);
+    window.setTimeout(() => {
+      setToastMessage((curr) => (curr === msg ? null : curr));
+    }, 4500);
+  }, []);
+
+  const handleLocalFilesAdded = async (fileList: FileList | null) => {
+    if (!fileList || fileList.length === 0) return;
+    setLoadingPhotos(true);
+    setPhotoStatusText("Memproses file lokal...");
+
+    try {
+      const added: StudioPhoto[] = [];
+      for (const file of Array.from(fileList)) {
+        if (/\.zip$/i.test(file.name)) {
+          const unzipped = await extractZipBlob(file, file.name);
+          added.push(...unzipped);
+        } else if (file.type.startsWith("image/") || IMAGE_EXT_REGEX.test(file.name)) {
+          const url = URL.createObjectURL(file);
+          registerBlobUrl(url);
+          added.push({
+            id: `local::${file.name}::${file.size}`,
+            name: file.name,
+            url,
+            source: "local",
+          });
+        }
+      }
+
+      if (added.length === 0) {
+        showToast("Tidak ada gambar JPG/PNG/WebP atau ZIP valid yang ditemukan.");
+        return;
+      }
+
+      setPhotos((prev) => {
+        const existingIds = new Set(prev.map((p) => p.id));
+        const merged = [
+          ...prev,
+          ...added.filter((item) => !existingIds.has(item.id)),
+        ].sort(naturalSortPhotos);
+
+        // Jika layout masih kosong belum ada foto sama sekali, auto-layout langsung
+        const hasAnyAssigned = layout.pages.some((p) =>
+          p.slots.some((s) => Boolean(s.photoId))
+        );
+        if (!hasAnyAssigned) {
+          setLayout((curr) =>
+            generateAutoLayout(initialItem, merged, curr.cover, curr.theme)
+          );
+        }
+        return merged;
+      });
+
+      showToast(`${added.length} foto ditambahkan ke Bank Foto.`);
+      setPhotoStatusText(`${added.length} file baru ditambahkan.`);
+    } catch {
+      showToast("Gagal membaca file lokal atau arsip ZIP.");
+    } finally {
+      setLoadingPhotos(false);
+    }
+  };
+
+  const handleRemoveLocalPhoto = (photoId: string) => {
+    setPhotos((prev) => prev.filter((p) => p.id !== photoId));
+    setLayout((prev) => ({
+      ...prev,
+      pages: prev.pages.map((pg) => ({
+        ...pg,
+        slots: pg.slots.map((sl) =>
+          sl.photoId === photoId ? { ...sl, photoId: null } : sl
+        ),
+      })),
+    }));
+  };
+
+  const handleReAutoLayout = (overrideTheme?: LayoutThemeId) => {
+    if (photos.length === 0) {
+      showToast("Belum ada foto di Bank Foto untuk di-layout otomatis.");
+      return;
+    }
+    const nextTheme = overrideTheme ?? layout.theme;
+    setLayout((prev) => ({
+      ...generateAutoLayout(initialItem, photos, prev.cover, nextTheme),
+      paperMode: prev.paperMode,
+      showInnerFoldMarks: prev.showInnerFoldMarks,
+      showGlobalPageNumbers: prev.showGlobalPageNumbers,
+    }));
+    showToast("Auto-layout berhasil disusun ulang.");
+  };
+
+  const updateCover = <K extends keyof ZineLayoutConfig["cover"]>(
+    key: K,
+    value: ZineLayoutConfig["cover"][K]
+  ) => {
+    setLayout((prev) => ({
+      ...prev,
+      cover: {
+        ...prev.cover,
+        [key]: value,
+      },
+    }));
+  };
+
+  const updatePage = (
+    pageNumber: number,
+    updater: (page: PageLayoutConfig) => PageLayoutConfig
+  ) => {
+    setLayout((prev) => ({
+      ...prev,
+      pages: prev.pages.map((pg) =>
+        pg.pageNumber === pageNumber ? updater(pg) : pg
+      ),
+    }));
+  };
+
+  const handleChangeTemplate = (pageNumber: number, nextTemplate: PageTemplateId) => {
+    const needed = getSlotCountForTemplate(nextTemplate);
+    updatePage(pageNumber, (pg) => {
+      const nextSlots: PhotoSlotConfig[] = [];
+      for (let i = 0; i < needed; i++) {
+        nextSlots.push(pg.slots[i] ?? createDefaultSlot(null));
+      }
+      return {
+        ...pg,
+        template: nextTemplate,
+        slots: nextSlots,
+      };
+    });
+    setSelectedSlotIndex(needed > 0 ? 0 : null);
+  };
+
+  const handleAssignPhotoToSlot = (
+    pageNumber: number,
+    slotIndex: number,
+    photoId: string | null
+  ) => {
+    updatePage(pageNumber, (pg) => {
+      const nextSlots = [...pg.slots];
+      const existing = nextSlots[slotIndex] ?? createDefaultSlot(null);
+      nextSlots[slotIndex] = {
+        ...existing,
+        photoId,
+        zoom: 100,
+        posX: 50,
+        posY: 50,
+        rotation: 0,
+      };
+      return { ...pg, slots: nextSlots };
+    });
+  };
+
+  const handleUpdateSelectedSlot = (patch: Partial<PhotoSlotConfig>) => {
+    if (selectedSlotIndex === null) return;
+    updatePage(selectedPageNumber, (pg) => {
+      const nextSlots = [...pg.slots];
+      const current = nextSlots[selectedSlotIndex];
+      if (!current) return pg;
+      nextSlots[selectedSlotIndex] = { ...current, ...patch };
+      return { ...pg, slots: nextSlots };
+    });
+  };
+
+  const handleSwapPages = (direction: -1 | 1) => {
+    const targetNum = selectedPageNumber + direction;
+    if (targetNum < 1 || targetNum > initialItem.page_count) return;
+
+    setLayout((prev) => {
+      const a = prev.pages.find((p) => p.pageNumber === selectedPageNumber);
+      const b = prev.pages.find((p) => p.pageNumber === targetNum);
+      if (!a || !b) return prev;
+
+      const updatedPages = prev.pages.map((pg) => {
+        if (pg.pageNumber === selectedPageNumber) {
+          return { ...b, pageNumber: selectedPageNumber };
+        }
+        if (pg.pageNumber === targetNum) {
+          return { ...a, pageNumber: targetNum };
+        }
+        return pg;
+      });
+      return { ...prev, pages: updatedPages };
+    });
+    setSelectedPageNumber(targetNum);
+    const spreadForTarget = spreads.find(
+      (sp) => sp.leftPage === targetNum || sp.rightPage === targetNum
+    );
+    if (spreadForTarget) {
+      setActiveSpreadIndex(spreadForTarget.index);
+    }
+  };
+
+  const handleSelectSpread = (spreadIdx: number) => {
+    const target = spreads[spreadIdx];
+    if (!target) return;
+    setActiveSpreadIndex(spreadIdx);
+    const defaultPage = target.leftPage ?? target.rightPage ?? 1;
+    setSelectedPageNumber(defaultPage);
+    const pageObj = layout.pages.find((p) => p.pageNumber === defaultPage);
+    setSelectedSlotIndex(pageObj && pageObj.slots.length > 0 ? 0 : null);
+    setActiveTab("spread");
+  };
+
+  const handleSaveDraft = async () => {
+    setSavingDraft(true);
+    const snapshot: ZineLayoutConfig = {
+      ...layout,
+      updatedAt: new Date().toISOString(),
+    };
+
+    try {
+      window.localStorage.setItem(storageKey, JSON.stringify(snapshot));
+    } catch {
+      // abaikan error kuota storage
+    }
+
+    try {
+      const res = await fetch(`/api/admin/orders/${order.id}/layout`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          orderItemId: initialItem.id,
+          layoutConfig: snapshot,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "Gagal menyimpan draft.");
+      }
+      if (data.migrationRequired) {
+        showToast(
+          "Draft tersimpan di browser. Jalankan migrasi SQL layout_config agar sinkron ke Supabase."
+        );
+      } else {
+        showToast("Draft layout berhasil disimpan ke database & browser.");
+      }
+    } catch (err) {
+      showToast(
+        err instanceof Error
+          ? `${err.message} (Tersimpan lokal di browser)`
+          : "Draft tersimpan lokal di browser."
+      );
+    } finally {
+      setSavingDraft(false);
+    }
+  };
+
+  const handleMarkPrintingStatus = async () => {
+    setUpdatingStatus(true);
+    try {
+      const res = await fetch(`/api/admin/orders/${order.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ order_status: "printing_stitching" }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "Gagal memperbarui status.");
+      }
+      setOrderStatus("printing_stitching");
+      showToast("Status pesanan diperbarui ke: Proses Cetak & Jahit Tangan.");
+    } catch (err) {
+      showToast(
+        err instanceof Error ? err.message : "Gagal memperbarui status pesanan."
+      );
+    } finally {
+      setUpdatingStatus(false);
+    }
+  };
+
+  const handleTriggerPrint = (job: Exclude<ActivePrintJob, null>) => {
+    setActivePrintJob(job);
+    setPrintModalKind(null);
+    // Tunggu DOM print root ter-render & style @page masuk sebelum memanggil window.print()
+    window.requestAnimationFrame(() => {
+      window.setTimeout(() => {
+        window.print();
+      }, 180);
+    });
+  };
+
+  const allowedPaperModes = useMemo(
+    () => getAllowedPaperModes(initialItem.size),
+    [initialItem.size]
+  );
+
+  const printerGuide = useMemo(
+    () => getPrinterGuide(initialItem.size, layout.paperMode),
+    [initialItem.size, layout.paperMode]
+  );
+
+  const previewPhysicalSheets = useMemo(() => {
+    const all = buildPhysicalPrintSheets({
+      pageCount: initialItem.page_count,
+      size: initialItem.size,
+      paperMode: layout.paperMode,
+      duplexMode: "all",
+    });
+    if (impositionFilter === "all") return all;
+    return all.filter((s) => s.side === impositionFilter);
+  }, [impositionFilter, initialItem.page_count, initialItem.size, layout.paperMode]);
+
+  const pageMap = useMemo(() => {
+    const map: Record<number, PageLayoutConfig> = {};
+    for (const p of layout.pages) map[p.pageNumber] = p;
+    return map;
+  }, [layout.pages]);
+
+  const spreadAspectClass =
+    initialItem.size === "A6" ? "aspect-[210/148]" : "aspect-[297/210]";
+
+  const usedPhotosCount = Object.keys(usedPhotoPagesMap).length;
+  const orderStatusMeta = ORDER_STATUS_META[orderStatus];
+
+  return (
+    <>
+      <div className="min-h-screen flex flex-col bg-ivory text-charcoal print:hidden">
+        {/* TOP HEADER TOOLBAR */}
+        <header className="sticky top-0 z-30 bg-offwhite border-b border-pine/20 px-4 py-2.5">
+          <div className="max-w-[1600px] mx-auto flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-3">
+              <Link
+                href="/admin"
+                className="editorial-btn-secondary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-sm"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                Admin Bengkel
+              </Link>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-mono text-xs font-bold bg-pine text-ivory px-2 py-1">
+                  {order.order_code}
+                </span>
+                <span className="text-xs font-semibold text-pine">
+                  {initialItem.product_name} ({initialItem.size} · {initialItem.page_count}{" "}
+                  Hal · {initialItem.quantity} eks)
+                </span>
+                <span
+                  className={`text-[11px] font-semibold px-2 py-0.5 border ${orderStatusMeta.badgeClass}`}
+                >
+                  {orderStatusMeta.label}
+                </span>
+              </div>
+
+              {items.length > 1 && (
+                <div className="flex items-center gap-1.5 text-xs">
+                  <span className="text-muted">Item:</span>
+                  {items.map((it, idx) => (
+                    <Link
+                      key={it.id}
+                      href={`/admin/studio/${order.id}?item=${it.id}`}
+                      className={`px-2 py-1 border text-[11px] font-semibold ${
+                        it.id === initialItem.id
+                          ? "bg-turmeric text-pine border-pine"
+                          : "bg-ivory text-charcoal border-pine/25 hover:border-pine"
+                      }`}
+                    >
+                      #{idx + 1} {it.size}
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="hidden xl:inline text-[11px] text-muted mr-1">
+                {adminEmail}
+              </span>
+
+              <button
+                type="button"
+                onClick={handleSaveDraft}
+                disabled={savingDraft}
+                className="editorial-btn-secondary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-sm cursor-pointer disabled:opacity-60"
+              >
+                {savingDraft ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <Save className="w-3.5 h-3.5" />
+                )}
+                Simpan Draft
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setPrintModalKind("cover")}
+                className="editorial-btn-secondary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-sm cursor-pointer"
+              >
+                <Printer className="w-3.5 h-3.5" />
+                Print Cover
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setPrintModalKind("pages")}
+                className="editorial-btn-primary inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs rounded-sm cursor-pointer"
+              >
+                <Printer className="w-3.5 h-3.5" />
+                Print Isi Halaman
+              </button>
+
+              {orderStatus !== "printing_stitching" && (
+                <button
+                  type="button"
+                  onClick={handleMarkPrintingStatus}
+                  disabled={updatingStatus}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-turmeric text-pine border border-pine hover:bg-turmeric-hover rounded-sm cursor-pointer disabled:opacity-60"
+                >
+                  {updatingStatus ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                  )}
+                  Tandai Cetak &amp; Jahit
+                </button>
+              )}
+            </div>
+          </div>
+        </header>
+
+        {/* TOAST STATUS */}
+        {toastMessage && (
+          <div className="bg-pine text-ivory px-4 py-2 text-xs font-medium text-center border-b border-pine-dark">
+            {toastMessage}
+          </div>
+        )}
+
+        {/* MAIN 3-PANEL WORKSPACE */}
+        <div className="flex-1 grid grid-cols-1 lg:grid-cols-[270px_1fr_320px] xl:grid-cols-[290px_1fr_340px] min-h-0">
+          {/* PANEL KIRI: BANK FOTO PELANGGAN */}
+          <aside className="bg-offwhite border-b lg:border-b-0 lg:border-r border-pine/20 flex flex-col min-h-[300px] lg:max-h-[calc(100vh-57px)]">
+            <div className="p-3.5 border-b border-pine/15 space-y-2.5">
+              <div className="flex items-center justify-between">
+                <h2 className="font-serif text-sm font-bold text-pine">
+                  Bank Foto ({photos.length})
+                </h2>
+                <span className="text-[11px] font-mono text-muted">
+                  {usedPhotosCount} terpasang
+                </span>
+              </div>
+
+              {initialItem.photo_source === "gdrive" && initialItem.gdrive_link && (
+                <a
+                  href={initialItem.gdrive_link}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="editorial-btn-secondary w-full inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs rounded-sm"
+                >
+                  Buka Google Drive Pelanggan
+                  <ExternalLink className="w-3 h-3" />
+                </a>
+              )}
+
+              <div
+                onDragOver={(e) => e.preventDefault()}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  if (e.dataTransfer.files?.length > 0) {
+                    handleLocalFilesAdded(e.dataTransfer.files);
+                  }
+                }}
+                className="border border-dashed border-pine/35 bg-ivory p-2.5 text-center space-y-1.5"
+              >
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  multiple
+                  accept="image/*,.zip,application/zip"
+                  className="hidden"
+                  onChange={(e) => {
+                    handleLocalFilesAdded(e.target.files);
+                    e.target.value = "";
+                  }}
+                />
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  className="inline-flex items-center justify-center gap-1.5 w-full py-1.5 px-2 bg-offwhite border border-pine/30 text-xs font-semibold text-pine hover:border-pine cursor-pointer"
+                >
+                  <Upload className="w-3.5 h-3.5" />
+                  Tambah Foto / Arsip ZIP
+                </button>
+                <p className="text-[10px] text-muted leading-tight">
+                  Tarik foto atau file .zip hasil unduhan Google Drive ke sini.
+                </p>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => handleReAutoLayout()}
+                disabled={photos.length === 0 || loadingPhotos}
+                className="editorial-btn-primary w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs rounded-sm cursor-pointer disabled:opacity-50"
+              >
+                <RefreshCw className="w-3.5 h-3.5" />
+                Auto-Layout Semua Foto
+              </button>
+
+              {photoStatusText && (
+                <p className="text-[11px] text-pine/80 flex items-center gap-1.5">
+                  {loadingPhotos && <Loader2 className="w-3 h-3 animate-spin shrink-0" />}
+                  <span>{photoStatusText}</span>
+                </p>
+              )}
+            </div>
+
+            {/* Grid Thumbnail Foto */}
+            <div className="flex-1 overflow-y-auto p-3">
+              {loadingPhotos && photos.length === 0 ? (
+                <div className="py-10 flex flex-col items-center justify-center gap-2 text-xs text-muted">
+                  <Loader2 className="w-5 h-5 animate-spin text-pine" />
+                  <span>Memuat &amp; mengekstrak foto...</span>
+                </div>
+              ) : photos.length === 0 ? (
+                <div className="py-10 text-center space-y-2 px-3">
+                  <ImagePlus className="w-7 h-7 mx-auto text-pine/40" />
+                  <p className="text-xs text-muted leading-relaxed">
+                    Belum ada foto dimuat. Tambahkan foto atau file .zip lewat tombol di atas.
+                  </p>
+                </div>
+              ) : (
+                <div className="grid grid-cols-2 gap-2">
+                  {photos.map((photo) => {
+                    const pagesUsing = usedPhotoPagesMap[photo.id] ?? [];
+                    const isUsed = pagesUsing.length > 0;
+                    return (
+                      <div
+                        key={photo.id}
+                        draggable
+                        onDragStart={(e) => {
+                          e.dataTransfer.setData("text/kalapaper-photo-id", photo.id);
+                        }}
+                        onClick={() => {
+                          if (
+                            activeTab === "spread" &&
+                            selectedSlotIndex !== null
+                          ) {
+                            handleAssignPhotoToSlot(
+                              selectedPageNumber,
+                              selectedSlotIndex,
+                              photo.id
+                            );
+                          }
+                        }}
+                        title={
+                          activeTab === "spread" && selectedSlotIndex !== null
+                            ? `Klik untuk pasang ke Hal ${selectedPageNumber} Slot ${selectedSlotIndex + 1}`
+                            : photo.name
+                        }
+                        className={`group relative border bg-ivory overflow-hidden cursor-grab active:cursor-grabbing ${
+                          isUsed ? "border-pine/50" : "border-pine/20 hover:border-pine"
+                        }`}
+                      >
+                        <div className="aspect-square bg-offwhite overflow-hidden">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={photo.url}
+                            alt={photo.name}
+                            className="w-full h-full object-cover pointer-events-none"
+                          />
+                        </div>
+
+                        <div className="px-1.5 py-1 flex items-center justify-between gap-1 bg-offwhite border-t border-pine/10">
+                          <span className="truncate text-[10px] font-mono text-charcoal/80">
+                            {photo.name}
+                          </span>
+                          {photo.source === "zip" && (
+                            <FileArchive className="w-3 h-3 text-pine/60 shrink-0" />
+                          )}
+                        </div>
+
+                        {isUsed && (
+                          <span className="absolute top-1 left-1 bg-pine text-ivory text-[9px] font-mono font-bold px-1.5 py-0.5">
+                            Hal {pagesUsing.join(",")}
+                          </span>
+                        )}
+
+                        {photo.source === "local" && (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleRemoveLocalPhoto(photo.id);
+                            }}
+                            title="Hapus foto lokal"
+                            className="absolute top-1 right-1 opacity-0 group-hover:opacity-100 bg-red-600 text-white p-1 transition-opacity cursor-pointer"
+                          >
+                            <Trash2 className="w-3 h-3" />
+                          </button>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          </aside>
+
+          {/* PANEL TENGAH: KANVAS EDITOR & PREVIEW IMPOSISI */}
+          <main className="flex flex-col min-w-0 bg-ivory lg:max-h-[calc(100vh-57px)]">
+            {/* Bar Tabs Utama */}
+            <div className="bg-offwhite border-b border-pine/20 px-4 py-2 flex flex-wrap items-center justify-between gap-2">
+              <div className="inline-flex border border-pine/30 bg-ivory p-0.5">
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("cover")}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold cursor-pointer ${
+                    activeTab === "cover"
+                      ? "bg-pine text-ivory"
+                      : "text-pine hover:bg-offwhite"
+                  }`}
+                >
+                  <BookOpen className="w-3.5 h-3.5" />
+                  Editor Cover
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("spread")}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold cursor-pointer ${
+                    activeTab === "spread"
+                      ? "bg-pine text-ivory"
+                      : "text-pine hover:bg-offwhite"
+                  }`}
+                >
+                  <Layers className="w-3.5 h-3.5" />
+                  Editor Isi (Spread)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("imposition")}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold cursor-pointer ${
+                    activeTab === "imposition"
+                      ? "bg-pine text-ivory"
+                      : "text-pine hover:bg-offwhite"
+                  }`}
+                >
+                  <Grid className="w-3.5 h-3.5" />
+                  Preview Imposisi ({initialItem.page_count} Hal)
+                </button>
+              </div>
+
+              {activeTab === "spread" && (
+                <div className="flex flex-wrap items-center gap-2 text-xs">
+                  <label className="inline-flex items-center gap-1.5 cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={showSafetyGuides}
+                      onChange={(e) => setShowSafetyGuides(e.target.checked)}
+                      className="accent-pine"
+                    />
+                    <span className="text-[11px] font-medium text-charcoal">
+                      Garis Margin Aman
+                    </span>
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => handleSwapPages(-1)}
+                    disabled={selectedPageNumber <= 1}
+                    className="editorial-btn-secondary px-2 py-1 text-[11px] rounded-sm disabled:opacity-40 cursor-pointer"
+                    title="Tukar halaman aktif dengan halaman sebelumnya"
+                  >
+                    ← Geser Hal
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleSwapPages(1)}
+                    disabled={selectedPageNumber >= initialItem.page_count}
+                    className="editorial-btn-secondary px-2 py-1 text-[11px] rounded-sm disabled:opacity-40 cursor-pointer"
+                    title="Tukar halaman aktif dengan halaman berikutnya"
+                  >
+                    Geser Hal →
+                  </button>
+                </div>
+              )}
+
+              {activeTab === "imposition" && (
+                <div className="inline-flex border border-pine/25 bg-ivory p-0.5 text-[11px]">
+                  {(
+                    [
+                      { id: "all", label: "Semua Lembar" },
+                      { id: "front", label: "Sisi Depan" },
+                      { id: "back", label: "Sisi Belakang" },
+                    ] as const
+                  ).map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => setImpositionFilter(opt.id)}
+                      className={`px-2.5 py-1 font-semibold cursor-pointer ${
+                        impositionFilter === opt.id
+                          ? "bg-turmeric text-pine"
+                          : "text-charcoal hover:bg-offwhite"
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Area Kanvas */}
+            <div className="flex-1 overflow-y-auto p-4 md:p-6 flex flex-col items-center justify-center">
+              {activeTab === "cover" && (
+                <div className="w-full max-w-[780px] space-y-3">
+                  <div className="flex items-center justify-between text-[11px] font-mono text-muted px-1">
+                    <span>← SISI KIRI: COVER BELAKANG (KOLOFON)</span>
+                    <span className="text-pine font-bold">LIPATAN PUNGGUNG</span>
+                    <span>SISI KANAN: COVER DEPAN →</span>
+                  </div>
+                  <div
+                    className={`w-full ${spreadAspectClass} border border-pine/35 shadow-sm overflow-hidden bg-white`}
+                  >
+                    <ZineCoverRenderer
+                      cover={layout.cover}
+                      size={initialItem.size}
+                      mode="editor"
+                      orderCode={order.order_code}
+                    />
+                  </div>
+                  <p className="text-[11px] text-center text-muted">
+                    {layout.cover.inkOnlyPrint
+                      ? "Mode Tinta Saja AKTIF: Saat dicetak, background warna kertas otomatis transparan/putih agar pas dicetak di kertas Concorde/Linen berwarna fisik."
+                      : "Mode Background Penuh: Saat dicetak, warna pastel ikut tercetak di atas kertas putih polos."}
+                  </p>
+                </div>
+              )}
+
+              {activeTab === "spread" && (
+                <div className="w-full max-w-[780px] space-y-3">
+                  <div className="flex items-center justify-between text-xs px-1">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        handleSelectSpread(Math.max(0, activeSpreadIndex - 1))
+                      }
+                      disabled={activeSpreadIndex === 0}
+                      className="editorial-btn-secondary inline-flex items-center gap-1 px-2.5 py-1 text-xs rounded-sm disabled:opacity-40 cursor-pointer"
+                    >
+                      <ArrowLeft className="w-3.5 h-3.5" />
+                      Sebelumnya
+                    </button>
+
+                    <span className="font-mono text-xs font-bold text-pine">
+                      Spread {currentSpread.label} · Aktif: Halaman{" "}
+                      {selectedPageNumber}
+                    </span>
+
+                    <button
+                      type="button"
+                      onClick={() =>
+                        handleSelectSpread(
+                          Math.min(spreads.length - 1, activeSpreadIndex + 1)
+                        )
+                      }
+                      disabled={activeSpreadIndex === spreads.length - 1}
+                      className="editorial-btn-secondary inline-flex items-center gap-1 px-2.5 py-1 text-xs rounded-sm disabled:opacity-40 cursor-pointer"
+                    >
+                      Berikutnya
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+
+                  {/* Bentangan Spread Kiri + Kanan */}
+                  <div
+                    className={`relative w-full ${spreadAspectClass} grid grid-cols-2 border border-pine/35 shadow-sm bg-white`}
+                  >
+                    {/* Garis Punggung Lipatan Tengah */}
+                    <div className="pointer-events-none absolute left-1/2 top-0 bottom-0 w-px -translate-x-1/2 border-l border-dashed border-pine/40 z-20" />
+
+                    {/* Halaman Kiri */}
+                    <div className="relative h-full overflow-hidden border-r border-pine/10">
+                      {currentSpread.leftPage ? (
+                        <ZinePageRenderer
+                          page={pageMap[currentSpread.leftPage]}
+                          theme={layout.theme}
+                          size={initialItem.size}
+                          photoMap={photoMap}
+                          side="left"
+                          mode="editor"
+                          showGlobalPageNumbers={layout.showGlobalPageNumbers}
+                          showSafetyGuides={showSafetyGuides}
+                          isPageSelected={
+                            selectedPageNumber === currentSpread.leftPage
+                          }
+                          selectedSlotIndex={
+                            selectedPageNumber === currentSpread.leftPage
+                              ? selectedSlotIndex
+                              : null
+                          }
+                          onSelectPage={() => {
+                            const p = currentSpread.leftPage!;
+                            setSelectedPageNumber(p);
+                            const pgObj = pageMap[p];
+                            setSelectedSlotIndex(
+                              pgObj && pgObj.slots.length > 0 ? 0 : null
+                            );
+                          }}
+                          onSelectSlot={(slotIdx) => {
+                            setSelectedPageNumber(currentSpread.leftPage!);
+                            setSelectedSlotIndex(slotIdx);
+                          }}
+                          onDropPhotoOnSlot={(slotIdx, photoId) => {
+                            handleAssignPhotoToSlot(
+                              currentSpread.leftPage!,
+                              slotIdx,
+                              photoId
+                            );
+                          }}
+                        />
+                      ) : (
+                        <div className="w-full h-full bg-ivory/70 flex items-center justify-center p-4 text-center">
+                          <span className="text-[11px] font-mono uppercase tracking-widest text-muted">
+                            Sisi Dalam Cover Depan
+                          </span>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Halaman Kanan */}
+                    <div className="relative h-full overflow-hidden">
+                      {currentSpread.rightPage ? (
+                        <ZinePageRenderer
+                          page={pageMap[currentSpread.rightPage]}
+                          theme={layout.theme}
+                          size={initialItem.size}
+                          photoMap={photoMap}
+                          side="right"
+                          mode="editor"
+                          showGlobalPageNumbers={layout.showGlobalPageNumbers}
+                          showSafetyGuides={showSafetyGuides}
+                          isPageSelected={
+                            selectedPageNumber === currentSpread.rightPage
+                          }
+                          selectedSlotIndex={
+                            selectedPageNumber === currentSpread.rightPage
+                              ? selectedSlotIndex
+                              : null
+                          }
+                          onSelectPage={() => {
+                            const p = currentSpread.rightPage!;
+                            setSelectedPageNumber(p);
+                            const pgObj = pageMap[p];
+                            setSelectedSlotIndex(
+                              pgObj && pgObj.slots.length > 0 ? 0 : null
+                            );
+                          }}
+                          onSelectSlot={(slotIdx) => {
+                            setSelectedPageNumber(currentSpread.rightPage!);
+                            setSelectedSlotIndex(slotIdx);
+                          }}
+                          onDropPhotoOnSlot={(slotIdx, photoId) => {
+                            handleAssignPhotoToSlot(
+                              currentSpread.rightPage!,
+                              slotIdx,
+                              photoId
+                            );
+                          }}
+                        />
+                      ) : (
+                        <div className="w-full h-full bg-ivory/70 flex items-center justify-center p-4 text-center">
+                          <span className="text-[11px] font-mono uppercase tracking-widest text-muted">
+                            Sisi Dalam Cover Belakang
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {activeTab === "imposition" && (
+                <div className="w-full max-w-[920px] space-y-5">
+                  <div className="paper-card p-3.5 flex flex-wrap items-center justify-between gap-3 text-xs">
+                    <div>
+                      <p className="font-bold text-pine">
+                        Susunan Lembar Cetak Fisik ({previewPhysicalSheets.length} Halaman Print)
+                      </p>
+                      <p className="text-muted">
+                        Format: <strong>{printerGuide.paperLabel}</strong> · Duplex:{" "}
+                        <strong>{printerGuide.duplexFlip}</strong>
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setPrintModalKind("pages")}
+                      className="editorial-btn-primary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-sm cursor-pointer"
+                    >
+                      <Printer className="w-3.5 h-3.5" />
+                      Buka Dialog Cetak Isi
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {previewPhysicalSheets.map((sheet) => {
+                      const isPortrait2Up = sheet.orientation === "portrait";
+                      return (
+                        <div
+                          key={sheet.key}
+                          className="paper-card p-3 space-y-2"
+                        >
+                          <div className="flex items-center justify-between text-[11px]">
+                            <span className="font-mono font-bold text-pine">
+                              {sheet.label}
+                            </span>
+                            <span
+                              className={`px-1.5 py-0.5 font-mono uppercase text-[10px] border ${
+                                sheet.side === "front"
+                                  ? "bg-pine/10 text-pine border-pine/30"
+                                  : "bg-turmeric/20 text-pine border-turmeric"
+                              }`}
+                            >
+                              {sheet.side === "front" ? "Depan" : "Belakang"}
+                            </span>
+                          </div>
+
+                          <div
+                            className={`w-full border border-pine/30 bg-white overflow-hidden flex flex-col ${
+                              isPortrait2Up ? "aspect-[210/297]" : "aspect-[297/210]"
+                            }`}
+                          >
+                            {sheet.halves.map((half, hIdx) => (
+                              <React.Fragment key={half.sheetNumber}>
+                                {hIdx > 0 && (
+                                  <div className="w-full border-t border-dashed border-pine/45 relative">
+                                    <span className="absolute right-1 -top-2.5 bg-white px-1 text-[8px] font-mono text-pine/70 flex items-center gap-0.5">
+                                      <Scissors className="w-2.5 h-2.5" /> Potong Tengah
+                                    </span>
+                                  </div>
+                                )}
+                                <div className="relative flex-1 grid grid-cols-2 min-h-0">
+                                  <div className="pointer-events-none absolute left-1/2 top-0 bottom-0 w-px -translate-x-1/2 border-l border-dashed border-pine/35 z-10" />
+                                  <ZinePageRenderer
+                                    page={
+                                      pageMap[half.leftPage] ?? {
+                                        pageNumber: half.leftPage,
+                                        template: "blank",
+                                        slots: [],
+                                        showPageNumber: false,
+                                      }
+                                    }
+                                    theme={layout.theme}
+                                    size={initialItem.size}
+                                    photoMap={photoMap}
+                                    side="left"
+                                    mode="thumb"
+                                  />
+                                  <ZinePageRenderer
+                                    page={
+                                      pageMap[half.rightPage] ?? {
+                                        pageNumber: half.rightPage,
+                                        template: "blank",
+                                        slots: [],
+                                        showPageNumber: false,
+                                      }
+                                    }
+                                    theme={layout.theme}
+                                    size={initialItem.size}
+                                    photoMap={photoMap}
+                                    side="right"
+                                    mode="thumb"
+                                  />
+                                  <span className="absolute top-1 left-1 bg-pine/85 text-ivory text-[9px] font-mono px-1">
+                                    Hal {half.leftPage}
+                                  </span>
+                                  <span className="absolute top-1 right-1 bg-pine/85 text-ivory text-[9px] font-mono px-1">
+                                    Hal {half.rightPage}
+                                  </span>
+                                </div>
+                              </React.Fragment>
+                            ))}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* BOTTOM SPREAD STRIP NAVIGATOR */}
+            <div className="bg-offwhite border-t border-pine/20 px-3 py-2 flex items-center gap-1.5 overflow-x-auto">
+              <button
+                type="button"
+                onClick={() => setActiveTab("cover")}
+                className={`shrink-0 px-2.5 py-1.5 text-[11px] font-bold border cursor-pointer ${
+                  activeTab === "cover"
+                    ? "bg-turmeric text-pine border-pine"
+                    : "bg-ivory text-pine border-pine/25 hover:border-pine"
+                }`}
+              >
+                Cover
+              </button>
+
+              {spreads.map((sp) => {
+                const isSelected =
+                  activeTab === "spread" && activeSpreadIndex === sp.index;
+                return (
+                  <button
+                    key={sp.index}
+                    type="button"
+                    onClick={() => handleSelectSpread(sp.index)}
+                    className={`shrink-0 px-2.5 py-1.5 text-[11px] font-mono font-semibold border cursor-pointer ${
+                      isSelected
+                        ? "bg-pine text-ivory border-pine"
+                        : "bg-ivory text-charcoal border-pine/20 hover:border-pine"
+                    }`}
+                  >
+                    {sp.label}
+                  </button>
+                );
+              })}
+            </div>
+          </main>
+
+          {/* PANEL KANAN: INSPEKTOR COVER / HALAMAN / SLOT */}
+          <aside className="bg-offwhite border-t lg:border-t-0 lg:border-l border-pine/20 overflow-y-auto p-4 space-y-5 lg:max-h-[calc(100vh-57px)]">
+            {activeTab === "cover" ? (
+              <div className="space-y-4">
+                <div className="flex items-center gap-2 pb-2 border-b border-pine/15">
+                  <SlidersHorizontal className="w-4 h-4 text-pine" />
+                  <h2 className="font-serif text-base font-bold text-pine">
+                    Pengaturan Cover
+                  </h2>
+                </div>
+
+                <div className="space-y-3 text-xs">
+                  <div>
+                    <label className="block font-semibold text-pine mb-1">
+                      Judul Cover Depan
+                    </label>
+                    <input
+                      type="text"
+                      value={layout.cover.title}
+                      onChange={(e) => updateCover("title", e.target.value)}
+                      className="w-full px-3 py-2 bg-ivory border border-pine/30 focus:outline-none focus:border-pine"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block font-semibold text-pine mb-1">
+                      Subjudul / Tanggal (Opsional)
+                    </label>
+                    <input
+                      type="text"
+                      value={layout.cover.subtitle}
+                      onChange={(e) => updateCover("subtitle", e.target.value)}
+                      placeholder="Misal: Bandung, Desember 2026"
+                      className="w-full px-3 py-2 bg-ivory border border-pine/30 focus:outline-none focus:border-pine"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block font-semibold text-pine mb-1">
+                      Teks Kolofon Cover Belakang
+                    </label>
+                    <textarea
+                      rows={3}
+                      value={layout.cover.colophon}
+                      onChange={(e) => updateCover("colophon", e.target.value)}
+                      className="w-full px-3 py-2 bg-ivory border border-pine/30 focus:outline-none focus:border-pine"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block font-semibold text-pine mb-1.5">
+                      Warna Preview Kertas Cover
+                    </label>
+                    <div className="grid grid-cols-2 gap-1.5">
+                      {COVER_COLORS.map((clr) => (
+                        <button
+                          key={clr.id}
+                          type="button"
+                          onClick={() =>
+                            updateCover("coverColor", clr.id as CoverColorId)
+                          }
+                          className={`flex items-center gap-2 px-2.5 py-1.5 border text-left cursor-pointer ${
+                            layout.cover.coverColor === clr.id
+                              ? "border-pine bg-ivory font-bold"
+                              : "border-pine/20 hover:border-pine/50"
+                          }`}
+                        >
+                          <span
+                            className="w-3.5 h-3.5 border border-pine shrink-0"
+                            style={{ backgroundColor: clr.hex }}
+                          />
+                          <span className="truncate">{clr.name}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <label className="block font-semibold text-pine mb-1">
+                        Ukuran Judul
+                      </label>
+                      <div className="grid grid-cols-3 border border-pine/30 bg-ivory">
+                        {(["sm", "md", "lg"] as const).map((sz) => (
+                          <button
+                            key={sz}
+                            type="button"
+                            onClick={() => updateCover("titleSize", sz)}
+                            className={`py-1.5 uppercase font-mono text-[11px] font-bold cursor-pointer ${
+                              layout.cover.titleSize === sz
+                                ? "bg-pine text-ivory"
+                                : "text-charcoal"
+                            }`}
+                          >
+                            {sz}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block font-semibold text-pine mb-1">
+                        Posisi Judul
+                      </label>
+                      <div className="grid grid-cols-2 border border-pine/30 bg-ivory">
+                        {(
+                          [
+                            { id: "top", label: "Atas" },
+                            { id: "center", label: "Tengah" },
+                          ] as const
+                        ).map((pos) => (
+                          <button
+                            key={pos.id}
+                            type="button"
+                            onClick={() => updateCover("titleAlign", pos.id)}
+                            className={`py-1.5 text-[11px] font-semibold cursor-pointer ${
+                              layout.cover.titleAlign === pos.id
+                                ? "bg-pine text-ivory"
+                                : "text-charcoal"
+                            }`}
+                          >
+                            {pos.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="pt-2 border-t border-pine/15 space-y-2.5">
+                    <p className="font-bold text-pine uppercase tracking-wider text-[11px]">
+                      Opsi Pracetak Cover
+                    </p>
+
+                    <label className="flex items-start gap-2 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={layout.cover.showLogo}
+                        onChange={(e) => updateCover("showLogo", e.target.checked)}
+                        className="mt-0.5 accent-pine"
+                      />
+                      <span>Tampilkan logo horizontal Kalapaper di bawah tengah</span>
+                    </label>
+
+                    <label className="flex items-start gap-2 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={layout.cover.inkOnlyPrint}
+                        onChange={(e) =>
+                          updateCover("inkOnlyPrint", e.target.checked)
+                        }
+                        className="mt-0.5 accent-pine"
+                      />
+                      <span>
+                        <strong>Mode Tinta Saja (Kertas Berwarna)</strong>
+                        <span className="block text-[11px] text-muted mt-0.5">
+                          Cetak teks &amp; logo saja tanpa background warna — wajib aktif saat
+                          memakai kertas Concorde/Linen berwarna.
+                        </span>
+                      </span>
+                    </label>
+
+                    <label className="flex items-start gap-2 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={layout.cover.showFoldAndStitchMarks}
+                        onChange={(e) =>
+                          updateCover("showFoldAndStitchMarks", e.target.checked)
+                        }
+                        className="mt-0.5 accent-pine"
+                      />
+                      <span>Cetak garis lipat &amp; 3 titik tusuk jarum di punggung</span>
+                    </label>
+
+                    {initialItem.size === "A6" &&
+                      layout.paperMode === "a4_portrait_2up" && (
+                        <div>
+                          <label className="block font-semibold text-pine mb-1">
+                            Jumlah Cover per Lembar A4 (A6)
+                          </label>
+                          <div className="grid grid-cols-2 gap-1.5">
+                            {([1, 2] as const).map((cnt) => (
+                              <button
+                                key={cnt}
+                                type="button"
+                                onClick={() => updateCover("a6CoverCopies", cnt)}
+                                className={`py-1.5 px-2 border text-[11px] font-semibold cursor-pointer ${
+                                  layout.cover.a6CoverCopies === cnt
+                                    ? "bg-pine text-ivory border-pine"
+                                    : "bg-ivory text-charcoal border-pine/25"
+                                }`}
+                              >
+                                {cnt === 1 ? "1 Cover (Atas)" : "2 Cover (Atas & Bawah)"}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-4 text-xs">
+                {/* Tema & Global Page Settings */}
+                <div className="space-y-2 pb-3 border-b border-pine/15">
+                  <label className="block font-bold text-pine uppercase tracking-wider text-[11px]">
+                    Tema &amp; Halaman Buku
+                  </label>
+                  <select
+                    value={layout.theme}
+                    onChange={(e) => {
+                      const nextTheme = e.target.value as LayoutThemeId;
+                      setLayout((prev) => ({ ...prev, theme: nextTheme }));
+                    }}
+                    className="w-full px-2.5 py-1.5 bg-ivory border border-pine/30 text-xs font-semibold text-pine"
+                  >
+                    {LAYOUT_THEMES.map((t) => (
+                      <option key={t.id} value={t.id}>
+                        {t.name}
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    type="button"
+                    onClick={() => handleReAutoLayout(layout.theme)}
+                    disabled={photos.length === 0}
+                    className="editorial-btn-secondary w-full py-1.5 text-[11px] rounded-sm cursor-pointer disabled:opacity-50"
+                  >
+                    Terapkan Tema ke Semua Halaman
+                  </button>
+
+                  <div className="flex flex-col gap-1.5 pt-1">
+                    <label className="inline-flex items-center gap-2 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={layout.showGlobalPageNumbers}
+                        onChange={(e) =>
+                          setLayout((prev) => ({
+                            ...prev,
+                            showGlobalPageNumbers: e.target.checked,
+                          }))
+                        }
+                        className="accent-pine"
+                      />
+                      <span>Tampilkan nomor halaman</span>
+                    </label>
+                    <label className="inline-flex items-center gap-2 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={layout.showInnerFoldMarks}
+                        onChange={(e) =>
+                          setLayout((prev) => ({
+                            ...prev,
+                            showInnerFoldMarks: e.target.checked,
+                          }))
+                        }
+                        className="accent-pine"
+                      />
+                      <span>Cetak garis lipat &amp; 3 titik jahit pada lembar isi</span>
+                    </label>
+                  </div>
+                </div>
+
+                {/* Inspektor Halaman Terpilih */}
+                {activePage && (
+                  <div className="space-y-3 pb-3 border-b border-pine/15">
+                    <div className="flex items-center justify-between">
+                      <h3 className="font-serif text-sm font-bold text-pine">
+                        Halaman #{activePage.pageNumber}
+                      </h3>
+                      <label className="inline-flex items-center gap-1.5 text-[11px] cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={activePage.showPageNumber}
+                          onChange={(e) =>
+                            updatePage(activePage.pageNumber, (pg) => ({
+                              ...pg,
+                              showPageNumber: e.target.checked,
+                            }))
+                          }
+                          className="accent-pine"
+                        />
+                        <span>No. Hal</span>
+                      </label>
+                    </div>
+
+                    <div>
+                      <label className="block font-semibold text-pine mb-1.5">
+                        Template Halaman
+                      </label>
+                      <div className="grid grid-cols-2 gap-1.5">
+                        {PAGE_TEMPLATES.map((tpl) => (
+                          <button
+                            key={tpl.id}
+                            type="button"
+                            onClick={() =>
+                              handleChangeTemplate(activePage.pageNumber, tpl.id)
+                            }
+                            className={`p-2 border text-left transition-colors cursor-pointer ${
+                              activePage.template === tpl.id
+                                ? "bg-pine text-ivory border-pine"
+                                : "bg-ivory text-charcoal border-pine/20 hover:border-pine"
+                            }`}
+                          >
+                            <span className="block font-semibold text-[11px] leading-tight">
+                              {tpl.label}
+                            </span>
+                            <span
+                              className={`block text-[10px] mt-0.5 ${
+                                activePage.template === tpl.id
+                                  ? "text-ivory/80"
+                                  : "text-muted"
+                              }`}
+                            >
+                              {tpl.slotCount} foto
+                            </span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    {(activePage.template === "title_page" ||
+                      activePage.template === "closing_note") && (
+                      <div>
+                        <label className="block font-semibold text-pine mb-1">
+                          Judul Halaman
+                        </label>
+                        <input
+                          type="text"
+                          value={activePage.heading ?? ""}
+                          onChange={(e) =>
+                            updatePage(activePage.pageNumber, (pg) => ({
+                              ...pg,
+                              heading: e.target.value,
+                            }))
+                          }
+                          className="w-full px-2.5 py-1.5 bg-ivory border border-pine/30"
+                        />
+                      </div>
+                    )}
+
+                    {activePage.template !== "blank" && (
+                      <div>
+                        <label className="block font-semibold text-pine mb-1">
+                          Caption / Catatan Halaman
+                        </label>
+                        <input
+                          type="text"
+                          value={activePage.caption ?? ""}
+                          onChange={(e) =>
+                            updatePage(activePage.pageNumber, (pg) => ({
+                              ...pg,
+                              caption: e.target.value,
+                            }))
+                          }
+                          placeholder="Tambahkan keterangan atau tanggal..."
+                          className="w-full px-2.5 py-1.5 bg-ivory border border-pine/30"
+                        />
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {/* Inspektor Slot Foto Terpilih */}
+                {activePage && activePage.slots.length > 0 && (
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between">
+                      <h3 className="font-serif text-sm font-bold text-pine">
+                        Edit Slot Foto{" "}
+                        {selectedSlotIndex !== null ? `#${selectedSlotIndex + 1}` : ""}
+                      </h3>
+                      {selectedSlot?.photoId && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            handleAssignPhotoToSlot(
+                              activePage.pageNumber,
+                              selectedSlotIndex!,
+                              null
+                            )
+                          }
+                          className="text-[11px] font-semibold text-red-700 hover:underline cursor-pointer"
+                        >
+                          Kosongkan Slot
+                        </button>
+                      )}
+                    </div>
+
+                    {selectedSlot ? (
+                      <>
+                        <p className="text-[11px] text-muted bg-ivory border border-pine/15 p-2">
+                          Klik atau tarik foto dari <strong>Bank Foto</strong> di sebelah kiri
+                          untuk mengisi/mengganti slot ini.
+                        </p>
+
+                        <div>
+                          <div className="flex justify-between text-[11px] mb-1">
+                            <span className="font-semibold text-pine">Zoom Foto</span>
+                            <span className="font-mono">{selectedSlot.zoom}%</span>
+                          </div>
+                          <input
+                            type="range"
+                            min={100}
+                            max={220}
+                            step={5}
+                            value={selectedSlot.zoom}
+                            onChange={(e) =>
+                              handleUpdateSelectedSlot({
+                                zoom: Number(e.target.value),
+                              })
+                            }
+                            className="w-full accent-pine"
+                          />
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-2.5">
+                          <div>
+                            <div className="flex justify-between text-[11px] mb-1">
+                              <span className="font-semibold text-pine">Fokus X</span>
+                              <span className="font-mono">{selectedSlot.posX}%</span>
+                            </div>
+                            <input
+                              type="range"
+                              min={0}
+                              max={100}
+                              value={selectedSlot.posX}
+                              onChange={(e) =>
+                                handleUpdateSelectedSlot({
+                                  posX: Number(e.target.value),
+                                })
+                              }
+                              className="w-full accent-pine"
+                            />
+                          </div>
+
+                          <div>
+                            <div className="flex justify-between text-[11px] mb-1">
+                              <span className="font-semibold text-pine">Fokus Y</span>
+                              <span className="font-mono">{selectedSlot.posY}%</span>
+                            </div>
+                            <input
+                              type="range"
+                              min={0}
+                              max={100}
+                              value={selectedSlot.posY}
+                              onChange={(e) =>
+                                handleUpdateSelectedSlot({
+                                  posY: Number(e.target.value),
+                                })
+                              }
+                              className="w-full accent-pine"
+                            />
+                          </div>
+                        </div>
+
+                        <div>
+                          <label className="block font-semibold text-pine mb-1">
+                            Rotasi
+                          </label>
+                          <div className="grid grid-cols-4 gap-1">
+                            {([0, 90, 180, 270] as const).map((deg) => (
+                              <button
+                                key={deg}
+                                type="button"
+                                onClick={() =>
+                                  handleUpdateSelectedSlot({ rotation: deg })
+                                }
+                                className={`inline-flex items-center justify-center gap-1 py-1.5 border font-mono text-[11px] cursor-pointer ${
+                                  selectedSlot.rotation === deg
+                                    ? "bg-pine text-ivory border-pine"
+                                    : "bg-ivory text-charcoal border-pine/25"
+                                }`}
+                              >
+                                <RotateCw className="w-3 h-3" />
+                                {deg}°
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+
+                        <div>
+                          <label className="block font-semibold text-pine mb-1">
+                            Filter Warna Cetak
+                          </label>
+                          <div className="grid grid-cols-3 gap-1">
+                            {(
+                              [
+                                { id: "none", label: "Normal" },
+                                { id: "bw", label: "B&W" },
+                                { id: "warm", label: "Warm" },
+                              ] as Array<{ id: PhotoFilterId; label: string }>
+                            ).map((flt) => (
+                              <button
+                                key={flt.id}
+                                type="button"
+                                onClick={() =>
+                                  handleUpdateSelectedSlot({ filter: flt.id })
+                                }
+                                className={`py-1.5 border text-[11px] font-semibold cursor-pointer ${
+                                  selectedSlot.filter === flt.id
+                                    ? "bg-pine text-ivory border-pine"
+                                    : "bg-ivory text-charcoal border-pine/25"
+                                }`}
+                              >
+                                {flt.label}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() =>
+                            handleUpdateSelectedSlot({
+                              zoom: 100,
+                              posX: 50,
+                              posY: 50,
+                              rotation: 0,
+                              filter: "none",
+                            })
+                          }
+                          className="editorial-btn-secondary w-full py-1.5 text-[11px] rounded-sm cursor-pointer"
+                        >
+                          Reset Penyesuaian Foto
+                        </button>
+                      </>
+                    ) : (
+                      <p className="text-[11px] text-muted">
+                        Klik salah satu kotak foto pada kanvas untuk mengatur zoom,
+                        posisi fokus, rotasi, atau filter.
+                      </p>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+          </aside>
+        </div>
+
+        {/* MODAL CETAK COVER / CETAK ISI HALAMAN */}
+        {printModalKind && (
+          <div className="fixed inset-0 z-50 bg-charcoal/55 flex items-center justify-center p-4">
+            <div className="max-w-lg w-full paper-card p-6 space-y-5 bg-offwhite">
+              <div className="flex items-start justify-between gap-3 border-b border-pine/15 pb-3">
+                <div>
+                  <p className="text-[11px] font-mono uppercase tracking-[0.2em] text-muted">
+                    Pracetak Bengkel · {order.order_code}
+                  </p>
+                  <h2 className="font-serif text-xl font-bold text-pine mt-0.5">
+                    {printModalKind === "cover"
+                      ? `Print Cover (${initialItem.size})`
+                      : `Print Isi Halaman (${initialItem.size} · ${initialItem.page_count} Hal)`}
+                  </h2>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setPrintModalKind(null)}
+                  className="text-xs font-bold text-muted hover:text-pine px-2 py-1 cursor-pointer"
+                >
+                  Tutup ✕
+                </button>
+              </div>
+
+              {printModalKind === "cover" ? (
+                <div className="space-y-3 text-xs">
+                  <div className="bg-ivory border border-pine/25 p-3.5 space-y-2">
+                    <p>
+                      <strong>Format Kertas Cover:</strong>{" "}
+                      {initialItem.size === "A6" &&
+                      layout.paperMode !== "a5_precut"
+                        ? "A4 Portrait (210 × 297 mm) — paruh atas / 2-Up"
+                        : initialItem.size === "A6"
+                          ? "A5 Landscape Pre-Cut (210 × 148 mm)"
+                          : "A4 Landscape (297 × 210 mm)"}
+                    </p>
+                    <p>
+                      <strong>Mode Warna:</strong>{" "}
+                      {layout.cover.inkOnlyPrint
+                        ? "Tinta Saja (Background putih — siap masuk kertas Concorde/Linen berwarna)"
+                        : "Background Warna Ikut Tercetak (gunakan kertas putih polos)"}
+                    </p>
+                    <p>
+                      <strong>Garis Lipat &amp; 3 Titik Jahit:</strong>{" "}
+                      {layout.cover.showFoldAndStitchMarks ? "Aktif" : "Nonaktif"}
+                    </p>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <label className="inline-flex items-center gap-2 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={layout.cover.inkOnlyPrint}
+                        onChange={(e) =>
+                          updateCover("inkOnlyPrint", e.target.checked)
+                        }
+                        className="accent-pine"
+                      />
+                      <span>Cetak Tinta Saja (tanpa warna background)</span>
+                    </label>
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-4 text-xs">
+                  {allowedPaperModes.length > 1 && (
+                    <div>
+                      <label className="block font-bold text-pine mb-1.5">
+                        Ukuran Kertas di Baki Printer
+                      </label>
+                      <div className="space-y-1.5">
+                        {allowedPaperModes.map((pm) => (
+                          <label
+                            key={pm.id}
+                            className={`flex items-start gap-2.5 p-2.5 border cursor-pointer ${
+                              layout.paperMode === pm.id
+                                ? "bg-ivory border-pine"
+                                : "bg-offwhite border-pine/20"
+                            }`}
+                          >
+                            <input
+                              type="radio"
+                              name="paperMode"
+                              checked={layout.paperMode === pm.id}
+                              onChange={() =>
+                                setLayout((prev) => ({
+                                  ...prev,
+                                  paperMode: pm.id as PrintPaperMode,
+                                }))
+                              }
+                              className="mt-0.5 accent-pine"
+                            />
+                            <div>
+                              <span className="font-bold text-pine block">
+                                {pm.label}
+                              </span>
+                              <span className="text-[11px] text-muted">
+                                {pm.detail}
+                              </span>
+                            </div>
+                          </label>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  <div>
+                    <label className="block font-bold text-pine mb-1.5">
+                      Mode Cetak Bolak-Balik (Duplex)
+                    </label>
+                    <div className="grid grid-cols-1 gap-1.5">
+                      {(
+                        [
+                          {
+                            id: "all",
+                            title: "Semua Lembar (Auto-Duplex)",
+                            desc: "Untuk printer yang membalik kertas otomatis (Depan 1, Belakang 1, Depan 2, Belakang 2...).",
+                          },
+                          {
+                            id: "front",
+                            title: "Sisi Depan Saja (Manual Duplex — Tahap 1)",
+                            desc: "Cetak semua sisi depan dulu, lalu masukkan kembali tumpukan kertas ke baki.",
+                          },
+                          {
+                            id: "back",
+                            title: "Sisi Belakang Saja (Manual Duplex — Tahap 2)",
+                            desc: "Cetak sisi sebaliknya di atas kertas yang sudah tercetak sisi depannya.",
+                          },
+                        ] as const
+                      ).map((dm) => (
+                        <label
+                          key={dm.id}
+                          className={`flex items-start gap-2.5 p-2.5 border cursor-pointer ${
+                            duplexMode === dm.id
+                              ? "bg-ivory border-pine"
+                              : "bg-offwhite border-pine/20"
+                          }`}
+                        >
+                          <input
+                            type="radio"
+                            name="duplexMode"
+                            checked={duplexMode === dm.id}
+                            onChange={() => setDuplexMode(dm.id)}
+                            className="mt-0.5 accent-pine"
+                          />
+                          <div>
+                            <span className="font-bold text-pine block">
+                              {dm.title}
+                            </span>
+                            <span className="text-[11px] text-muted">{dm.desc}</span>
+                          </div>
+                        </label>
+                      ))}
+                    </div>
+
+                    {duplexMode === "back" && (
+                      <label className="inline-flex items-center gap-2 mt-2.5 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={reverseBackOrder}
+                          onChange={(e) => setReverseBackOrder(e.target.checked)}
+                          className="accent-pine"
+                        />
+                        <span>
+                          Balik urutan cetak sisi belakang (sesuaikan dengan tumpukan baki printer)
+                        </span>
+                      </label>
+                    )}
+                  </div>
+
+                  <div className="bg-ivory border border-pine/25 p-3 space-y-1.5 text-[11px]">
+                    <p className="font-bold text-pine uppercase tracking-wider">
+                      Panduan Setelan Dialog Print &amp; Jahit
+                    </p>
+                    <p>
+                      • Kertas: <strong>{printerGuide.paperLabel}</strong>
+                    </p>
+                    <p>
+                      • Skala: <strong>{printerGuide.scaleNote}</strong> · Margin:{" "}
+                      <strong>{printerGuide.marginNote}</strong>
+                    </p>
+                    <p>
+                      • Arah Balik Duplex: <strong>{printerGuide.duplexFlip}</strong>
+                    </p>
+                    <div className="pt-1 border-t border-pine/15 space-y-0.5 text-muted">
+                      {printerGuide.postPrintSteps.map((step, i) => (
+                        <p key={i}>
+                          {i + 1}. {step}
+                        </p>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              <div className="flex flex-wrap justify-end gap-2 pt-2 border-t border-pine/15">
+                <button
+                  type="button"
+                  onClick={() => setPrintModalKind(null)}
+                  className="editorial-btn-secondary px-4 py-2 text-xs rounded-sm cursor-pointer"
+                >
+                  Batal
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    handleTriggerPrint(
+                      printModalKind === "cover"
+                        ? { kind: "cover" }
+                        : {
+                            kind: "pages",
+                            duplexMode,
+                            reverseBackOrder,
+                          }
+                    )
+                  }
+                  className="editorial-btn-primary inline-flex items-center gap-1.5 px-5 py-2 text-xs rounded-sm cursor-pointer"
+                >
+                  <Printer className="w-3.5 h-3.5" />
+                  Cetak / Simpan PDF Sekarang
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* ROOT KHUSUS PRINT (Hanya muncul saat window.print() aktif) */}
+      <PrintSheetDocument
+        printJob={activePrintJob}
+        item={initialItem}
+        orderCode={order.order_code}
+        layout={layout}
+        photoMap={photoMap}
+      />
+    </>
+  );
+}

@@ -110,3 +110,28 @@ body {
   background-color: var(--turmeric);
   color: var(--pine);
 }
+
+@media print {
+  html,
+  body {
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  .kalapaper-print-sheet {
+    break-after: page;
+    page-break-after: always;
+    overflow: hidden;
+    position: relative;
+    box-sizing: border-box;
+    background: #ffffff;
+  }
+
+  .kalapaper-print-sheet:last-child {
+    break-after: auto;
+    page-break-after: auto;
+  }
+}

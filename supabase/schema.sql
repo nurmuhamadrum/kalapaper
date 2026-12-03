@@ -109,6 +109,7 @@ CREATE TABLE IF NOT EXISTS public.order_items (
   photo_urls TEXT[] NOT NULL DEFAULT '{}',
   gdrive_link TEXT,
   customer_notes TEXT,
+  layout_config JSONB DEFAULT NULL,
   quantity INTEGER NOT NULL DEFAULT 1 CHECK (quantity > 0),
   unit_price INTEGER NOT NULL CHECK (unit_price > 0),
   subtotal INTEGER NOT NULL CHECK (subtotal > 0),
@@ -188,6 +189,14 @@ CREATE POLICY "Admins can view all order_items"
   FOR SELECT
   TO authenticated
   USING (true);
+
+DROP POLICY IF EXISTS "Admins can update order_items" ON public.order_items;
+CREATE POLICY "Admins can update order_items"
+  ON public.order_items
+  FOR UPDATE
+  TO authenticated
+  USING (true)
+  WITH CHECK (true);
 
 -- ============================================================================
 -- 7. FUNGSI RPC PELACAKAN PESANAN PUBLIK (AMAN TANPA MENGEKSPOS DATA PRIBADI)

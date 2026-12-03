@@ -22,6 +22,65 @@ export type OrderStatus =
 
 export type PhotoSource = "upload" | "gdrive";
 
+export type PageTemplateId =
+  | "title_page"
+  | "single_editorial"
+  | "full_bleed"
+  | "two_stack"
+  | "two_grid"
+  | "polaroid_note"
+  | "film_strip"
+  | "closing_note"
+  | "blank";
+
+export type PhotoFilterId = "none" | "bw" | "warm";
+
+export type PrintPaperMode = "a4_landscape" | "a4_portrait_2up" | "a5_precut";
+
+export type DuplexPrintMode = "all" | "front" | "back";
+
+export interface PhotoSlotConfig {
+  photoId: string | null;
+  zoom: number;
+  posX: number;
+  posY: number;
+  rotation: 0 | 90 | 180 | 270;
+  filter: PhotoFilterId;
+}
+
+export interface PageLayoutConfig {
+  pageNumber: number;
+  template: PageTemplateId;
+  slots: PhotoSlotConfig[];
+  heading?: string;
+  caption?: string;
+  showPageNumber: boolean;
+}
+
+export interface CoverLayoutConfig {
+  title: string;
+  subtitle: string;
+  colophon: string;
+  coverColor: CoverColorId;
+  titleSize: "sm" | "md" | "lg";
+  titleAlign: "top" | "center";
+  showLogo: boolean;
+  inkOnlyPrint: boolean;
+  showFoldAndStitchMarks: boolean;
+  a6CoverCopies: 1 | 2;
+}
+
+export interface ZineLayoutConfig {
+  version: 1;
+  theme: LayoutThemeId;
+  paperMode: PrintPaperMode;
+  showInnerFoldMarks: boolean;
+  showGlobalPageNumbers: boolean;
+  cover: CoverLayoutConfig;
+  pages: PageLayoutConfig[];
+  updatedAt: string;
+}
+
 export interface Product {
   id: string;
   slug: string;
@@ -54,6 +113,7 @@ export interface OrderItem {
   photo_urls: string[];
   gdrive_link: string | null;
   customer_notes: string | null;
+  layout_config?: ZineLayoutConfig | null;
   quantity: number;
   unit_price: number;
   subtotal: number;
