@@ -95,11 +95,19 @@ export async function POST(request: NextRequest) {
       : [];
     const gdriveLink = body.gdriveLink?.trim() || null;
 
-    if (photoSource === "gdrive" && !gdriveLink) {
-      return NextResponse.json(
-        { error: "Tautan folder Google Drive wajib diisi." },
-        { status: 400 }
-      );
+    if (photoSource === "gdrive") {
+      if (!gdriveLink) {
+        return NextResponse.json(
+          { error: "Tautan folder Google Drive wajib diisi." },
+          { status: 400 }
+        );
+      }
+      if (!/^https?:\/\/\S+/i.test(gdriveLink)) {
+        return NextResponse.json(
+          { error: "Tautan Google Drive harus diawali dengan https:// yang valid." },
+          { status: 400 }
+        );
+      }
     }
 
     if (photoSource === "upload" && photoUrls.length === 0) {
@@ -121,6 +129,20 @@ export async function POST(request: NextRequest) {
     if (!customerName || !customerEmail || !customerWhatsapp || !shippingAddress) {
       return NextResponse.json(
         { error: "Mohon lengkapi nama, email, nomor WhatsApp, dan alamat pengiriman." },
+        { status: 400 }
+      );
+    }
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customerEmail)) {
+      return NextResponse.json(
+        { error: "Format alamat email belum valid." },
+        { status: 400 }
+      );
+    }
+
+    if (customerWhatsapp.replace(/\D/g, "").length < 9) {
+      return NextResponse.json(
+        { error: "Nomor WhatsApp minimal 9 digit angka." },
         { status: 400 }
       );
     }

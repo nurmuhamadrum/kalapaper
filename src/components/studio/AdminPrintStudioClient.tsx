@@ -2191,6 +2191,10 @@ export function AdminPrintStudioClient({
                   </button>
                 );
               })}
+
+              <span className="hidden xl:inline-block ml-auto pl-2 text-[10px] font-mono text-muted shrink-0">
+                Panah ← → pindah spread · Ctrl/Cmd+Z Undo
+              </span>
             </div>
           </main>
 

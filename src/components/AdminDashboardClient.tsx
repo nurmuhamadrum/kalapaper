@@ -159,10 +159,12 @@ export function AdminDashboardClient({
         const q = searchQuery.trim().toLowerCase();
         const matchesCode = order.order_code.toLowerCase().includes(q);
         const matchesName = order.customer_name.toLowerCase().includes(q);
+        const matchesWa = order.customer_whatsapp.toLowerCase().includes(q);
+        const matchesTracking = (order.tracking_number ?? "").toLowerCase().includes(q);
         const matchesTitle = (order.order_items ?? []).some((i) =>
           i.cover_title.toLowerCase().includes(q)
         );
-        return matchesCode || matchesName || matchesTitle;
+        return matchesCode || matchesName || matchesWa || matchesTracking || matchesTitle;
       }
       return true;
     });
@@ -727,7 +729,7 @@ export function AdminDashboardClient({
                     type="text"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Cari kode KLP-... atau nama"
+                    placeholder="Cari kode, nama, WA, atau resi"
                     className="w-full pl-9 pr-3 py-2 bg-offwhite border border-pine/25 focus:border-pine focus:outline-none text-xs"
                   />
                 </div>
@@ -763,9 +765,18 @@ export function AdminDashboardClient({
                             }`}
                         >
                           <div className="flex items-center justify-between gap-2">
-                            <span className="font-mono text-sm font-extrabold text-pine">
-                              {order.order_code}
-                            </span>
+                            <div className="flex items-center gap-1.5 min-w-0">
+                              <span className="font-mono text-sm font-extrabold text-pine">
+                                {order.order_code}
+                              </span>
+                              {(order.order_items ?? []).some(
+                                (it) => it.print_color_mode === "bw"
+                              ) && (
+                                <span className="text-[9px] font-mono font-bold bg-charcoal text-ivory px-1.5 py-0.5 shrink-0">
+                                  B&amp;W
+                                </span>
+                              )}
+                            </div>
                             <span
                               className={`text-[10px] font-bold px-2 py-0.5 border ${PAYMENT_STATUS_META[order.payment_status].badgeClass
                                 }`}

@@ -271,9 +271,16 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
       return;
     }
 
-    if (photoSource === "gdrive" && !gdriveLink.trim()) {
-      setErrorMsg("Mohon masukkan tautan folder Google Drive yang berisi foto Anda.");
-      return;
+    if (photoSource === "gdrive") {
+      const trimmedLink = gdriveLink.trim();
+      if (!trimmedLink) {
+        setErrorMsg("Mohon masukkan tautan folder Google Drive yang berisi foto Anda.");
+        return;
+      }
+      if (!/^https?:\/\/\S+/i.test(trimmedLink)) {
+        setErrorMsg("Tautan Google Drive harus diawali dengan https:// yang valid.");
+        return;
+      }
     }
 
     if (
@@ -283,6 +290,17 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
       !shippingAddress.trim()
     ) {
       setErrorMsg("Mohon lengkapi seluruh data pemesan & alamat pengiriman.");
+      return;
+    }
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customerEmail.trim())) {
+      setErrorMsg("Format alamat email belum valid. Contoh: nama@email.com");
+      return;
+    }
+
+    const waDigits = customerWhatsapp.replace(/\D/g, "");
+    if (waDigits.length < 9) {
+      setErrorMsg("Nomor WhatsApp minimal 9 digit angka agar mudah dihubungi.");
       return;
     }
 
@@ -993,6 +1011,17 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
                       );
                     })}
                   </ul>
+
+                  {!localPhotos.some((p) => isZipFile(p.file)) &&
+                    localPhotos.length < (pageCount === 32 ? 22 : 16) && (
+                      <div className="bg-turmeric/15 border border-turmeric/70 px-3 py-2 text-[11px] text-charcoal leading-relaxed">
+                        Baru <strong>{localPhotos.length} foto</strong> dipilih — untuk paket{" "}
+                        {pageCount} halaman disarankan{" "}
+                        <strong>{activeVariant.photoRange}</strong> (atau unggah 1 arsip{" "}
+                        <code className="font-mono">.zip</code>). Kamu tetap bisa lanjut bila memang
+                        menginginkan jumlah tersebut.
+                      </div>
+                    )}
                 </div>
               )}
             </div>
