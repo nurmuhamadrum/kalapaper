@@ -234,6 +234,7 @@ BEGIN
             'page_count', oi.page_count,
             'cover_color', oi.cover_color,
             'layout_theme', oi.layout_theme,
+            'print_color_mode', COALESCE(oi.print_color_mode, 'color'),
             'cover_title', oi.cover_title,
             'quantity', oi.quantity,
             'photo_count', COALESCE(array_length(oi.photo_urls, 1), 0),

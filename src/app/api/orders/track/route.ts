@@ -44,16 +44,68 @@ export async function GET(request: NextRequest) {
     });
 
     if (!error && data) {
-      return NextResponse.json({ order: data as OrderTrackingPayload });
+      const payload = data as OrderTrackingPayload;
+      if (
+        payload.items.length > 0 &&
+        payload.items.some((it) => it.print_color_mode === undefined) &&
+        process.env.SUPABASE_SERVICE_ROLE_KEY
+      ) {
+        const adminClient = createAdminSupabaseClient();
+        const { data: orderMeta } = await adminClient
+          .from("orders")
+          .select("id")
+          .eq("order_code", rawCode)
+          .maybeSingle();
+
+        if (orderMeta?.id) {
+          const { data: itemModes, error: modeErr } = await adminClient
+            .from("order_items")
+            .select("print_color_mode")
+            .eq("order_id", orderMeta.id)
+            .order("created_at", { ascending: true });
+
+          if (!modeErr && itemModes) {
+            payload.items = payload.items.map((it, idx) => ({
+              ...it,
+              print_color_mode:
+                itemModes[idx]?.print_color_mode === "bw" ? "bw" : "color",
+            }));
+          }
+        }
+      }
+      return NextResponse.json({ order: payload });
     }
 
     // Fallback dengan service role jika RPC belum dibuat namun tabel orders sudah ada
     if (process.env.SUPABASE_SERVICE_ROLE_KEY) {
       const adminClient = createAdminSupabaseClient();
-      const { data: orderRow, error: orderErr } = await adminClient
-        .from("orders")
-        .select(
-          `
+      const baseSelect = `
+          order_code,
+          customer_name,
+          total_amount,
+          payment_provider,
+          payment_status,
+          payment_url,
+          order_status,
+          tracking_number,
+          paid_at,
+          created_at,
+          updated_at,
+          order_items (
+            product_name,
+            size,
+            page_count,
+            cover_color,
+            layout_theme,
+            print_color_mode,
+            cover_title,
+            quantity,
+            photo_urls,
+            photo_source
+          )
+        `;
+
+      const fallbackSelectWithoutColor = `
           order_code,
           customer_name,
           total_amount,
@@ -76,10 +128,27 @@ export async function GET(request: NextRequest) {
             photo_urls,
             photo_source
           )
-        `
-        )
+        `;
+
+      let { data: orderRow, error: orderErr } = await adminClient
+        .from("orders")
+        .select(baseSelect)
         .eq("order_code", rawCode)
         .maybeSingle();
+
+      if (
+        orderErr &&
+        (orderErr.code === "42703" ||
+          orderErr.message.toLowerCase().includes("print_color_mode"))
+      ) {
+        const retry = await adminClient
+          .from("orders")
+          .select(fallbackSelectWithoutColor)
+          .eq("order_code", rawCode)
+          .maybeSingle();
+        orderRow = retry.data as typeof orderRow;
+        orderErr = retry.error;
+      }
 
       if (orderErr) {
         return NextResponse.json(
@@ -114,6 +183,7 @@ export async function GET(request: NextRequest) {
           page_count: item.page_count,
           cover_color: item.cover_color,
           layout_theme: item.layout_theme,
+          print_color_mode: item.print_color_mode === "bw" ? "bw" : "color",
           cover_title: item.cover_title,
           quantity: item.quantity,
           photo_count: Array.isArray(item.photo_urls) ? item.photo_urls.length : 0,

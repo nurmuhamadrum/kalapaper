@@ -37,6 +37,13 @@ async function isAuthorizedCleanupRequest(request: NextRequest): Promise<boolean
   return false;
 }
 
+const CLEANUP_ELIGIBLE_STATUSES = [
+  "shipped",
+  "completed",
+  "cancelled",
+  "pending_payment",
+] as const;
+
 async function runCustomerPhotoCleanup() {
   if (!isSupabaseServerConfigured() || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
     return NextResponse.json(
@@ -50,12 +57,14 @@ async function runCustomerPhotoCleanup() {
     Date.now() - RETENTION_DAYS * 24 * 60 * 60 * 1000
   ).toISOString();
 
-  // Cari item pesanan upload yang berumur > 7 hari dan masih memiliki photo_urls
+  // Cari item pesanan upload yang berumur > 7 hari HANYA pada status aman
+  // agar foto pesanan yang masih dalam antrean/produksi aktif tetap terlindungi.
   const { data: expiredItems, error: queryError } = await supabaseAdmin
     .from("order_items")
-    .select("id, photo_urls")
+    .select("id, photo_urls, orders!inner(order_status)")
     .eq("photo_source", "upload")
     .lt("created_at", cutoffIso)
+    .in("orders.order_status", [...CLEANUP_ELIGIBLE_STATUSES])
     .not("photo_urls", "eq", "{}");
 
   if (queryError) {
@@ -76,7 +85,8 @@ async function runCustomerPhotoCleanup() {
       retentionDays: RETENTION_DAYS,
       deletedFilesCount: 0,
       cleanedOrderItemsCount: 0,
-      message: "Tidak ada foto pelanggan berumur lebih dari 7 hari.",
+      message:
+        "Tidak ada foto pesanan selesai/dibatalkan yang berumur lebih dari 7 hari (foto pesanan dalam produksi aktif tetap dilindungi).",
     });
   }
 

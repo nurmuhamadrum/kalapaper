@@ -215,10 +215,12 @@ export async function POST(request: NextRequest) {
         print_color_mode: printColorMode,
       });
 
-      if (itemError) {
+      let finalItemError = itemError;
+
+      if (finalItemError) {
         const missingColorColumn =
-          itemError.code === "42703" ||
-          itemError.message.toLowerCase().includes("print_color_mode");
+          finalItemError.code === "42703" ||
+          finalItemError.message.toLowerCase().includes("print_color_mode");
 
         if (missingColorColumn) {
           const fallbackNotes =
@@ -231,12 +233,20 @@ export async function POST(request: NextRequest) {
               ...baseItemPayload,
               customer_notes: fallbackNotes,
             });
-          if (retryError) {
-            console.error("[Checkout] Failed to insert order_items (fallback):", retryError);
-          }
-        } else {
-          console.error("[Checkout] Failed to insert order_items:", itemError);
+          finalItemError = retryError;
         }
+      }
+
+      if (finalItemError) {
+        console.error("[Checkout] Failed to insert order_items, rolling back order:", finalItemError);
+        await supabaseAdmin.from("orders").delete().eq("id", createdOrder.id);
+        return NextResponse.json(
+          {
+            error: "Gagal menyimpan detail item pesanan. Silakan coba kembali.",
+            detail: finalItemError.message,
+          },
+          { status: 500 }
+        );
       }
 
       // 2. Buat transaksi Snap di Midtrans

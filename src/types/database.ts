@@ -172,6 +172,7 @@ export interface OrderTrackingPayload {
     page_count: PageCount;
     cover_color: CoverColorId;
     layout_theme: LayoutThemeId;
+    print_color_mode?: PrintColorMode;
     cover_title: string;
     quantity: number;
     photo_count: number;

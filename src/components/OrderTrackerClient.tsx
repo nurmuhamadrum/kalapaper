@@ -22,6 +22,7 @@ import {
   getCoverColorMeta,
   getLayoutThemeMeta,
 } from "@/lib/catalog";
+import { useRecentOrders } from "@/lib/recent-orders";
 import type { OrderStatus, OrderTrackingPayload } from "@/types/database";
 
 function getStepIndex(status: OrderStatus): number {
@@ -32,6 +33,7 @@ export function OrderTrackerClient() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const initialCode = searchParams.get("code") || "";
+  const recentOrders = useRecentOrders();
 
   const [inputCode, setInputCode] = useState(initialCode);
   const [order, setOrder] = useState<OrderTrackingPayload | null>(null);
@@ -167,6 +169,34 @@ export function OrderTrackerClient() {
           </Link>
           .
         </p>
+
+        {recentOrders.length > 0 && (
+          <div className="pt-2 border-t border-pine/15 flex flex-wrap items-center gap-2 text-xs">
+            <span className="text-muted">Pesanan terakhir di perangkat ini:</span>
+            {recentOrders.map((entry) => (
+              <button
+                key={entry.code}
+                type="button"
+                onClick={() => {
+                  setInputCode(entry.code);
+                  router.replace(`/track?code=${encodeURIComponent(entry.code)}`, {
+                    scroll: false,
+                  });
+                  performLookup(entry.code);
+                }}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-ivory border border-pine/30 hover:border-pine text-pine font-mono font-semibold text-[11px] cursor-pointer"
+                title={entry.coverTitle ? `Judul: ${entry.coverTitle}` : entry.code}
+              >
+                <span>{entry.code}</span>
+                {entry.coverTitle && (
+                  <span className="font-sans font-normal text-muted truncate max-w-[140px]">
+                    · {entry.coverTitle}
+                  </span>
+                )}
+              </button>
+            ))}
+          </div>
+        )}
       </form>
 
       {/* Error State */}
@@ -325,6 +355,15 @@ export function OrderTrackerClient() {
                         </>
                       )}
                     </button>
+                    <a
+                      href={`https://cekresi.com/?noresi=${encodeURIComponent(order.tracking_number)}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-mono font-semibold bg-turmeric text-pine hover:bg-turmeric-hover border border-turmeric rounded-sm transition-colors"
+                    >
+                      <span>Lacak di CekResi</span>
+                      <ExternalLink className="w-3 h-3" />
+                    </a>
                   </div>
                 </div>
               </div>
@@ -397,12 +436,41 @@ export function OrderTrackerClient() {
                     {getLayoutThemeMeta(item.layout_theme).name}
                   </span>
                 </div>
-                <div className="sm:col-span-2 pt-2 border-t border-pine/15 flex items-center justify-between">
-                  <span className="text-muted">Pengiriman</span>
+                <div>
+                  <span className="text-muted block">Warna Cetak Isi</span>
+                  {item.print_color_mode === "bw" ? (
+                    <span className="inline-block mt-0.5 bg-charcoal text-ivory px-2 py-0.5 text-[11px] font-mono font-semibold">
+                      Hitam Putih (B&amp;W)
+                    </span>
+                  ) : (
+                    <span className="font-semibold text-charcoal">
+                      Berwarna (Full Color)
+                    </span>
+                  )}
+                </div>
+                <div>
+                  <span className="text-muted block">Pengiriman</span>
                   <span className="font-bold text-pine">Gratis Ongkir (Seluruh Indonesia)</span>
                 </div>
               </div>
             ))}
+          </div>
+
+          {/* Bantuan Pelanggan */}
+          <div className="bg-ivory border border-pine/20 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+            <span className="text-muted">
+              Butuh bantuan terkait pesanan{" "}
+              <strong className="font-mono text-pine">{order.order_code}</strong>?
+            </span>
+            <a
+              href="https://instagram.com/kalapaperid"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 font-semibold text-pine hover:underline underline-offset-4 shrink-0"
+            >
+              DM Instagram @kalapaperid
+              <ExternalLink className="w-3.5 h-3.5" />
+            </a>
           </div>
         </div>
       )}

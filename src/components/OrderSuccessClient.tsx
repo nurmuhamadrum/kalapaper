@@ -20,6 +20,7 @@ import {
   getCoverColorMeta,
   getLayoutThemeMeta,
 } from "@/lib/catalog";
+import { saveRecentOrder } from "@/lib/recent-orders";
 import type { OrderTrackingPayload } from "@/types/database";
 
 export function OrderSuccessClient() {
@@ -65,6 +66,10 @@ export function OrderSuccessClient() {
           const data = await res.json();
           const fetchedOrder = (data.order ?? null) as OrderTrackingPayload | null;
           setOrder(fetchedOrder);
+          saveRecentOrder({
+            code: orderCode,
+            coverTitle: fetchedOrder?.items[0]?.cover_title,
+          });
 
           // Jika baru kembali dari Midtrans dan status masih pending_payment,
           // lakukan sinkronisasi ulang otomatis maksimal 2 kali (jeda 2.5 detik)
@@ -218,6 +223,20 @@ export function OrderSuccessClient() {
                   </dd>
                 </div>
                 <div>
+                  <dt className="text-muted">Warna Cetak Isi</dt>
+                  <dd className="mt-0.5">
+                    {item.print_color_mode === "bw" ? (
+                      <span className="inline-block bg-charcoal text-ivory px-2 py-0.5 text-[11px] font-mono font-semibold">
+                        Hitam Putih (B&amp;W)
+                      </span>
+                    ) : (
+                      <span className="font-semibold text-charcoal">
+                        Berwarna (Full Color)
+                      </span>
+                    )}
+                  </dd>
+                </div>
+                <div className="sm:col-span-2">
                   <dt className="text-muted">Total Pembayaran</dt>
                   <dd className="font-serif text-base font-bold text-pine">
                     {formatIDR(order.total_amount)}{" "}

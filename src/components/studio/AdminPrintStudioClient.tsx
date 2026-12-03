@@ -1232,8 +1232,30 @@ export function AdminPrintStudioClient({
       } else {
         setIsDirty(false);
         setLoadedSavedDraft(true);
+
+        let movedToLayout = false;
+        if (orderStatus === "payment_received") {
+          try {
+            const statusRes = await fetch(`/api/admin/orders/${order.id}`, {
+              method: "PATCH",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ order_status: "layout_design" }),
+            });
+            if (statusRes.ok) {
+              setOrderStatus("layout_design");
+              movedToLayout = true;
+            }
+          } catch {
+            // Best-effort status progression; draft save still succeeded
+          }
+        }
+
         router.refresh();
-        showToast("Draft layout berhasil disimpan ke database & browser.");
+        showToast(
+          movedToLayout
+            ? "Draft layout tersimpan ke database & status pesanan naik ke Desain Layout."
+            : "Draft layout berhasil disimpan ke database & browser."
+        );
       }
     } catch (err) {
       showToast(
@@ -1362,7 +1384,7 @@ export function AdminPrintStudioClient({
           <div className="max-w-[1600px] mx-auto flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-3">
               <Link
-                href="/admin"
+                href={`/admin?order=${encodeURIComponent(order.id)}`}
                 className="editorial-btn-secondary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-sm"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
@@ -2994,6 +3016,17 @@ export function AdminPrintStudioClient({
                   Tutup ✕
                 </button>
               </div>
+
+              {initialItem.quantity > 1 && (
+                <div className="bg-turmeric/20 border border-pine/40 px-3 py-2 text-[11px] text-pine flex items-start gap-2">
+                  <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+                  <p className="leading-snug">
+                    Pesanan ini sebanyak <strong>{initialItem.quantity} eksemplar</strong> —
+                    pastikan setel <strong>Copies / Salinan = {initialItem.quantity}</strong>{" "}
+                    pada dialog printer.
+                  </p>
+                </div>
+              )}
 
               {printModalKind === "cover" ? (
                 <div className="space-y-3 text-xs">

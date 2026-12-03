@@ -27,6 +27,7 @@ import {
   getLayoutThemeMeta,
 } from "@/lib/catalog";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
+import { saveRecentOrder } from "@/lib/recent-orders";
 import { LayoutSpreadPreview, ThemeMiniThumb } from "@/components/LayoutThemePreview";
 import { BrandEmblem } from "@/components/BrandLogo";
 import type {
@@ -326,6 +327,11 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
       }
 
       const result = data as CheckoutSuccessResponse;
+
+      saveRecentOrder({
+        code: result.order_code,
+        coverTitle: coverTitle.trim(),
+      });
 
       // Jika terhubung ke Midtrans Snap produksi/sandbox, langsung arahkan pelanggan ke halaman pembayaran Midtrans
       if (result.payment_mode === "snap" && result.payment_url) {

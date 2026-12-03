@@ -25,7 +25,11 @@ export const metadata: Metadata = {
 
 export const dynamic = "force-dynamic";
 
-export default async function AdminDashboardPage() {
+export default async function AdminDashboardPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ order?: string }>;
+}) {
   if (!isSupabaseServerConfigured()) {
     return (
       <div className="min-h-screen flex flex-col">
@@ -102,7 +106,8 @@ export default async function AdminDashboardPage() {
     ? createAdminSupabaseClient()
     : supabase;
 
-  const [{ data: ordersData }, { data: productsData }] = await Promise.all([
+  const [resolvedSearch, { data: ordersData }, { data: productsData }] = await Promise.all([
+    searchParams,
     dbClient
       .from("orders")
       .select("*, order_items(*)")
@@ -118,6 +123,7 @@ export default async function AdminDashboardPage() {
       initialOrders={(ordersData as Order[]) ?? []}
       initialProducts={(productsData as Product[]) ?? []}
       adminEmail={user.email ?? "admin@kalapaper.id"}
+      initialSelectedOrderId={resolvedSearch.order ?? null}
     />
   );
 }
