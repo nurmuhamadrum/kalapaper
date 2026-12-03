@@ -105,6 +105,12 @@ export const PAGE_TEMPLATES: PageTemplateMeta[] = [
     description: "Judul edisi zine & pengantar di halaman pertama.",
   },
   {
+    id: "quote_page",
+    label: "Kata-Kata / Kutipan",
+    slotCount: 0,
+    description: "Halaman jeda berisi kutipan atau catatan cerita yang bisa diedit.",
+  },
+  {
     id: "closing_note",
     label: "Kolofon Penutup",
     slotCount: 0,
@@ -487,6 +493,159 @@ function getThemeDoubleTemplate(
   }
 }
 
+export interface ThemeQuoteEntry {
+  label: string;
+  text: string;
+}
+
+export const THEME_QUOTES: Record<LayoutThemeId, ThemeQuoteEntry[]> = {
+  minimalist_editorial: [
+    {
+      label: "Catatan Jeda",
+      text: "Hal-hal kecil yang sempat kita lihat, lalu kita simpan pelan-pelan di atas kertas.",
+    },
+    {
+      label: "Ruang Hening",
+      text: "Tidak semua cerita butuh kalimat panjang; sebagian cukup diingat lewat cahaya dan jeda.",
+    },
+    {
+      label: "Arsip Pagi",
+      text: "Waktu berjalan lebih cepat dari ingatan, itulah sebabnya kita mencetaknya satu per satu.",
+    },
+    {
+      label: "Lembar Berikutnya",
+      text: "Setiap halaman menyimpan potongan hari yang pernah terasa biasa saja, namun kini berharga.",
+    },
+    {
+      label: "Jejak Cahaya",
+      text: "Di antara riuh keseharian, selalu ada sudut tenang yang layak dilihat kembali.",
+    },
+    {
+      label: "Fragmen",
+      text: "Yang tertinggal bukan sekadar gambar, melainkan suasana saat tombol rana ditekan.",
+    },
+    {
+      label: "Jarak & Waktu",
+      text: "Buku saku ini dibuat untuk dibuka pelan-pelan saat kita ingin mengingat ke mana saja kaki pernah melangkah.",
+    },
+    {
+      label: "Edisi Terbatas",
+      text: "Dicetak untuk satu cerita yang tidak ingin hilang di galeri ponsel.",
+    },
+  ],
+  photo_walk: [
+    {
+      label: "Jeda Perjalanan",
+      text: "Jalan kaki membawa kita melihat sudut kota yang selalu terlewat saat terburu-buru.",
+    },
+    {
+      label: "Catatan Trotoar",
+      text: "Setiap belokan punya cahayanya sendiri, menunggu untuk diperhatikan barang sebentar.",
+    },
+    {
+      label: "Pemberhentian",
+      text: "Bukan tentang seberapa jauh jaraknya, tapi berapa banyak cerita yang sempat kita temui di tengah jalan.",
+    },
+    {
+      label: "Peta Kecil",
+      text: "Langkah kaki, secangkir kopi di pinggir jalan, dan langit sore yang berganti warna.",
+    },
+    {
+      label: "Catatan Kota",
+      text: "Tempat-tempat baru selalu terasa akrab ketika kita memotretnya tanpa rencana.",
+    },
+    {
+      label: "Menuju Sore",
+      text: "Ketika bayangan mulai memanjang, jalan pulang sering kali menjadi bagian terbaik dari perjalanan.",
+    },
+    {
+      label: "Luar Ruang",
+      text: "Angin, suara kendaraan, dan obrolan singkat yang ikut terekam di antara frame foto.",
+    },
+    {
+      label: "Jejak Langkah",
+      text: "Semoga selalu ada alasan baru untuk keluar rumah dan membawa kamera.",
+    },
+  ],
+  couple_anniversary: [
+    {
+      label: "Untuk Kita",
+      text: "Terima kasih sudah tumbuh bersama lewat hari-hari yang sederhana sampai hari-hari yang penuh tawa.",
+    },
+    {
+      label: "Di Antara Kita",
+      text: "Pulang ternyata bukan selalu soal tempat, melainkan siapa yang berjalan di sebelah kita.",
+    },
+    {
+      label: "Catatan Kecil",
+      text: "Dari percakapan larut malam sampai perjalanan singkat akhir pekan, semuanya layak kita simpan.",
+    },
+    {
+      label: "Berdua",
+      text: "Banyak hal berubah seiring waktu, tetapi cara kita menertawakan hal-hal kecil selalu terasa sama.",
+    },
+    {
+      label: "Surat Pendek",
+      text: "Semoga bertahun-tahun lagi saat halaman ini dibuka, kita masih mengingat hangatnya hari ini.",
+    },
+    {
+      label: "Satu Cerita",
+      text: "Tidak harus selalu momen besar; hari biasa bersamamu pun selalu ingin kurekam.",
+    },
+    {
+      label: "Janji Sederhana",
+      text: "Mari mengumpulkan lebih banyak foto, cerita, dan perjalanan baru di halaman-halaman berikutnya.",
+    },
+    {
+      label: "Kenangan Baik",
+      text: "Disimpan di kertas agar suatu hari nanti bisa kita buka bersama sambil duduk santai.",
+    },
+  ],
+  film_strip: [
+    {
+      label: "ROLL NOTE // 35MM",
+      text: "Satu rol, tiga puluh enam kesempatan untuk menangkap momen yang tidak bisa diulang.",
+    },
+    {
+      label: "CONTACT SHEET",
+      text: "Kadang foto yang paling kita sukai justru muncul dari frame yang diambil tanpa banyak berpikir.",
+    },
+    {
+      label: "EXPOSURE LOG",
+      text: "Cahaya sore, sedikit grain, dan warna jujur apa adanya seperti saat kejadian.",
+    },
+    {
+      label: "DARKROOM NOTE",
+      text: "Menunggu hasil cuci cetak selalu mengajarkan kita untuk menikmati jeda sebelum melihat kenangan.",
+    },
+    {
+      label: "SHUTTER 1/125",
+      text: "Sepersekian detik yang membeku, lalu hidup kembali setiap kali lembar ini dibalik.",
+    },
+    {
+      label: "FRAME BY FRAME",
+      text: "Tidak ada tombol hapus pada film; setiap jepretan punya tempatnya sendiri.",
+    },
+    {
+      label: "END OF ROLL",
+      text: "Gulung film sampai habis, lalu susun ceritanya berurutan dari awal hingga akhir.",
+    },
+    {
+      label: "ISO 400",
+      text: "Untuk momen spontan, tawa mendadak, dan cahaya jalanan yang hangat.",
+    },
+  ],
+};
+
+export function getThemeQuote(
+  theme: LayoutThemeId,
+  index: number
+): ThemeQuoteEntry {
+  const list = THEME_QUOTES[theme] ?? THEME_QUOTES.minimalist_editorial;
+  const safeIndex = Math.abs(index) % list.length;
+  return list[safeIndex];
+}
+
 type PlannedInnerEntry =
   | { kind: "landscape_pair"; photos: [StudioPhoto, StudioPhoto] }
   | { kind: "landscape_single"; photos: [StudioPhoto] }
@@ -496,9 +655,10 @@ type PlannedInnerEntry =
 
 /**
  * Menghasilkan layout awal / auto-layout untuk seluruh halaman zine sesuai spesifikasi order:
- * - Foto horizontal (landscape) selalu diprioritaskan 2 foto bertumpuk per halaman (two_stack / film_strip),
- *   dan tidak pernah dibuat full halaman (sisa ganjil memakai landscape_editorial utuh).
- * - Foto vertikal (portrait/square) mendapat 1 foto per halaman, atau digabung 2-foto bila jumlahnya melebihi kapasitas halaman.
+ * - Foto horizontal (landscape) diprioritaskan 2 foto bertumpuk per halaman (two_stack / film_strip),
+ *   dan tidak pernah dibuat full halaman.
+ * - Jika kapasitas halaman masih longgar, sebagian pasangan landscape dipecah merata ke landscape_editorial
+ *   dan halaman sisa diisi quote_page (kata-kata sesuai tema) yang disebar merata agar tidak ada halaman kosong.
  */
 export function generateAutoLayout(
   item: OrderItem,
@@ -623,7 +783,94 @@ export function generateAutoLayout(
     break;
   }
 
+  // Tahap 3: Jika halaman masih longgar, sebarkan foto & hindari semua menumpuk di depan:
+  // cadangkan 2-4 jeda kutipan, lalu pecah sebagian pasangan landscape ke landscape_editorial
+  if (photos.length > 0 && planned.length < innerCount) {
+    const desiredQuoteReserve = Math.min(
+      4,
+      Math.max(2, Math.round(innerCount * 0.18))
+    );
+    const targetPhotoPages = Math.max(
+      planned.length,
+      innerCount - desiredQuoteReserve
+    );
+
+    let splitFromMiddleToggle = true;
+    while (planned.length < targetPhotoPages) {
+      const pairIndices: number[] = [];
+      for (let idx = 0; idx < planned.length; idx++) {
+        if (planned[idx].kind === "landscape_pair") {
+          pairIndices.push(idx);
+        }
+      }
+      if (pairIndices.length === 0) break;
+
+      // Pilih pasangan secara bergantian dari tengah/tengah-akhir agar two_stack tetap tersebar merata
+      const pickOrder = splitFromMiddleToggle
+        ? Math.floor(pairIndices.length / 2)
+        : pairIndices.length - 1;
+      splitFromMiddleToggle = !splitFromMiddleToggle;
+
+      const splitIdx = pairIndices[pickOrder];
+      const entry = planned[splitIdx];
+      if (entry.kind === "landscape_pair") {
+        planned.splice(
+          splitIdx,
+          1,
+          { kind: "landscape_single", photos: [entry.photos[0]] },
+          { kind: "landscape_single", photos: [entry.photos[1]] }
+        );
+      }
+    }
+  }
+
+  // Tahap 4: Susun final inner entries dengan menyisipkan halaman kata-kata (quote_page) secara merata
+  const finalEntries: Array<PlannedInnerEntry | { kind: "quote" }> = [];
+  if (photos.length > 0 && planned.length < innerCount) {
+    const quotesNeeded = innerCount - planned.length;
+    const quotePositions = new Set<number>();
+
+    for (let q = 0; q < quotesNeeded; q++) {
+      let target = Math.min(
+        innerCount - 1,
+        Math.max(1, Math.round(((q + 1) * innerCount) / (quotesNeeded + 1)))
+      );
+      if (quotePositions.has(target)) {
+        for (let offset = 1; offset < innerCount; offset++) {
+          if (
+            target + offset < innerCount &&
+            !quotePositions.has(target + offset)
+          ) {
+            target = target + offset;
+            break;
+          }
+          if (target - offset >= 1 && !quotePositions.has(target - offset)) {
+            target = target - offset;
+            break;
+          }
+        }
+      }
+      quotePositions.add(target);
+    }
+
+    let photoIdx = 0;
+    for (let slotIdx = 0; slotIdx < innerCount; slotIdx++) {
+      if (quotePositions.has(slotIdx) || photoIdx >= planned.length) {
+        finalEntries.push({ kind: "quote" });
+      } else {
+        finalEntries.push(planned[photoIdx++]);
+      }
+    }
+  } else {
+    for (let slotIdx = 0; slotIdx < innerCount; slotIdx++) {
+      if (planned[slotIdx]) {
+        finalEntries.push(planned[slotIdx]);
+      }
+    }
+  }
+
   const pages: PageLayoutConfig[] = [];
+  let quoteCursor = 0;
 
   // Halaman 1: Pembuka
   pages.push({
@@ -635,30 +882,34 @@ export function generateAutoLayout(
     showPageNumber: false,
   });
 
-  // Halaman 2 .. N-1: Isi Foto
+  // Halaman 2 .. N-1: Isi Foto & Halaman Kata-Kata
   for (let i = 0; i < innerCount; i++) {
     const pageNumber = i + 2;
-    const entry = planned[i];
+    const entry = finalEntries[i];
 
     if (!entry) {
-      if (photos.length === 0) {
-        const emptyTpl = getThemeSingleTemplate(theme, i);
-        pages.push({
-          pageNumber,
-          template: emptyTpl,
-          slots: [createDefaultSlot(null, "cover")],
-          caption: "",
-          showPageNumber: true,
-        });
-      } else {
-        pages.push({
-          pageNumber,
-          template: "blank",
-          slots: [],
-          caption: "",
-          showPageNumber: true,
-        });
-      }
+      // Hanya terjadi saat order masih 0 foto: siapkan slot foto siap pakai
+      const emptyTpl = getThemeSingleTemplate(theme, i);
+      pages.push({
+        pageNumber,
+        template: emptyTpl,
+        slots: [createDefaultSlot(null, "cover")],
+        caption: "",
+        showPageNumber: true,
+      });
+      continue;
+    }
+
+    if (entry.kind === "quote") {
+      const q = getThemeQuote(theme, quoteCursor++);
+      pages.push({
+        pageNumber,
+        template: "quote_page",
+        slots: [],
+        heading: q.label,
+        caption: q.text,
+        showPageNumber: true,
+      });
       continue;
     }
 

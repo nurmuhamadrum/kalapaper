@@ -33,6 +33,7 @@ export type PageTemplateId =
   | "film_strip"
   | "panorama_left"
   | "panorama_right"
+  | "quote_page"
   | "closing_note"
   | "blank";
 

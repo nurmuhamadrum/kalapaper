@@ -456,6 +456,103 @@ export function ZinePageRenderer({
           </div>
         );
 
+      case "quote_page": {
+        const quoteText =
+          page.caption ||
+          "Hal-hal kecil yang sempat kita lihat, lalu kita simpan pelan-pelan di atas kertas.";
+
+        if (theme === "couple_anniversary") {
+          return (
+            <div className="w-full h-full flex items-center justify-center px-[6%] py-[8%]">
+              <div className="w-full h-full border border-[#1E4D36]/20 flex flex-col items-center justify-center text-center px-[10%] py-[8%] relative">
+                <div className="pointer-events-none absolute inset-[4px] border border-[#1E4D36]/10" />
+                <span
+                  className={`uppercase tracking-[0.24em] text-[#1E4D36]/60 ${
+                    compactScale ? "text-[6px] mb-2" : "text-[7.5px] mb-3"
+                  }`}
+                >
+                  {page.heading || "Untuk Kita"}
+                </span>
+                <p
+                  className={`font-serif italic text-[#1E4D36] leading-relaxed max-w-[92%] ${
+                    compactScale ? "text-[8.5px]" : "text-[11px]"
+                  }`}
+                >
+                  &ldquo;{quoteText}&rdquo;
+                </p>
+                <span className="w-5 h-px bg-[#E5A91A] mt-3" />
+              </div>
+            </div>
+          );
+        }
+
+        if (theme === "film_strip") {
+          return (
+            <div className="w-full h-full flex flex-col items-center justify-center text-center px-[10%]">
+              <span
+                className={`font-mono uppercase tracking-[0.22em] text-[#1E4D36]/75 bg-[#E5A91A]/25 px-2 py-0.5 ${
+                  compactScale ? "text-[6px] mb-2.5" : "text-[7px] mb-3"
+                }`}
+              >
+                {page.heading || "ROLL NOTE // 35MM"}
+              </span>
+              <p
+                className={`font-serif italic text-[#2B2B2B] leading-relaxed max-w-[88%] ${
+                  compactScale ? "text-[8.5px]" : "text-[10.5px]"
+                }`}
+              >
+                &ldquo;{quoteText}&rdquo;
+              </p>
+              <div className="w-8 h-[1.5px] bg-[#E5A91A] mt-3" />
+            </div>
+          );
+        }
+
+        if (theme === "photo_walk") {
+          return (
+            <div className="w-full h-full flex flex-col items-center justify-center text-center px-[10%]">
+              <span
+                className={`font-sans font-semibold uppercase tracking-[0.24em] text-[#1E4D36]/65 ${
+                  compactScale ? "text-[6px] mb-2" : "text-[7.5px] mb-2.5"
+                }`}
+              >
+                {page.heading || "Jeda Perjalanan"}
+              </span>
+              <div className="w-10 border-t border-dashed border-[#1E4D36]/35 mb-3" />
+              <p
+                className={`font-serif italic text-[#1E4D36] leading-relaxed max-w-[90%] ${
+                  compactScale ? "text-[8.5px]" : "text-[11px]"
+                }`}
+              >
+                &ldquo;{quoteText}&rdquo;
+              </p>
+              <div className="w-10 border-t border-dashed border-[#1E4D36]/35 mt-3" />
+            </div>
+          );
+        }
+
+        return (
+          <div className="w-full h-full flex flex-col items-center justify-center text-center px-[11%]">
+            <span
+              className={`uppercase tracking-[0.24em] text-[#1E4D36]/55 ${
+                compactScale ? "text-[6px] mb-2" : "text-[7.5px] mb-2.5"
+              }`}
+            >
+              {page.heading || "Catatan Jeda"}
+            </span>
+            <div className="w-6 h-px bg-[#1E4D36]/30 mb-3" />
+            <p
+              className={`font-serif italic text-[#1E4D36]/90 leading-relaxed max-w-[90%] ${
+                compactScale ? "text-[8.5px]" : "text-[11px]"
+              }`}
+            >
+              &ldquo;{quoteText}&rdquo;
+            </p>
+            <span className="w-1 h-1 rounded-full bg-[#E5A91A] mt-3" />
+          </div>
+        );
+      }
+
       case "closing_note":
         return (
           <div className="w-full h-full flex flex-col items-center justify-between py-[12%] px-[8%] text-center">

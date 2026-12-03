@@ -33,6 +33,7 @@ import { ZinePageRenderer } from "@/components/studio/ZinePageRenderer";
 import { COVER_COLORS, LAYOUT_THEMES, ORDER_STATUS_META } from "@/lib/catalog";
 import {
   PAGE_TEMPLATES,
+  THEME_QUOTES,
   buildEditorSpreads,
   buildPhysicalPrintSheets,
   classifyOrientation,
@@ -41,6 +42,7 @@ import {
   getAllowedPaperModes,
   getPrinterGuide,
   getSlotCountForTemplate,
+  getThemeQuote,
   naturalSortPhotos,
   type StudioPhoto,
 } from "@/lib/studio/imposition";
@@ -635,8 +637,11 @@ export function AdminPrintStudioClient({
       const onePhotoPages = nextLayout.pages.filter(
         (pg) => pg.slots.length === 1
       ).length;
+      const quotePages = nextLayout.pages.filter(
+        (pg) => pg.template === "quote_page"
+      ).length;
       showToast(
-        `Auto-layout selesai (${twoPhotoPages} hal 2-foto, ${onePhotoPages} hal 1-foto). Klik Simpan Draft untuk menyimpan.`
+        `Auto-layout selesai (${twoPhotoPages} hal 2-foto, ${onePhotoPages} hal 1-foto, ${quotePages} hal kata-kata). Klik Simpan Draft untuk menyimpan.`
       );
     } finally {
       setAutoLayoutRunning(false);
@@ -695,10 +700,17 @@ export function AdminPrintStudioClient({
           );
         }
       }
+      const defaultQuote =
+        nextTemplate === "quote_page" && !pg.caption?.trim()
+          ? getThemeQuote(layout.theme, pageNumber)
+          : null;
+
       return {
         ...pg,
         template: nextTemplate,
         slots: nextSlots,
+        heading: defaultQuote ? defaultQuote.label : pg.heading,
+        caption: defaultQuote ? defaultQuote.text : pg.caption,
       };
     });
     setSelectedSlotIndex(needed > 0 ? 0 : null);
@@ -2092,10 +2104,13 @@ export function AdminPrintStudioClient({
                     </div>
 
                     {(activePage.template === "title_page" ||
-                      activePage.template === "closing_note") && (
+                      activePage.template === "closing_note" ||
+                      activePage.template === "quote_page") && (
                       <div>
                         <label className="block font-semibold text-pine mb-1">
-                          Judul Halaman
+                          {activePage.template === "quote_page"
+                            ? "Label / Judul Jeda"
+                            : "Judul Halaman"}
                         </label>
                         <input
                           type="text"
@@ -2112,22 +2127,67 @@ export function AdminPrintStudioClient({
                     )}
 
                     {activePage.template !== "blank" && (
-                      <div>
-                        <label className="block font-semibold text-pine mb-1">
-                          Caption / Catatan Halaman
+                      <div className="space-y-2">
+                        <label className="block font-semibold text-pine">
+                          {activePage.template === "quote_page"
+                            ? "Kata-Kata / Kutipan"
+                            : "Caption / Catatan Halaman"}
                         </label>
-                        <input
-                          type="text"
-                          value={activePage.caption ?? ""}
-                          onChange={(e) =>
-                            updatePage(activePage.pageNumber, (pg) => ({
-                              ...pg,
-                              caption: e.target.value,
-                            }))
-                          }
-                          placeholder="Tambahkan keterangan atau tanggal..."
-                          className="w-full px-2.5 py-1.5 bg-ivory border border-pine/30"
-                        />
+                        {activePage.template === "quote_page" ? (
+                          <>
+                            <textarea
+                              rows={4}
+                              value={activePage.caption ?? ""}
+                              onChange={(e) =>
+                                updatePage(activePage.pageNumber, (pg) => ({
+                                  ...pg,
+                                  caption: e.target.value,
+                                }))
+                              }
+                              placeholder="Tulis kutipan atau catatan kenangan..."
+                              className="w-full px-2.5 py-1.5 bg-ivory border border-pine/30 leading-relaxed"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const bank =
+                                  THEME_QUOTES[layout.theme] ??
+                                  THEME_QUOTES.minimalist_editorial;
+                                const currentIdx = bank.findIndex(
+                                  (q) => q.text === activePage.caption
+                                );
+                                const nextQuote = getThemeQuote(
+                                  layout.theme,
+                                  currentIdx >= 0
+                                    ? currentIdx + 1
+                                    : activePage.pageNumber
+                                );
+                                updatePage(activePage.pageNumber, (pg) => ({
+                                  ...pg,
+                                  heading: nextQuote.label,
+                                  caption: nextQuote.text,
+                                }));
+                              }}
+                              className="editorial-btn-secondary w-full inline-flex items-center justify-center gap-1.5 py-1.5 text-[11px] rounded-sm cursor-pointer"
+                            >
+                              <RefreshCw className="w-3 h-3" />
+                              Ganti Kata-Kata Otomatis
+                            </button>
+                          </>
+                        ) : (
+                          <input
+                            type="text"
+                            value={activePage.caption ?? ""}
+                            onChange={(e) =>
+                              updatePage(activePage.pageNumber, (pg) => ({
+                                ...pg,
+                                caption: e.target.value,
+                              }))
+                            }
+                            placeholder="Tambahkan keterangan atau tanggal..."
+                            className="w-full px-2.5 py-1.5 bg-ivory border border-pine/30"
+                          />
+                        )}
                       </div>
                     )}
                   </div>
