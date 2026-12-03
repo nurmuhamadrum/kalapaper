@@ -18,6 +18,7 @@ import type {
   LayoutThemeId,
   PageCount,
   PhotoSource,
+  PrintColorMode,
   ZineSize,
 } from "@/types/database";
 
@@ -26,6 +27,7 @@ interface CheckoutRequestBody {
   pageCount: PageCount;
   coverColor: CoverColorId;
   layoutTheme: LayoutThemeId;
+  printColorMode?: PrintColorMode;
   coverTitle: string;
   colophonText?: string;
   photoSource: PhotoSource;
@@ -185,7 +187,11 @@ export async function POST(request: NextRequest) {
       orderCode = createdOrder.order_code;
       savedToDatabase = true;
 
-      const { error: itemError } = await supabaseAdmin.from("order_items").insert({
+      const printColorMode: PrintColorMode =
+        body.printColorMode === "bw" ? "bw" : "color";
+      const baseCustomerNotes = body.customerNotes?.trim() || null;
+
+      const baseItemPayload = {
         order_id: createdOrder.id,
         product_id: matchedProduct?.id ?? null,
         product_name: resolvedProductName,
@@ -198,14 +204,39 @@ export async function POST(request: NextRequest) {
         photo_source: photoSource,
         photo_urls: photoUrls,
         gdrive_link: gdriveLink,
-        customer_notes: body.customerNotes?.trim() || null,
+        customer_notes: baseCustomerNotes,
         quantity,
         unit_price: resolvedUnitPrice,
         subtotal: resolvedTotal,
+      };
+
+      const { error: itemError } = await supabaseAdmin.from("order_items").insert({
+        ...baseItemPayload,
+        print_color_mode: printColorMode,
       });
 
       if (itemError) {
-        console.error("[Checkout] Failed to insert order_items:", itemError);
+        const missingColorColumn =
+          itemError.code === "42703" ||
+          itemError.message.toLowerCase().includes("print_color_mode");
+
+        if (missingColorColumn) {
+          const fallbackNotes =
+            printColorMode === "bw"
+              ? `[Cetak Hitam Putih / B&W]${baseCustomerNotes ? ` ${baseCustomerNotes}` : ""}`
+              : baseCustomerNotes;
+          const { error: retryError } = await supabaseAdmin
+            .from("order_items")
+            .insert({
+              ...baseItemPayload,
+              customer_notes: fallbackNotes,
+            });
+          if (retryError) {
+            console.error("[Checkout] Failed to insert order_items (fallback):", retryError);
+          }
+        } else {
+          console.error("[Checkout] Failed to insert order_items:", itemError);
+        }
       }
 
       // 2. Buat transaksi Snap di Midtrans

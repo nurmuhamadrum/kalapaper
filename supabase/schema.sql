@@ -103,6 +103,9 @@ CREATE TABLE IF NOT EXISTS public.order_items (
   layout_theme TEXT NOT NULL CHECK (
     layout_theme IN ('minimalist_editorial', 'photo_walk', 'couple_anniversary', 'film_strip')
   ),
+  print_color_mode TEXT NOT NULL DEFAULT 'color' CHECK (
+    print_color_mode IN ('color', 'bw')
+  ),
   cover_title TEXT NOT NULL,
   colophon_text TEXT,
   photo_source TEXT NOT NULL DEFAULT 'upload' CHECK (photo_source IN ('upload', 'gdrive')),

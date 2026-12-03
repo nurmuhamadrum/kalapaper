@@ -6,6 +6,7 @@ import type {
   PageCount,
   PageLayoutConfig,
   PageTemplateId,
+  PhotoFilterId,
   PhotoFitMode,
   PhotoOrientation,
   PhotoSlotConfig,
@@ -156,7 +157,8 @@ export function getSlotCountForTemplate(template: PageTemplateId): number {
 
 export function createDefaultSlot(
   photoId: string | null = null,
-  fit: PhotoFitMode = "cover"
+  fit: PhotoFitMode = "cover",
+  filter: PhotoFilterId = "none"
 ): PhotoSlotConfig {
   return {
     photoId,
@@ -164,7 +166,7 @@ export function createDefaultSlot(
     posX: 50,
     posY: 50,
     rotation: 0,
-    filter: "none",
+    filter,
     fit,
   };
 }
@@ -792,6 +794,8 @@ export function generateAutoLayout(
   const theme = overrideTheme ?? item.layout_theme;
   const pageCount = item.page_count;
   const innerCount = pageCount - 2; // Hal 2..N-1
+  const defaultPhotoFilter: PhotoFilterId =
+    item.print_color_mode === "bw" ? "bw" : "none";
 
   const cover: CoverLayoutConfig = {
     title: existingCover?.title ?? item.cover_title ?? "Untitled Story",
@@ -1011,7 +1015,7 @@ export function generateAutoLayout(
       pages.push({
         pageNumber,
         template: emptyTpl,
-        slots: [createDefaultSlot(null, "cover")],
+        slots: [createDefaultSlot(null, "cover", defaultPhotoFilter)],
         caption: "",
         showPageNumber: true,
       });
@@ -1039,8 +1043,8 @@ export function generateAutoLayout(
       case "mixed_pair":
         template = theme === "film_strip" ? "film_strip" : "two_stack";
         slots = [
-          createDefaultSlot(entry.photos[0].id, "cover"),
-          createDefaultSlot(entry.photos[1].id, "cover"),
+          createDefaultSlot(entry.photos[0].id, "cover", defaultPhotoFilter),
+          createDefaultSlot(entry.photos[1].id, "cover", defaultPhotoFilter),
         ];
         break;
 
@@ -1052,7 +1056,8 @@ export function generateAutoLayout(
         slots = [
           createDefaultSlot(
             entry.photos[0].id,
-            "contain"
+            "contain",
+            defaultPhotoFilter
           ),
         ];
         break;
@@ -1065,15 +1070,15 @@ export function generateAutoLayout(
           entry.photos[1]
         );
         slots = [
-          createDefaultSlot(entry.photos[0].id, "cover"),
-          createDefaultSlot(entry.photos[1].id, "cover"),
+          createDefaultSlot(entry.photos[0].id, "cover", defaultPhotoFilter),
+          createDefaultSlot(entry.photos[1].id, "cover", defaultPhotoFilter),
         ];
         break;
 
       case "portrait_single":
       default:
         template = getThemeSingleTemplate(theme, i, entry.photos[0]);
-        slots = [createDefaultSlot(entry.photos[0].id, "cover")];
+        slots = [createDefaultSlot(entry.photos[0].id, "cover", defaultPhotoFilter)];
         break;
     }
 

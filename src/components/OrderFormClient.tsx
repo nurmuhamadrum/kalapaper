@@ -34,6 +34,7 @@ import type {
   LayoutThemeId,
   PageCount,
   PhotoSource,
+  PrintColorMode,
   Product,
   ZineSize,
 } from "@/types/database";
@@ -82,6 +83,7 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
       : "kuning"
   );
   const [layoutTheme, setLayoutTheme] = useState<LayoutThemeId>("minimalist_editorial");
+  const [printColorMode, setPrintColorMode] = useState<PrintColorMode>("color");
   const [previewSpreadIndex, setPreviewSpreadIndex] = useState<0 | 1>(0);
   const [sidebarPreviewTab, setSidebarPreviewTab] = useState<"cover" | "spread">("cover");
   const [coverTitle, setCoverTitle] = useState("");
@@ -302,6 +304,7 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
           pageCount,
           coverColor,
           layoutTheme,
+          printColorMode,
           coverTitle: coverTitle.trim(),
           colophonText: colophonText.trim(),
           photoSource,
@@ -695,12 +698,74 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
             })}
           </div>
 
+          {/* Pilihan Warna Cetak Isi (Full Color vs Black & White) */}
+          <div className="pt-2 space-y-2.5 border-t border-pine/15">
+            <div className="flex items-center justify-between gap-2">
+              <label className="block text-xs font-bold uppercase tracking-wider text-pine">
+                Warna Cetak Halaman Isi Foto
+              </label>
+              <span className="text-[11px] text-muted">Tanpa tambahan biaya</span>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {(
+                [
+                  {
+                    id: "color" as const,
+                    title: "Berwarna (Full Color)",
+                    desc: "Foto dicetak sesuai warna asli pada kertas Matte 120 gsm.",
+                    swatches: ["bg-pine", "bg-turmeric", "bg-[#8DCADA]"],
+                  },
+                  {
+                    id: "bw" as const,
+                    title: "Hitam Putih (Black & White)",
+                    desc: "Seluruh foto dicetak monokrom klasik bernuansa film hitam-putih.",
+                    swatches: ["bg-charcoal", "bg-neutral-400", "bg-neutral-200"],
+                  },
+                ]
+              ).map((opt) => {
+                const selected = printColorMode === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => setPrintColorMode(opt.id)}
+                    className={`p-3.5 text-left border flex items-start gap-3 transition-all cursor-pointer ${
+                      selected
+                        ? "bg-ivory border-pine ring-1 ring-pine/30"
+                        : "bg-offwhite border-pine/30 hover:border-pine"
+                    }`}
+                  >
+                    <span className="mt-0.5 flex flex-col w-4 h-8 border border-pine/30 shrink-0 overflow-hidden">
+                      {opt.swatches.map((bg, sIdx) => (
+                        <span key={sIdx} className={`flex-1 ${bg}`} />
+                      ))}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-semibold text-sm text-pine">
+                          {opt.title}
+                        </span>
+                        {selected && (
+                          <Check className="w-4 h-4 text-pine shrink-0" />
+                        )}
+                      </div>
+                      <p className="text-xs text-muted mt-0.5 leading-relaxed">
+                        {opt.desc}
+                      </p>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
           {/* Live Spread Preview Panel for Selected Layout Theme */}
           <div className="mt-2 bg-ivory border border-pine/20 p-4 sm:p-5 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-dashed border-pine/25 pb-3">
               <div>
                 <p className="text-[10px] font-mono font-bold uppercase tracking-[0.2em] text-pine/75">
                   Preview Spread Halaman Dalam • {activeTheme.name}
+                  {printColorMode === "bw" ? " • B&W" : ""}
                 </p>
                 <p className="text-xs text-muted mt-0.5">
                   Simulasi contoh tata letak spread (cover mengikuti warna pilihan Langkah 02).
@@ -730,14 +795,22 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
               </div>
             </div>
 
-            <LayoutSpreadPreview
-              themeId={layoutTheme}
-              coverHex={activeCover.hex}
-              size={size}
-              pageCount={pageCount}
-              coverTitle={coverTitle}
-              spreadVariant={previewSpreadIndex}
-            />
+            <div
+              className={
+                printColorMode === "bw"
+                  ? "grayscale contrast-105 transition-all"
+                  : "transition-all"
+              }
+            >
+              <LayoutSpreadPreview
+                themeId={layoutTheme}
+                coverHex={activeCover.hex}
+                size={size}
+                pageCount={pageCount}
+                coverTitle={coverTitle}
+                spreadVariant={previewSpreadIndex}
+              />
+            </div>
           </div>
         </section>
 
@@ -1146,17 +1219,27 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
               </div>
             ) : (
               <div className="w-full space-y-2.5">
-                <LayoutSpreadPreview
-                  themeId={layoutTheme}
-                  coverHex={activeCover.hex}
-                  size={size}
-                  pageCount={pageCount}
-                  coverTitle={coverTitle}
-                  spreadVariant={previewSpreadIndex}
-                  compact
-                />
+                <div
+                  className={
+                    printColorMode === "bw"
+                      ? "grayscale contrast-105 transition-all"
+                      : "transition-all"
+                  }
+                >
+                  <LayoutSpreadPreview
+                    themeId={layoutTheme}
+                    coverHex={activeCover.hex}
+                    size={size}
+                    pageCount={pageCount}
+                    coverTitle={coverTitle}
+                    spreadVariant={previewSpreadIndex}
+                    compact
+                  />
+                </div>
                 <p className="text-[10px] font-mono text-center text-pine/75 uppercase tracking-wider">
-                  {activeTheme.name} • {previewSpreadIndex === 0 ? "Hal 02–03" : "Hal 08–09"}
+                  {activeTheme.name}
+                  {printColorMode === "bw" ? " • B&W" : ""} •{" "}
+                  {previewSpreadIndex === 0 ? "Hal 02–03" : "Hal 08–09"}
                 </p>
               </div>
             )}
@@ -1175,6 +1258,12 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
             <div className="flex justify-between gap-2">
               <dt className="text-muted">Template</dt>
               <dd className="font-semibold text-charcoal text-right">{activeTheme.name}</dd>
+            </div>
+            <div className="flex justify-between gap-2">
+              <dt className="text-muted">Warna Cetak Isi</dt>
+              <dd className="font-semibold text-charcoal text-right">
+                {printColorMode === "bw" ? "Hitam Putih (B&W)" : "Berwarna (Full Color)"}
+              </dd>
             </div>
             <div className="flex justify-between gap-2">
               <dt className="text-muted">Foto</dt>

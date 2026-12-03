@@ -717,6 +717,20 @@ export function AdminDashboardClient({
                           <dd className="font-semibold text-charcoal">{themeMeta.name}</dd>
                         </div>
                         <div>
+                          <dt className="text-muted">Warna Cetak Isi</dt>
+                          <dd className="mt-0.5">
+                            {item.print_color_mode === "bw" ? (
+                              <span className="inline-block bg-charcoal text-ivory px-2 py-0.5 text-[11px] font-mono font-semibold">
+                                Hitam Putih (B&amp;W)
+                              </span>
+                            ) : (
+                              <span className="font-semibold text-charcoal">
+                                Berwarna (Full Color)
+                              </span>
+                            )}
+                          </dd>
+                        </div>
+                        <div>
                           <dt className="text-muted">Judul Cover Depan</dt>
                           <dd className="font-bold text-pine">&ldquo;{item.cover_title}&rdquo;</dd>
                         </div>

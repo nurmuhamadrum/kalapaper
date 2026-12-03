@@ -22,6 +22,8 @@ export type OrderStatus =
 
 export type PhotoSource = "upload" | "gdrive";
 
+export type PrintColorMode = "color" | "bw";
+
 export type PageTemplateId =
   | "title_page"
   | "single_editorial"
@@ -117,6 +119,7 @@ export interface OrderItem {
   page_count: PageCount;
   cover_color: CoverColorId;
   layout_theme: LayoutThemeId;
+  print_color_mode?: PrintColorMode;
   cover_title: string;
   colophon_text: string | null;
   photo_source: PhotoSource;

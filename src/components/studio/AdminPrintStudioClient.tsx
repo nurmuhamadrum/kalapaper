@@ -201,6 +201,8 @@ export function AdminPrintStudioClient({
 }: AdminPrintStudioClientProps) {
   const router = useRouter();
   const storageKey = `kalapaper_studio_layout_${initialItem.id}`;
+  const isOrderBW = initialItem.print_color_mode === "bw";
+  const defaultOrderFilter: PhotoFilterId = isOrderBW ? "bw" : "none";
 
   const [orderStatus, setOrderStatus] = useState<OrderStatus>(order.order_status);
   const [photos, setPhotos] = useState<StudioPhoto[]>([]);
@@ -876,7 +878,8 @@ export function AdminPrintStudioClient({
           nextSlots.push(
             createDefaultSlot(
               null,
-              nextTemplate === "landscape_editorial" ? "contain" : "cover"
+              nextTemplate === "landscape_editorial" ? "contain" : "cover",
+              defaultOrderFilter
             )
           );
         }
@@ -936,7 +939,8 @@ export function AdminPrintStudioClient({
           }
           const idx = pg.pageNumber === pairedNum ? 0 : slotIndex;
           const nextSlots = [...pg.slots];
-          const existing = nextSlots[idx] ?? createDefaultSlot(null);
+          const existing =
+            nextSlots[idx] ?? createDefaultSlot(null, "cover", defaultOrderFilter);
           nextSlots[idx] = {
             ...existing,
             photoId,
@@ -944,6 +948,7 @@ export function AdminPrintStudioClient({
             posX: 50,
             posY: 50,
             rotation: 0,
+            filter: !existing.photoId && isOrderBW ? "bw" : existing.filter,
             fit: pg.template === "landscape_editorial" ? "contain" : existing.fit,
           };
           return { ...pg, slots: nextSlots };
@@ -1021,14 +1026,14 @@ export function AdminPrintStudioClient({
           return {
             ...pg,
             template: "panorama_left",
-            slots: [createDefaultSlot(photoId, "cover")],
+            slots: [createDefaultSlot(photoId, "cover", defaultOrderFilter)],
           };
         }
         if (pg.pageNumber === rightPageNum) {
           return {
             ...pg,
             template: "panorama_right",
-            slots: [createDefaultSlot(photoId, "cover")],
+            slots: [createDefaultSlot(photoId, "cover", defaultOrderFilter)],
           };
         }
         return pg;
@@ -1259,6 +1264,11 @@ export function AdminPrintStudioClient({
                   {initialItem.product_name} ({initialItem.size} · {initialItem.page_count}{" "}
                   Hal · {initialItem.quantity} eks)
                 </span>
+                {isOrderBW && (
+                  <span className="text-[11px] font-mono font-semibold bg-charcoal text-ivory px-2 py-0.5">
+                    Hitam Putih (B&amp;W)
+                  </span>
+                )}
                 <span
                   className={`text-[11px] font-semibold px-2 py-0.5 border ${orderStatusMeta.badgeClass}`}
                 >
