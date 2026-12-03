@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import {
@@ -20,10 +20,12 @@ import {
 } from "lucide-react";
 import {
   COVER_COLORS,
+  COVER_IMAGE_STYLES,
   LAYOUT_THEMES,
   buildVariantPricingMap,
   formatIDR,
   getCoverColorMeta,
+  getCoverImageStyleMeta,
   getLayoutThemeMeta,
   getProductCategoryLabel,
   resolveProductKind,
@@ -35,6 +37,7 @@ import { BrandEmblem } from "@/components/BrandLogo";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import type {
   CoverColorId,
+  CoverImageStyle,
   LayoutThemeId,
   PageCount,
   PhotoSource,
@@ -46,6 +49,7 @@ import type {
 interface LocalPhotoFile {
   id: string;
   file: File;
+  previewUrl?: string;
 }
 
 function formatFileSize(bytes: number): string {
@@ -80,6 +84,7 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
   const initialSizeParam = searchParams.get("size")?.toUpperCase();
   const initialPagesParam = Number(searchParams.get("pages"));
   const initialColorParam = searchParams.get("color")?.toLowerCase();
+  const initialCoverStyleParam = searchParams.get("coverStyle")?.toLowerCase();
 
   const [size, setSize] = useState<ZineSize>(() => {
     if (
@@ -113,6 +118,11 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
       : "kuning"
   );
   const [layoutTheme, setLayoutTheme] = useState<LayoutThemeId>("minimalist_editorial");
+  const [coverImageStyle, setCoverImageStyle] = useState<CoverImageStyle>(
+    initialCoverStyleParam === "full" || initialCoverStyleParam === "framed"
+      ? initialCoverStyleParam
+      : "none"
+  );
   const [printColorMode, setPrintColorMode] = useState<PrintColorMode>("color");
   const [previewSpreadIndex, setPreviewSpreadIndex] = useState<0 | 1>(0);
   const [sidebarPreviewTab, setSidebarPreviewTab] = useState<"cover" | "spread">("cover");
@@ -139,6 +149,22 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
     useState<CheckoutSuccessResponse | null>(null);
   const [copiedCode, setCopiedCode] = useState(false);
   const [confirmClearPhotos, setConfirmClearPhotos] = useState(false);
+  const createdObjectUrlsRef = useRef<string[]>([]);
+
+  useEffect(() => {
+    const urls = createdObjectUrlsRef.current;
+    return () => {
+      for (const u of urls) {
+        URL.revokeObjectURL(u);
+      }
+      urls.length = 0;
+    };
+  }, []);
+
+  const coverPreviewPhotoUrl = useMemo(() => {
+    const uploadedImg = localPhotos.find((p) => Boolean(p.previewUrl));
+    return uploadedImg?.previewUrl || "/images/cover-sample-jogja.jpg";
+  }, [localPhotos]);
 
   const variantPricing = useMemo(
     () => buildVariantPricingMap(products),
@@ -263,17 +289,40 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
       );
     }
 
-    const mapped: LocalPhotoFile[] = accepted.map((file) => ({
-      id: `${file.name}-${file.size}-${Math.random().toString(36).slice(2, 8)}`,
-      file,
-    }));
+    const mapped: LocalPhotoFile[] = accepted.map((file) => {
+      let previewUrl: string | undefined;
+      if (!isZipFile(file) && !/\.heic$|\.heif$/i.test(file.name)) {
+        previewUrl = URL.createObjectURL(file);
+        createdObjectUrlsRef.current.push(previewUrl);
+      }
+      return {
+        id: `${file.name}-${file.size}-${Math.random().toString(36).slice(2, 8)}`,
+        file,
+        previewUrl,
+      };
+    });
 
     setLocalPhotos((prev) => [...prev, ...mapped]);
     e.target.value = "";
   };
 
   const removeLocalPhoto = (id: string) => {
-    setLocalPhotos((prev) => prev.filter((p) => p.id !== id));
+    setLocalPhotos((prev) => {
+      const target = prev.find((p) => p.id === id);
+      if (target?.previewUrl) {
+        URL.revokeObjectURL(target.previewUrl);
+      }
+      return prev.filter((p) => p.id !== id);
+    });
+  };
+
+  const clearAllLocalPhotos = () => {
+    setLocalPhotos((prev) => {
+      for (const p of prev) {
+        if (p.previewUrl) URL.revokeObjectURL(p.previewUrl);
+      }
+      return [];
+    });
   };
 
   const uploadPhotosToSupabase = async (): Promise<string[]> => {
@@ -396,6 +445,7 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
           size: activeCatalogProduct?.size ?? size,
           pageCount: activeCatalogProduct?.page_count ?? pageCount,
           coverColor,
+          coverImageStyle: isCustomPhotoZine ? coverImageStyle : "none",
           layoutTheme,
           printColorMode,
           coverTitle: resolvedTitle,
@@ -753,6 +803,84 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
               );
             })}
           </div>
+
+          {/* Pilihan Gaya Foto Cover Depan (Polos / Berbingkai / Full) */}
+          {isCustomPhotoZine && (
+            <div className="pt-4 border-t border-pine/15 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <p className="text-xs font-bold uppercase tracking-wider text-pine">
+                    Gaya Foto pada Cover Depan
+                  </p>
+                  <p className="text-[11px] text-muted mt-0.5">
+                    Pilih apakah cover depan cukup tipografi polos atau ingin menampilkan 1 foto pilihanmu (tanpa tambahan biaya).
+                  </p>
+                </div>
+                <span className="text-[10px] font-mono uppercase tracking-wider text-pine bg-ivory border border-pine/25 px-2 py-0.5">
+                  Tanpa Biaya Tambahan
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                {COVER_IMAGE_STYLES.map((opt) => {
+                  const selected = coverImageStyle === opt.id;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => {
+                        setCoverImageStyle(opt.id);
+                        setSidebarPreviewTab("cover");
+                      }}
+                      className={`p-3.5 text-left border flex items-start gap-3 transition-all cursor-pointer ${
+                        selected
+                          ? "bg-ivory border-pine ring-1 ring-pine/30"
+                          : "bg-offwhite border-pine/30 hover:border-pine"
+                      }`}
+                    >
+                      {/* Mini Visual Diagram */}
+                      <span
+                        className="mt-0.5 w-8 h-10 border border-pine/35 shrink-0 relative overflow-hidden flex flex-col items-center justify-center p-1"
+                        style={{ backgroundColor: activeCover.hex }}
+                        aria-hidden="true"
+                      >
+                        {opt.id === "none" && (
+                          <span className="w-4 h-0.5 bg-pine/75 rounded-full" />
+                        )}
+                        {opt.id === "framed" && (
+                          <span className="w-5 h-6 bg-pine/65 border border-ivory/80" />
+                        )}
+                        {opt.id === "full" && (
+                          <span className="absolute inset-0 bg-pine/75 flex items-center justify-center">
+                            <span className="w-4 h-0.5 bg-ivory/90 rounded-full" />
+                          </span>
+                        )}
+                      </span>
+
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center justify-between gap-1.5">
+                          <span className="font-semibold text-xs text-pine leading-snug">
+                            {opt.label}
+                          </span>
+                          {selected && <Check className="w-3.5 h-3.5 text-pine shrink-0" />}
+                        </div>
+                        <p className="text-[11px] text-muted mt-1 leading-relaxed">
+                          {opt.description}
+                        </p>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {coverImageStyle !== "none" && (
+                <p className="text-[11px] text-muted bg-ivory border border-pine/15 px-3 py-2">
+                  Tip: Tulis nama file foto yang ingin dijadikan cover pada kolom{" "}
+                  <strong>Catatan Urutan Foto</strong> di Langkah 05, atau serahkan ke tim layout kami untuk memilihkan foto terbaik.
+                </p>
+              )}
+            </div>
+          )}
         </section>
         )}
 
@@ -1076,7 +1204,7 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
                         if (localPhotos.length > 1) {
                           setConfirmClearPhotos(true);
                         } else {
-                          setLocalPhotos([]);
+                          clearAllLocalPhotos();
                         }
                       }}
                       className="text-red-700 hover:underline font-semibold cursor-pointer"
@@ -1324,36 +1452,90 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
               />
             ) : !isCustomPhotoZine || sidebarPreviewTab === "cover" ? (
               <div
-                className={`relative border border-pine/25 shadow-sm transition-all duration-300 flex flex-col justify-between px-5 pt-6 pb-4 ${size === "A6" ? "w-44 h-60" : "w-52 h-72"
-                  }`}
+                className={`relative border border-pine/25 shadow-sm transition-all duration-300 flex flex-col justify-between overflow-hidden ${
+                  isCustomPhotoZine && coverImageStyle === "full" ? "px-5 pt-6 pb-4" : "px-5 pt-6 pb-4"
+                } ${size === "A6" ? "w-44 h-60" : "w-52 h-72"}`}
                 style={{
                   backgroundColor: activeCover.hex,
-                  color: activeCover.textHex,
+                  color:
+                    isCustomPhotoZine && coverImageStyle === "full"
+                      ? "#FAF8F3"
+                      : activeCover.textHex,
                 }}
               >
+                {/* Full-Bleed Photo Layer Preview */}
+                {isCustomPhotoZine && coverImageStyle === "full" && (
+                  <>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={coverPreviewPhotoUrl}
+                      alt="Simulasi foto penuh cover depan"
+                      className={`absolute inset-0 w-full h-full object-cover ${
+                        printColorMode === "bw" ? "grayscale contrast-105" : ""
+                      }`}
+                    />
+                    <div
+                      className="absolute inset-0 bg-gradient-to-b from-charcoal/45 via-charcoal/20 to-charcoal/55"
+                      aria-hidden="true"
+                    />
+                  </>
+                )}
+
                 {/* Simulated saddle-stitch spine thread on left edge */}
                 <div
-                  className="absolute left-2 top-4 bottom-4 w-[2px] opacity-75"
+                  className="absolute left-2 top-4 bottom-4 w-[2px] opacity-75 z-10"
                   style={{
-                    backgroundImage: `repeating-linear-gradient(to bottom, ${activeCover.textHex} 0px, ${activeCover.textHex} 8px, transparent 8px, transparent 15px)`,
+                    backgroundImage: `repeating-linear-gradient(to bottom, ${
+                      isCustomPhotoZine && coverImageStyle === "full"
+                        ? "#FAF8F3"
+                        : activeCover.textHex
+                    } 0px, ${
+                      isCustomPhotoZine && coverImageStyle === "full"
+                        ? "#FAF8F3"
+                        : activeCover.textHex
+                    } 8px, transparent 8px, transparent 15px)`,
                   }}
                   aria-hidden="true"
                 />
 
                 {/* Editorial Cover Title & Subtitle */}
-                <div className="pl-2.5 space-y-2">
-                  <p className="font-serif text-lg sm:text-xl font-semibold leading-snug break-words">
+                <div className="relative z-10 pl-2.5 space-y-1.5">
+                  <p className="font-serif text-base sm:text-lg font-semibold leading-snug break-words">
                     {coverTitle.trim() || "Sore di Yogyakarta Vol. 1"}
                   </p>
-                  <p className="text-[10px] opacity-80 leading-relaxed line-clamp-3">
-                    {colophonText.trim() ||
-                      "Catatan kecil perjalanan, kopi sore, dan sudut kota yang tak ingin lupa."}
-                  </p>
+                  {(!isCustomPhotoZine || coverImageStyle !== "framed") && (
+                    <p className="text-[10px] opacity-85 leading-relaxed line-clamp-2">
+                      {colophonText.trim() ||
+                        "Catatan kecil perjalanan, kopi sore, dan sudut kota yang tak ingin lupa."}
+                    </p>
+                  )}
                 </div>
 
+                {/* Framed (Not Full) Photo Window Preview */}
+                {isCustomPhotoZine && coverImageStyle === "framed" && (
+                  <div className="relative z-10 pl-2.5 my-2 flex-1 min-h-0 flex items-center justify-center">
+                    <div className="w-full h-full max-h-[120px] border border-pine/25 bg-offwhite p-1 shadow-xs overflow-hidden">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={coverPreviewPhotoUrl}
+                        alt="Simulasi foto berbingkai cover depan"
+                        className={`w-full h-full object-cover ${
+                          printColorMode === "bw" ? "grayscale contrast-105" : ""
+                        }`}
+                      />
+                    </div>
+                  </div>
+                )}
+
                 {/* Small Centered Horizontal Brand Logo at Bottom */}
-                <div className="pl-2 flex items-center justify-center pt-2">
-                  <div className="inline-flex items-center gap-1 select-none">
+                <div className="relative z-10 pl-2 flex items-center justify-center pt-2">
+                  <div
+                    className={`inline-flex items-center gap-1 select-none ${
+                      isCustomPhotoZine && coverImageStyle === "full"
+                        ? "brightness-0 invert opacity-95"
+                        : ""
+                    }`}
+                  >
                     <BrandEmblem className="w-4 h-4 shrink-0" />
                     <div className="flex flex-col leading-none">
                       <span className="font-sans text-[10px] font-extrabold tracking-tight leading-none">
@@ -1409,6 +1591,12 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
             )}
             {isCustomPhotoZine && (
               <>
+                <div className="flex justify-between gap-2">
+                  <dt className="text-muted">Gaya Cover</dt>
+                  <dd className="font-semibold text-charcoal text-right">
+                    {getCoverImageStyleMeta(coverImageStyle).shortLabel}
+                  </dd>
+                </div>
                 <div className="flex justify-between gap-2">
                   <dt className="text-muted">Template</dt>
                   <dd className="font-semibold text-charcoal text-right">{activeTheme.name}</dd>
@@ -1562,7 +1750,7 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
         variant="danger"
         onCancel={() => setConfirmClearPhotos(false)}
         onConfirm={() => {
-          setLocalPhotos([]);
+          clearAllLocalPhotos();
           setPhotoSelectionWarning(null);
           setConfirmClearPhotos(false);
         }}

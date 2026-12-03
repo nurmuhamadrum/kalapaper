@@ -18,6 +18,7 @@ import {
   PAYMENT_STATUS_META,
   formatIDR,
   getCoverColorMeta,
+  getCoverImageStyleMeta,
   getLayoutThemeMeta,
 } from "@/lib/catalog";
 import { saveRecentOrder } from "@/lib/recent-orders";
@@ -218,7 +219,8 @@ export function OrderSuccessClient() {
                 <div>
                   <dt className="text-muted">Cover &amp; Tema</dt>
                   <dd className="font-medium text-charcoal">
-                    {getCoverColorMeta(item.cover_color).name} •{" "}
+                    {getCoverColorMeta(item.cover_color).name} (
+                    {getCoverImageStyleMeta(item.cover_image_style).shortLabel}) •{" "}
                     {getLayoutThemeMeta(item.layout_theme).name}
                   </dd>
                 </div>

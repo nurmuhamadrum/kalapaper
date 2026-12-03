@@ -797,6 +797,15 @@ export function generateAutoLayout(
   const defaultPhotoFilter: PhotoFilterId =
     item.print_color_mode === "bw" ? "bw" : "none";
 
+  const resolvedCoverImageStyle =
+    existingCover?.imageStyle ?? item.cover_image_style ?? "none";
+  const resolvedCoverPhotoId =
+    existingCover?.photoId !== undefined
+      ? existingCover.photoId
+      : resolvedCoverImageStyle !== "none"
+        ? (photos[0]?.id ?? null)
+        : null;
+
   const cover: CoverLayoutConfig = {
     title: existingCover?.title ?? item.cover_title ?? "Untitled Story",
     subtitle: existingCover?.subtitle ?? "",
@@ -808,6 +817,14 @@ export function generateAutoLayout(
     inkOnlyPrint: existingCover?.inkOnlyPrint ?? true,
     showFoldAndStitchMarks: existingCover?.showFoldAndStitchMarks ?? true,
     a6CoverCopies: existingCover?.a6CoverCopies ?? 1,
+    imageStyle: resolvedCoverImageStyle,
+    photoId: resolvedCoverPhotoId,
+    imageZoom: existingCover?.imageZoom ?? 100,
+    imagePosX: existingCover?.imagePosX ?? 50,
+    imagePosY: existingCover?.imagePosY ?? 50,
+    imageFilter: existingCover?.imageFilter ?? defaultPhotoFilter,
+    imageTextTone: existingCover?.imageTextTone ?? "light",
+    imageOverlay: existingCover?.imageOverlay ?? "soft",
   };
 
   // Tahap 1: Pasangkan foto landscape berdua per halaman sesuai urutan foto

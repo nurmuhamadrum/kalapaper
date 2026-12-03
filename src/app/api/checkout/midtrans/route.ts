@@ -16,6 +16,7 @@ import {
 } from "@/lib/supabase/server";
 import type {
   CoverColorId,
+  CoverImageStyle,
   LayoutThemeId,
   PageCount,
   PhotoSource,
@@ -29,6 +30,7 @@ interface CheckoutRequestBody {
   size: ZineSize | string;
   pageCount: PageCount | number;
   coverColor: CoverColorId;
+  coverImageStyle?: CoverImageStyle;
   layoutTheme: LayoutThemeId;
   printColorMode?: PrintColorMode;
   coverTitle: string;
@@ -257,6 +259,10 @@ export async function POST(request: NextRequest) {
 
       const printColorMode: PrintColorMode =
         body.printColorMode === "bw" ? "bw" : "color";
+      const coverImageStyle: CoverImageStyle =
+        body.coverImageStyle === "full" || body.coverImageStyle === "framed"
+          ? body.coverImageStyle
+          : "none";
       const baseCustomerNotes = body.customerNotes?.trim() || null;
 
       const baseItemPayload = {
@@ -281,20 +287,26 @@ export async function POST(request: NextRequest) {
       const { error: itemError } = await supabaseAdmin.from("order_items").insert({
         ...baseItemPayload,
         print_color_mode: printColorMode,
+        cover_image_style: coverImageStyle,
       });
 
       let finalItemError = itemError;
 
       if (finalItemError) {
-        const missingColorColumn =
+        const missingOptionalCol =
           finalItemError.code === "42703" ||
-          finalItemError.message.toLowerCase().includes("print_color_mode");
+          /print_color_mode|cover_image_style/i.test(finalItemError.message);
 
-        if (missingColorColumn) {
+        if (missingOptionalCol) {
+          const tags: string[] = [];
+          if (printColorMode === "bw") tags.push("[Cetak Hitam Putih / B&W]");
+          if (coverImageStyle === "full") tags.push("[Cover Foto Full]");
+          if (coverImageStyle === "framed") tags.push("[Cover Foto Berbingkai]");
           const fallbackNotes =
-            printColorMode === "bw"
-              ? `[Cetak Hitam Putih / B&W]${baseCustomerNotes ? ` ${baseCustomerNotes}` : ""}`
+            tags.length > 0
+              ? `${tags.join(" ")}${baseCustomerNotes ? ` ${baseCustomerNotes}` : ""}`
               : baseCustomerNotes;
+
           const { error: retryError } = await supabaseAdmin
             .from("order_items")
             .insert({

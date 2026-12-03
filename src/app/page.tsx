@@ -38,6 +38,12 @@ const GALLERY_ITEMS = [
     caption: "Format saku A6 dan editorial A5, ringkas dibawa dan awet disimpan di rak.",
     aspect: "aspect-[4/3]",
   },
+  {
+    src: "/images/gallery-cover-full.jpg",
+    alt: "Contoh photo zine Kalapaper dengan cover foto penuh (full bleed) dan cover foto berbingkai jilid jahit tangan",
+    caption: "Opsi cover foto penuh (full bleed) maupun foto berbingkai dengan jahit benang punggung.",
+    aspect: "aspect-[4/3]",
+  },
 ];
 
 const FAQ_ITEMS = [

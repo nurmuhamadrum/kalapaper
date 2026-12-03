@@ -31,6 +31,7 @@ import {
   PAYMENT_STATUS_META,
   formatIDR,
   getCoverColorMeta,
+  getCoverImageStyleMeta,
   getLayoutThemeMeta,
 } from "@/lib/catalog";
 import { createClient } from "@/lib/supabase/client";
@@ -989,6 +990,12 @@ export function AdminDashboardClient({
                               <div>
                                 <dt className="text-muted">Judul Cover Depan</dt>
                                 <dd className="font-bold text-pine">&ldquo;{item.cover_title}&rdquo;</dd>
+                              </div>
+                              <div>
+                                <dt className="text-muted">Gaya Cover Depan</dt>
+                                <dd className="font-semibold text-charcoal">
+                                  {getCoverImageStyleMeta(item.cover_image_style).label}
+                                </dd>
                               </div>
                               {item.colophon_text && (
                                 <div className="sm:col-span-2">

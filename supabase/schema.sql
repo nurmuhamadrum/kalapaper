@@ -105,6 +105,9 @@ CREATE TABLE IF NOT EXISTS public.order_items (
   cover_color TEXT NOT NULL CHECK (
     cover_color IN ('kuning', 'biru', 'hijau', 'merah_muda')
   ),
+  cover_image_style TEXT NOT NULL DEFAULT 'none' CHECK (
+    cover_image_style IN ('none', 'framed', 'full')
+  ),
   layout_theme TEXT NOT NULL CHECK (
     layout_theme IN ('minimalist_editorial', 'photo_walk', 'couple_anniversary', 'film_strip')
   ),
@@ -238,6 +241,7 @@ BEGIN
             'size', oi.size,
             'page_count', oi.page_count,
             'cover_color', oi.cover_color,
+            'cover_image_style', COALESCE(oi.cover_image_style, 'none'),
             'layout_theme', oi.layout_theme,
             'print_color_mode', COALESCE(oi.print_color_mode, 'color'),
             'cover_title', oi.cover_title,

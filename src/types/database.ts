@@ -37,6 +37,10 @@ export type PhotoSource = "upload" | "gdrive";
 
 export type PrintColorMode = "color" | "bw";
 
+export type CoverImageStyle = "none" | "framed" | "full";
+export type CoverTextTone = "light" | "dark";
+export type CoverImageOverlay = "none" | "soft" | "medium";
+
 export type PageTemplateId =
   | "title_page"
   | "single_editorial"
@@ -92,6 +96,14 @@ export interface CoverLayoutConfig {
   inkOnlyPrint: boolean;
   showFoldAndStitchMarks: boolean;
   a6CoverCopies: 1 | 2;
+  imageStyle?: CoverImageStyle;
+  photoId?: string | null;
+  imageZoom?: number;
+  imagePosX?: number;
+  imagePosY?: number;
+  imageFilter?: PhotoFilterId;
+  imageTextTone?: CoverTextTone;
+  imageOverlay?: CoverImageOverlay;
 }
 
 export interface ZineLayoutConfig {
@@ -135,6 +147,7 @@ export interface OrderItem {
   size: ZineSize;
   page_count: PageCount;
   cover_color: CoverColorId;
+  cover_image_style?: CoverImageStyle;
   layout_theme: LayoutThemeId;
   print_color_mode?: PrintColorMode;
   cover_title: string;
@@ -188,6 +201,7 @@ export interface OrderTrackingPayload {
     size: ZineSize;
     page_count: PageCount;
     cover_color: CoverColorId;
+    cover_image_style?: CoverImageStyle;
     layout_theme: LayoutThemeId;
     print_color_mode?: PrintColorMode;
     cover_title: string;

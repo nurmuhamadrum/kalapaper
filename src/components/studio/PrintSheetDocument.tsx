@@ -117,6 +117,7 @@ export function PrintSheetDocument({
                 size="A6"
                 mode="print"
                 orderCode={orderCode}
+                photoMap={photoMap}
               />
             </div>
 
@@ -142,6 +143,7 @@ export function PrintSheetDocument({
                   size="A6"
                   mode="print"
                   orderCode={orderCode}
+                  photoMap={photoMap}
                 />
               ) : (
                 <div className="w-full h-full bg-white" />
@@ -162,6 +164,7 @@ export function PrintSheetDocument({
               size={item.size}
               mode="print"
               orderCode={orderCode}
+              photoMap={photoMap}
             />
           </div>
         )}

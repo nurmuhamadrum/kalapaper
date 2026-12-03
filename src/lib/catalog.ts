@@ -1,5 +1,6 @@
 import type {
   CoverColorId,
+  CoverImageStyle,
   LayoutThemeId,
   OrderStatus,
   PageCount,
@@ -228,6 +229,38 @@ export interface LayoutThemeOption {
   tagline: string;
   description: string;
   bestFor: string;
+}
+
+export const COVER_IMAGE_STYLES: Array<{
+  id: CoverImageStyle;
+  label: string;
+  shortLabel: string;
+  description: string;
+}> = [
+  {
+    id: "none",
+    label: "Tipografi Polos",
+    shortLabel: "Polos",
+    description: "Cover kertas bertekstur polos dengan judul editorial di depan.",
+  },
+  {
+    id: "framed",
+    label: "Foto Berbingkai (Tidak Full)",
+    shortLabel: "Foto Berbingkai",
+    description: "Satu foto pilihan dicetak berbingkai rapi dengan tepi warna kertas cover.",
+  },
+  {
+    id: "full",
+    label: "Foto Penuh (Full Bleed)",
+    shortLabel: "Foto Full",
+    description: "Foto pilihan memenuhi seluruh halaman cover depan dari tepi ke tepi.",
+  },
+];
+
+export function getCoverImageStyleMeta(style?: CoverImageStyle | string | null) {
+  return (
+    COVER_IMAGE_STYLES.find((s) => s.id === style) ?? COVER_IMAGE_STYLES[0]
+  );
 }
 
 export const LAYOUT_THEMES: LayoutThemeOption[] = [

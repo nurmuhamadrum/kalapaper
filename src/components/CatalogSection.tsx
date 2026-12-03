@@ -32,9 +32,12 @@ function getCatalogBookImage(
   size: string,
   pageCount: number,
   color: CoverColorId,
-  viewMode: "cover" | "open"
+  viewMode: "cover" | "open" | "full"
 ): string {
   const prefix = size === "A6" ? "zine-a6" : "zine";
+  if (viewMode === "full") {
+    return `/images/catalog/${prefix}-cover-full.jpg`;
+  }
   if (viewMode === "open") {
     return `/images/catalog/${prefix}-open-${color}.jpg`;
   }
@@ -59,7 +62,7 @@ function CatalogProductCard({
   const [selectedColor, setSelectedColor] = useState<CoverColorId>(
     DEFAULT_CARD_COLORS[index % DEFAULT_CARD_COLORS.length]
   );
-  const [viewMode, setViewMode] = useState<"cover" | "open">("cover");
+  const [viewMode, setViewMode] = useState<"cover" | "open" | "full">("cover");
   const [isDescOpen, setIsDescOpen] = useState(false);
 
   const kind = resolveProductKind(product);
@@ -71,7 +74,9 @@ function CatalogProductCard({
   const orderHref = isZine
     ? `/order?product=${encodeURIComponent(product.slug)}&size=${encodeURIComponent(
         product.size
-      )}&pages=${product.page_count}&color=${selectedColor}`
+      )}&pages=${product.page_count}&color=${selectedColor}${
+        viewMode === "full" ? "&coverStyle=full" : ""
+      }`
     : `/order?product=${encodeURIComponent(product.slug)}`;
 
   const selectedColorObj =
@@ -99,7 +104,9 @@ function CatalogProductCard({
             src={bookImageSrc}
             alt={
               isZine
-                ? `${product.name} ${viewMode === "open" ? "tampilan halaman terbuka" : "cover depan"} warna ${selectedColorObj.name} (${dimensionShort})`
+                ? viewMode === "full"
+                  ? `${product.name} contoh cover foto penuh (full bleed) (${dimensionShort})`
+                  : `${product.name} ${viewMode === "open" ? "tampilan halaman terbuka" : "cover depan"} warna ${selectedColorObj.name} (${dimensionShort})`
                 : product.name
             }
             fill
@@ -229,6 +236,22 @@ function CatalogProductCard({
               }`}
             >
               Dibuka
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={viewMode === "full"}
+              onClick={() => {
+                setViewMode("full");
+                setIsDescOpen(false);
+              }}
+              className={`px-3 py-1 rounded-full transition-colors cursor-pointer ${
+                viewMode === "full"
+                  ? "bg-pine text-ivory"
+                  : "text-muted hover:text-pine"
+              }`}
+            >
+              Foto Full
             </button>
           </div>
         </div>

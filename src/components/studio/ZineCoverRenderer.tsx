@@ -1,29 +1,79 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
+import { ImagePlus } from "lucide-react";
 import { BrandLogo } from "@/components/BrandLogo";
 import { getCoverColorMeta } from "@/lib/catalog";
-import type { CoverLayoutConfig, ZineSize } from "@/types/database";
+import type { StudioPhoto } from "@/lib/studio/imposition";
+import type {
+  CoverImageOverlay,
+  CoverImageStyle,
+  CoverLayoutConfig,
+  PhotoFilterId,
+  ZineSize,
+} from "@/types/database";
 
 interface ZineCoverRendererProps {
   cover: CoverLayoutConfig;
   size: ZineSize;
   mode: "editor" | "print" | "thumb";
   orderCode?: string;
+  photoMap?: Record<string, StudioPhoto>;
+  onDropCoverPhoto?: (photoId: string) => void;
+}
+
+function getCoverFilterCss(filter?: PhotoFilterId): string | undefined {
+  if (filter === "bw") return "grayscale(100%) contrast(1.06)";
+  if (filter === "warm") return "sepia(0.18) saturate(1.12) contrast(1.02)";
+  return undefined;
+}
+
+function getFullOverlayClass(overlay: CoverImageOverlay): string {
+  if (overlay === "none") return "";
+  if (overlay === "medium") {
+    return "bg-gradient-to-b from-charcoal/55 via-charcoal/35 to-charcoal/65";
+  }
+  return "bg-gradient-to-b from-charcoal/35 via-charcoal/15 to-charcoal/45";
 }
 
 export function ZineCoverRenderer({
   cover,
   size,
   mode,
+  photoMap,
+  onDropCoverPhoto,
 }: ZineCoverRendererProps) {
+  const [dragOver, setDragOver] = useState(false);
+
   const colorMeta = getCoverColorMeta(cover.coverColor);
   const isPrint = mode === "print";
+  const isEditor = mode === "editor";
   const useInkOnly = isPrint && cover.inkOnlyPrint;
   const isA6 = size === "A6";
 
+  const imageStyle: CoverImageStyle = cover.imageStyle ?? "none";
+  const coverPhoto =
+    imageStyle !== "none" && cover.photoId && photoMap
+      ? photoMap[cover.photoId] ?? null
+      : null;
+
+  const isFullPhotoActive = imageStyle === "full" && Boolean(coverPhoto);
+  const isLightText =
+    isFullPhotoActive && (cover.imageTextTone ?? "light") === "light";
+
   const backgroundColor = useInkOnly ? "#FFFFFF" : colorMeta.hex;
-  const textColor = colorMeta.textHex || "#1E4D36";
+  const baseTextColor = colorMeta.textHex || "#1E4D36";
+  const frontTextColor = isFullPhotoActive
+    ? isLightText
+      ? "#FAF8F3"
+      : "#1E4D36"
+    : baseTextColor;
+
+  const zoom = cover.imageZoom ?? 100;
+  const posX = cover.imagePosX ?? 50;
+  const posY = cover.imagePosY ?? 50;
+  const filterCss = getCoverFilterCss(cover.imageFilter);
+  const overlayLevel: CoverImageOverlay = cover.imageOverlay ?? "soft";
 
   const titleSizeClass =
     cover.titleSize === "lg"
@@ -41,9 +91,36 @@ export function ZineCoverRenderer({
   const subtitleSizeClass = isA6 ? "text-[7.5px]" : "text-[9px]";
   const colophonSizeClass = isA6 ? "text-[8px]" : "text-[9.5px]";
 
+  const handleDragOver = (e: React.DragEvent) => {
+    if (!isEditor || !onDropCoverPhoto) return;
+    e.preventDefault();
+    setDragOver(true);
+  };
+
+  const handleDragLeave = () => {
+    if (dragOver) setDragOver(false);
+  };
+
+  const handleDrop = (e: React.DragEvent) => {
+    if (!isEditor || !onDropCoverPhoto) return;
+    e.preventDefault();
+    setDragOver(false);
+    const droppedPhotoId = e.dataTransfer.getData("text/kalapaper-photo-id");
+    if (droppedPhotoId) {
+      onDropCoverPhoto(droppedPhotoId);
+    }
+  };
+
+  const imgStyle: React.CSSProperties = {
+    objectPosition: `${posX}% ${posY}%`,
+    transform: zoom !== 100 ? `scale(${zoom / 100})` : undefined,
+    transformOrigin: `${posX}% ${posY}%`,
+    filter: filterCss,
+  };
+
   return (
     <div
-      style={{ backgroundColor, color: textColor }}
+      style={{ backgroundColor, color: baseTextColor }}
       className="relative w-full h-full grid grid-cols-2 overflow-hidden select-none"
     >
       {/* SISI KIRI: COVER BELAKANG (BACK COVER) */}
@@ -76,63 +153,169 @@ export function ZineCoverRenderer({
       </div>
 
       {/* SISI KANAN: COVER DEPAN (FRONT COVER) */}
-      <div className="relative h-full flex flex-col justify-between px-[11%] py-[10%] text-center">
+      <div
+        onDragOver={handleDragOver}
+        onDragLeave={handleDragLeave}
+        onDrop={handleDrop}
+        style={{ color: frontTextColor }}
+        className={`relative h-full flex flex-col justify-between px-[11%] py-[10%] text-center overflow-hidden ${
+          dragOver ? "ring-2 ring-inset ring-turmeric" : ""
+        }`}
+      >
+        {/* LAYER FOTO FULL BLEED */}
+        {isFullPhotoActive && coverPhoto && (
+          <>
+            <div className="absolute inset-0 overflow-hidden z-0">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={coverPhoto.url}
+                alt={cover.title || "Foto cover depan"}
+                loading={isPrint ? "eager" : "lazy"}
+                decoding={isPrint ? "sync" : "async"}
+                className="w-full h-full object-cover"
+                style={imgStyle}
+              />
+            </div>
+            {overlayLevel !== "none" && (
+              <div
+                className={`pointer-events-none absolute inset-0 z-0 ${getFullOverlayClass(
+                  overlayLevel
+                )}`}
+              />
+            )}
+          </>
+        )}
+
         {/* Garis bantu punggung / lipatan + 3 titik tusuk jahit */}
         {cover.showFoldAndStitchMarks && (
-          <div className="pointer-events-none absolute left-0 top-0 bottom-0 -translate-x-1/2 flex flex-col items-center justify-between z-10">
-            {/* Tanda lipat atas */}
+          <div className="pointer-events-none absolute left-0 top-0 bottom-0 -translate-x-1/2 flex flex-col items-center justify-between z-20">
             <span className="w-[1px] h-[3.5mm] bg-[#1E4D36]/55" />
-
-            {/* 3 titik lubang jarum jahit sadel (25%, 50%, 75%) */}
             <div className="flex-1 flex flex-col items-center justify-evenly py-[18%]">
               <span className="w-[1.3mm] h-[1.3mm] rounded-full border border-[#1E4D36]/60 bg-white/70" />
               <span className="w-[1.3mm] h-[1.3mm] rounded-full border border-[#1E4D36]/60 bg-white/70" />
               <span className="w-[1.3mm] h-[1.3mm] rounded-full border border-[#1E4D36]/60 bg-white/70" />
             </div>
-
-            {/* Tanda lipat bawah */}
             <span className="w-[1px] h-[3.5mm] bg-[#1E4D36]/55" />
           </div>
         )}
 
         {/* Garis bantu lipat tipis di editor */}
-        {mode === "editor" && (
-          <div className="pointer-events-none absolute left-0 top-0 bottom-0 w-px border-l border-dashed border-[#1E4D36]/35" />
+        {isEditor && (
+          <div className="pointer-events-none absolute left-0 top-0 bottom-0 w-px border-l border-dashed border-[#1E4D36]/35 z-20" />
         )}
 
-        {/* Spacer atas */}
-        <div className={cover.titleAlign === "top" ? "pt-[8%]" : "flex-1"} />
-
-        {/* Judul & Subjudul Utama */}
-        <div className="space-y-2">
-          <h1
-            className={`font-serif font-bold leading-tight tracking-tight break-words ${titleSizeClass}`}
-          >
-            {cover.title || "Untitled Story"}
-          </h1>
-          {cover.subtitle?.trim() && (
-            <p
-              className={`font-sans uppercase tracking-[0.2em] font-semibold opacity-75 ${subtitleSizeClass}`}
-            >
-              {cover.subtitle}
-            </p>
-          )}
-        </div>
-
-        {/* Spacer bawah + Logo Horizontal Kalapaper kecil di bawah tengah */}
-        <div className="flex-1 flex flex-col justify-end items-center pb-[2%]">
-          {cover.showLogo && (
+        {/* KONTEN COVER DEPAN */}
+        {imageStyle === "framed" ? (
+          /* MODE FOTO BERBINGKAI (TIDAK FULL) */
+          <>
             <div
-              className={
-                isA6
-                  ? "scale-[0.52] origin-bottom opacity-90"
-                  : "scale-[0.62] origin-bottom opacity-90"
-              }
+              className={`relative z-10 space-y-1 ${
+                cover.titleAlign === "top" ? "pt-[1%]" : "pt-[3%]"
+              }`}
             >
-              <BrandLogo variant="horizontal" showSubtext={false} size="sm" />
+              <h1
+                className={`font-serif font-bold leading-tight tracking-tight break-words ${titleSizeClass}`}
+              >
+                {cover.title || "Untitled Story"}
+              </h1>
+              {cover.subtitle?.trim() && (
+                <p
+                  className={`font-sans uppercase tracking-[0.2em] font-semibold opacity-75 ${subtitleSizeClass}`}
+                >
+                  {cover.subtitle}
+                </p>
+              )}
             </div>
-          )}
-        </div>
+
+            <div className="relative z-10 flex-1 min-h-0 flex items-center justify-center py-[6%]">
+              <div className="w-full h-full max-h-full bg-white p-[3%] border border-[#1E4D36]/25 shadow-xs overflow-hidden flex items-center justify-center">
+                {coverPhoto ? (
+                  <div className="w-full h-full overflow-hidden">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={coverPhoto.url}
+                      alt={cover.title || "Foto cover berbingkai"}
+                      loading={isPrint ? "eager" : "lazy"}
+                      decoding={isPrint ? "sync" : "async"}
+                      className="w-full h-full object-cover"
+                      style={imgStyle}
+                    />
+                  </div>
+                ) : (
+                  <div className="w-full h-full bg-ivory/80 border border-dashed border-pine/30 flex flex-col items-center justify-center p-3 gap-1.5 text-pine/70">
+                    <ImagePlus className="w-5 h-5" />
+                    {isEditor && (
+                      <span className="text-[10px] font-mono leading-snug">
+                        Klik atau tarik foto dari Bank Foto untuk Cover
+                      </span>
+                    )}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <div className="relative z-10 flex flex-col justify-end items-center pb-[1%]">
+              {cover.showLogo && (
+                <div
+                  className={
+                    isA6
+                      ? "scale-[0.48] origin-bottom opacity-90"
+                      : "scale-[0.58] origin-bottom opacity-90"
+                  }
+                >
+                  <BrandLogo variant="horizontal" showSubtext={false} size="sm" />
+                </div>
+              )}
+            </div>
+          </>
+        ) : (
+          /* MODE POLOS ATAU FOTO FULL BLEED */
+          <>
+            <div className={cover.titleAlign === "top" ? "pt-[8%]" : "flex-1"} />
+
+            <div className="relative z-10 space-y-2">
+              <h1
+                className={`font-serif font-bold leading-tight tracking-tight break-words ${titleSizeClass} ${
+                  isLightText ? "drop-shadow-[0_1px_4px_rgba(0,0,0,0.45)]" : ""
+                }`}
+              >
+                {cover.title || "Untitled Story"}
+              </h1>
+              {cover.subtitle?.trim() && (
+                <p
+                  className={`font-sans uppercase tracking-[0.2em] font-semibold ${
+                    isLightText
+                      ? "opacity-90 drop-shadow-[0_1px_3px_rgba(0,0,0,0.45)]"
+                      : "opacity-75"
+                  } ${subtitleSizeClass}`}
+                >
+                  {cover.subtitle}
+                </p>
+              )}
+
+              {imageStyle === "full" && !coverPhoto && isEditor && (
+                <div className="mt-4 mx-auto max-w-[180px] border border-dashed border-pine/40 bg-ivory/75 p-2.5 text-[10px] font-mono text-pine/80 flex flex-col items-center gap-1">
+                  <ImagePlus className="w-4 h-4" />
+                  <span>Klik / tarik foto dari Bank Foto untuk Cover Full</span>
+                </div>
+              )}
+            </div>
+
+            <div className="relative z-10 flex-1 flex flex-col justify-end items-center pb-[2%]">
+              {cover.showLogo && (
+                <div
+                  className={`${
+                    isA6
+                      ? "scale-[0.52] origin-bottom opacity-90"
+                      : "scale-[0.62] origin-bottom opacity-90"
+                  } ${isLightText ? "brightness-0 invert opacity-95" : ""}`}
+                >
+                  <BrandLogo variant="horizontal" showSubtext={false} size="sm" />
+                </div>
+              )}
+            </div>
+          </>
+        )}
       </div>
     </div>
   );

@@ -47,7 +47,11 @@ export async function GET(request: NextRequest) {
       const payload = data as OrderTrackingPayload;
       if (
         payload.items.length > 0 &&
-        payload.items.some((it) => it.print_color_mode === undefined) &&
+        payload.items.some(
+          (it) =>
+            it.print_color_mode === undefined ||
+            it.cover_image_style === undefined
+        ) &&
         process.env.SUPABASE_SERVICE_ROLE_KEY
       ) {
         const adminClient = createAdminSupabaseClient();
@@ -60,7 +64,7 @@ export async function GET(request: NextRequest) {
         if (orderMeta?.id) {
           const { data: itemModes, error: modeErr } = await adminClient
             .from("order_items")
-            .select("print_color_mode")
+            .select("print_color_mode, cover_image_style")
             .eq("order_id", orderMeta.id)
             .order("created_at", { ascending: true });
 
@@ -69,6 +73,11 @@ export async function GET(request: NextRequest) {
               ...it,
               print_color_mode:
                 itemModes[idx]?.print_color_mode === "bw" ? "bw" : "color",
+              cover_image_style:
+                itemModes[idx]?.cover_image_style === "full" ||
+                itemModes[idx]?.cover_image_style === "framed"
+                  ? itemModes[idx].cover_image_style
+                  : "none",
             }));
           }
         }
@@ -96,6 +105,7 @@ export async function GET(request: NextRequest) {
             size,
             page_count,
             cover_color,
+            cover_image_style,
             layout_theme,
             print_color_mode,
             cover_title,
@@ -139,7 +149,7 @@ export async function GET(request: NextRequest) {
       if (
         orderErr &&
         (orderErr.code === "42703" ||
-          orderErr.message.toLowerCase().includes("print_color_mode"))
+          /print_color_mode|cover_image_style/i.test(orderErr.message))
       ) {
         const retry = await adminClient
           .from("orders")
@@ -183,6 +193,10 @@ export async function GET(request: NextRequest) {
           size: item.size,
           page_count: item.page_count,
           cover_color: item.cover_color,
+          cover_image_style:
+            item.cover_image_style === "full" || item.cover_image_style === "framed"
+              ? item.cover_image_style
+              : "none",
           layout_theme: item.layout_theme,
           print_color_mode: item.print_color_mode === "bw" ? "bw" : "color",
           cover_title: item.cover_title,

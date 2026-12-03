@@ -20,6 +20,7 @@ import {
   PAYMENT_STATUS_META,
   formatIDR,
   getCoverColorMeta,
+  getCoverImageStyleMeta,
   getLayoutThemeMeta,
 } from "@/lib/catalog";
 import { useRecentOrders } from "@/lib/recent-orders";
@@ -425,9 +426,10 @@ export function OrderTrackerClient() {
                   </strong>
                 </div>
                 <div>
-                  <span className="text-muted block">Warna Cover 220 gsm</span>
+                  <span className="text-muted block">Cover 220 gsm</span>
                   <span className="font-semibold text-charcoal">
-                    {getCoverColorMeta(item.cover_color).name}
+                    {getCoverColorMeta(item.cover_color).name} ·{" "}
+                    {getCoverImageStyleMeta(item.cover_image_style).shortLabel}
                   </span>
                 </div>
                 <div>

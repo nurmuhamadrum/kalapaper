@@ -38,8 +38,10 @@ import { ZineCoverRenderer } from "@/components/studio/ZineCoverRenderer";
 import { ZinePageRenderer } from "@/components/studio/ZinePageRenderer";
 import {
   COVER_COLORS,
+  COVER_IMAGE_STYLES,
   LAYOUT_THEMES,
   ORDER_STATUS_META,
+  getCoverImageStyleMeta,
   getLayoutThemeMeta,
 } from "@/lib/catalog";
 import {
@@ -61,6 +63,9 @@ import {
 } from "@/lib/studio/imposition";
 import type {
   CoverColorId,
+  CoverImageOverlay,
+  CoverImageStyle,
+  CoverTextTone,
   DuplexPrintMode,
   LayoutThemeId,
   Order,
@@ -410,6 +415,12 @@ export function AdminPrintStudioClient({
     return map;
   }, [photos]);
 
+  const coverImageStyle: CoverImageStyle = layout.cover.imageStyle ?? "none";
+  const coverPhoto =
+    coverImageStyle !== "none" && layout.cover.photoId
+      ? photoMap[layout.cover.photoId] ?? null
+      : null;
+
   const usedPhotoPagesMap = useMemo(() => {
     const map: Record<string, number[]> = {};
     for (const pg of layout.pages) {
@@ -693,6 +704,32 @@ export function AdminPrintStudioClient({
       setToastMessage((curr) => (curr === msg ? null : curr));
     }, 4500);
   }, []);
+
+  const handleAssignCoverPhoto = useCallback(
+    (photoId: string | null) => {
+      applyLayoutChange((prev) => ({
+        ...prev,
+        cover: {
+          ...prev.cover,
+          photoId,
+          imageStyle:
+            photoId && (!prev.cover.imageStyle || prev.cover.imageStyle === "none")
+              ? "framed"
+              : prev.cover.imageStyle ?? "none",
+          imageFilter: prev.cover.imageFilter ?? defaultOrderFilter,
+          imageZoom: prev.cover.imageZoom ?? 100,
+          imagePosX: prev.cover.imagePosX ?? 50,
+          imagePosY: prev.cover.imagePosY ?? 50,
+          imageTextTone: prev.cover.imageTextTone ?? "light",
+          imageOverlay: prev.cover.imageOverlay ?? "soft",
+        },
+      }));
+      if (photoId) {
+        showToast("Foto dipasang pada Cover Depan.");
+      }
+    },
+    [applyLayoutChange, defaultOrderFilter, showToast]
+  );
 
   const handleThumbnailDimensionsDetected = useCallback(
     (photoId: string, width: number, height: number) => {
@@ -1686,7 +1723,9 @@ export function AdminPrintStudioClient({
                 <div className="grid grid-cols-2 gap-2">
                   {filteredPhotos.map((photo) => {
                     const pagesUsing = usedPhotoPagesMap[photo.id] ?? [];
-                    const isUsed = pagesUsing.length > 0;
+                    const isUsedOnCover =
+                      coverImageStyle !== "none" && layout.cover.photoId === photo.id;
+                    const isUsed = pagesUsing.length > 0 || isUsedOnCover;
                     const trayRes = checkPhotoPrintResolution(
                       photo,
                       initialItem.size
@@ -1699,6 +1738,10 @@ export function AdminPrintStudioClient({
                           e.dataTransfer.setData("text/kalapaper-photo-id", photo.id);
                         }}
                         onClick={() => {
+                          if (activeTab === "cover") {
+                            handleAssignCoverPhoto(photo.id);
+                            return;
+                          }
                           if (
                             activeTab === "spread" &&
                             selectedSlotIndex !== null
@@ -1711,9 +1754,11 @@ export function AdminPrintStudioClient({
                           }
                         }}
                         title={
-                          activeTab === "spread" && selectedSlotIndex !== null
-                            ? `Klik untuk pasang ke Hal ${selectedPageNumber} Slot ${selectedSlotIndex + 1}`
-                            : photo.name
+                          activeTab === "cover"
+                            ? "Klik untuk pasang sebagai Foto Cover Depan"
+                            : activeTab === "spread" && selectedSlotIndex !== null
+                              ? `Klik untuk pasang ke Hal ${selectedPageNumber} Slot ${selectedSlotIndex + 1}`
+                              : photo.name
                         }
                         className={`group relative border bg-ivory overflow-hidden cursor-grab active:cursor-grabbing ${
                           isUsed ? "border-pine/50" : "border-pine/20 hover:border-pine"
@@ -1736,7 +1781,11 @@ export function AdminPrintStudioClient({
 
                         {isUsed && (
                           <span className="absolute top-1 left-1 bg-pine text-ivory text-[9px] font-mono font-bold px-1.5 py-0.5">
-                            Hal {pagesUsing.join(",")}
+                            {isUsedOnCover && pagesUsing.length > 0
+                              ? `Cover · Hal ${pagesUsing.join(",")}`
+                              : isUsedOnCover
+                                ? "Cover"
+                                : `Hal ${pagesUsing.join(",")}`}
                           </span>
                         )}
 
@@ -1907,6 +1956,8 @@ export function AdminPrintStudioClient({
                       size={initialItem.size}
                       mode="editor"
                       orderCode={order.order_code}
+                      photoMap={photoMap}
+                      onDropCoverPhoto={handleAssignCoverPhoto}
                     />
                   </div>
                   <p className="text-[11px] text-center text-muted">
@@ -2334,6 +2385,246 @@ export function AdminPrintStudioClient({
                         ))}
                       </div>
                     </div>
+                  </div>
+
+                  <div className="pt-2 border-t border-pine/15 space-y-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="font-bold text-pine uppercase tracking-wider text-[11px]">
+                        Foto pada Cover Depan
+                      </p>
+                      {coverPhoto && (
+                        <button
+                          type="button"
+                          onClick={() => handleAssignCoverPhoto(null)}
+                          className="text-[11px] font-semibold text-red-700 hover:underline cursor-pointer"
+                        >
+                          Lepas Foto
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="grid grid-cols-3 gap-1">
+                      {COVER_IMAGE_STYLES.map((opt) => (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() => {
+                            applyLayoutChange((prev) => ({
+                              ...prev,
+                              cover: {
+                                ...prev.cover,
+                                imageStyle: opt.id,
+                                photoId:
+                                  opt.id !== "none"
+                                    ? (prev.cover.photoId ?? photos[0]?.id ?? null)
+                                    : prev.cover.photoId,
+                                imageFilter:
+                                  prev.cover.imageFilter ?? defaultOrderFilter,
+                                imageTextTone:
+                                  prev.cover.imageTextTone ?? "light",
+                                imageOverlay:
+                                  prev.cover.imageOverlay ?? "soft",
+                              },
+                            }));
+                          }}
+                          className={`py-1.5 px-1 border text-[11px] font-semibold cursor-pointer ${
+                            coverImageStyle === opt.id
+                              ? "bg-pine text-ivory border-pine"
+                              : "bg-ivory text-charcoal border-pine/25 hover:border-pine"
+                          }`}
+                        >
+                          {opt.id === "none"
+                            ? "Polos"
+                            : opt.id === "framed"
+                              ? "Bingkai"
+                              : "Full"}
+                        </button>
+                      ))}
+                    </div>
+
+                    {coverImageStyle !== "none" && (
+                      <div className="space-y-3 bg-ivory border border-pine/20 p-3">
+                        {coverPhoto ? (
+                          <p className="text-[11px] text-pine font-mono truncate">
+                            Foto terpilih: <strong>{coverPhoto.name}</strong>
+                          </p>
+                        ) : (
+                          <p className="text-[11px] text-muted leading-snug">
+                            Klik salah satu foto di <strong>Bank Foto</strong> (panel kiri) atau
+                            tarik langsung ke Cover Depan.
+                          </p>
+                        )}
+
+                        {coverPhoto &&
+                          (() => {
+                            const coverRes = checkPhotoPrintResolution(
+                              coverPhoto,
+                              initialItem.size,
+                              { zoom: layout.cover.imageZoom ?? 100 }
+                            );
+                            if (!coverRes.isLowRes) return null;
+                            return (
+                              <div className="bg-red-50 border border-red-300 p-2 text-[11px] text-red-900 flex items-start gap-1.5">
+                                <AlertTriangle className="w-3.5 h-3.5 text-red-700 shrink-0 mt-0.5" />
+                                <span>
+                                  Resolusi foto cover rendah ({coverRes.detail}) — berisiko pecah saat dicetak.
+                                </span>
+                              </div>
+                            );
+                          })()}
+
+                        <div>
+                          <div className="flex justify-between mb-1">
+                            <span className="font-semibold text-pine">Zoom Foto</span>
+                            <span className="font-mono text-muted">
+                              {layout.cover.imageZoom ?? 100}%
+                            </span>
+                          </div>
+                          <input
+                            type="range"
+                            min={100}
+                            max={180}
+                            step={5}
+                            value={layout.cover.imageZoom ?? 100}
+                            onChange={(e) =>
+                              updateCover("imageZoom", Number(e.target.value))
+                            }
+                            className="w-full accent-pine"
+                          />
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-2">
+                          <div>
+                            <div className="flex justify-between mb-1">
+                              <span className="font-semibold text-pine">Fokus X</span>
+                              <span className="font-mono text-muted">
+                                {layout.cover.imagePosX ?? 50}%
+                              </span>
+                            </div>
+                            <input
+                              type="range"
+                              min={0}
+                              max={100}
+                              value={layout.cover.imagePosX ?? 50}
+                              onChange={(e) =>
+                                updateCover("imagePosX", Number(e.target.value))
+                              }
+                              className="w-full accent-pine"
+                            />
+                          </div>
+                          <div>
+                            <div className="flex justify-between mb-1">
+                              <span className="font-semibold text-pine">Fokus Y</span>
+                              <span className="font-mono text-muted">
+                                {layout.cover.imagePosY ?? 50}%
+                              </span>
+                            </div>
+                            <input
+                              type="range"
+                              min={0}
+                              max={100}
+                              value={layout.cover.imagePosY ?? 50}
+                              onChange={(e) =>
+                                updateCover("imagePosY", Number(e.target.value))
+                              }
+                              className="w-full accent-pine"
+                            />
+                          </div>
+                        </div>
+
+                        <div>
+                          <label className="block font-semibold text-pine mb-1">
+                            Filter Warna Foto Cover
+                          </label>
+                          <div className="grid grid-cols-3 gap-1">
+                            {(
+                              [
+                                { id: "none", label: "Normal" },
+                                { id: "bw", label: "B&W" },
+                                { id: "warm", label: "Warm" },
+                              ] as Array<{ id: PhotoFilterId; label: string }>
+                            ).map((flt) => (
+                              <button
+                                key={flt.id}
+                                type="button"
+                                onClick={() => updateCover("imageFilter", flt.id)}
+                                className={`py-1 border text-[11px] font-semibold cursor-pointer ${
+                                  (layout.cover.imageFilter ?? "none") === flt.id
+                                    ? "bg-pine text-ivory border-pine"
+                                    : "bg-offwhite text-charcoal border-pine/25"
+                                }`}
+                              >
+                                {flt.label}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+
+                        {coverImageStyle === "full" && (
+                          <div className="grid grid-cols-2 gap-2 pt-1 border-t border-pine/15">
+                            <div>
+                              <label className="block font-semibold text-pine mb-1">
+                                Warna Teks
+                              </label>
+                              <div className="grid grid-cols-2 border border-pine/30 bg-offwhite">
+                                {(
+                                  [
+                                    { id: "light", label: "Putih" },
+                                    { id: "dark", label: "Gelap" },
+                                  ] as Array<{ id: CoverTextTone; label: string }>
+                                ).map((tone) => (
+                                  <button
+                                    key={tone.id}
+                                    type="button"
+                                    onClick={() =>
+                                      updateCover("imageTextTone", tone.id)
+                                    }
+                                    className={`py-1 text-[11px] font-semibold cursor-pointer ${
+                                      (layout.cover.imageTextTone ?? "light") ===
+                                      tone.id
+                                        ? "bg-pine text-ivory"
+                                        : "text-charcoal"
+                                    }`}
+                                  >
+                                    {tone.label}
+                                  </button>
+                                ))}
+                              </div>
+                            </div>
+                            <div>
+                              <label className="block font-semibold text-pine mb-1">
+                                Overlay Gelap
+                              </label>
+                              <div className="grid grid-cols-3 border border-pine/30 bg-offwhite">
+                                {(
+                                  [
+                                    { id: "none", label: "0%" },
+                                    { id: "soft", label: "Halus" },
+                                    { id: "medium", label: "Sedang" },
+                                  ] as Array<{
+                                    id: CoverImageOverlay;
+                                    label: string;
+                                  }>
+                                ).map((ov) => (
+                                  <button
+                                    key={ov.id}
+                                    type="button"
+                                    onClick={() => updateCover("imageOverlay", ov.id)}
+                                    className={`py-1 text-[10px] font-semibold cursor-pointer ${
+                                      (layout.cover.imageOverlay ?? "soft") === ov.id
+                                        ? "bg-pine text-ivory"
+                                        : "text-charcoal"
+                                    }`}
+                                  >
+                                    {ov.label}
+                                  </button>
+                                ))}
+                              </div>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    )}
                   </div>
 
                   <div className="pt-2 border-t border-pine/15 space-y-2.5">
@@ -3061,10 +3352,34 @@ export function AdminPrintStudioClient({
                         : "Background Warna Ikut Tercetak (gunakan kertas putih polos)"}
                     </p>
                     <p>
+                      <strong>Gaya Cover Depan:</strong>{" "}
+                      {getCoverImageStyleMeta(coverImageStyle).label}
+                      {coverImageStyle !== "none"
+                        ? coverPhoto
+                          ? ` (${coverPhoto.name})`
+                          : " (Belum ada foto dipilih)"
+                        : ""}
+                    </p>
+                    <p>
                       <strong>Garis Lipat &amp; 3 Titik Jahit:</strong>{" "}
                       {layout.cover.showFoldAndStitchMarks ? "Aktif" : "Nonaktif"}
                     </p>
                   </div>
+
+                  {coverImageStyle !== "none" && !coverPhoto && (
+                    <div className="bg-turmeric/20 border border-pine/40 p-2.5 text-[11px] text-pine flex items-start gap-2">
+                      <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+                      <span>
+                        Mode cover foto aktif namun belum ada foto yang dipasang. Klik salah satu foto di Bank Foto terlebih dahulu.
+                      </span>
+                    </div>
+                  )}
+
+                  {coverImageStyle === "full" && coverPhoto && layout.cover.inkOnlyPrint && (
+                    <div className="bg-ivory border border-pine/30 p-2.5 text-[11px] text-charcoal leading-snug">
+                      <strong>Catatan Foto Full:</strong> Foto penuh akan tercetak menutupi seluruh cover depan — gunakan kertas cover putih (Concorde/Matte 220 gsm) agar warna foto akurat.
+                    </div>
+                  )}
 
                   <div className="flex items-center gap-2">
                     <label className="inline-flex items-center gap-2 cursor-pointer">
