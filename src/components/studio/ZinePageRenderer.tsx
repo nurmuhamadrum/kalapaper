@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { ImagePlus } from "lucide-react";
-import { BrandEmblem, BrandLogo } from "@/components/BrandLogo";
+import { BrandLogo } from "@/components/BrandLogo";
 import type { StudioPhoto } from "@/lib/studio/imposition";
 import type {
   LayoutThemeId,
@@ -566,16 +566,10 @@ export function ZinePageRenderer({
 
       case "closing_note":
         return (
-          <div className="w-full h-full flex flex-col items-center justify-between py-[12%] px-[8%] text-center">
-            <span
-              className={`uppercase tracking-[0.24em] text-[#1E4D36]/55 ${
-                compactScale ? "text-[6.5px]" : "text-[8px]"
-              }`}
-            >
-              Kolofon Edisi
-            </span>
+          <div className="w-full h-full flex flex-col justify-between items-center text-center px-[8%] py-[10%]">
+            <div className="flex-1" />
             <div className="space-y-2.5 max-w-[88%]">
-              {page.heading && (
+              {page.heading?.trim() && (
                 <p
                   className={`font-serif font-semibold text-[#1E4D36] ${
                     compactScale ? "text-[10px]" : "text-[12.5px]"
@@ -584,24 +578,33 @@ export function ZinePageRenderer({
                   {page.heading}
                 </p>
               )}
-              <p
-                className={`font-serif italic text-[#2B2B2B]/80 leading-relaxed ${
-                  compactScale ? "text-[7.5px]" : "text-[9.5px]"
-                }`}
-              >
-                {page.caption ||
-                  "Dicetak pada kertas matte 120 gsm & dijilid benang secara manual."}
-              </p>
+              {page.caption?.trim() && (
+                <>
+                  {page.heading?.trim() && (
+                    <div className="w-6 h-px bg-[#1E4D36]/25 mx-auto" />
+                  )}
+                  <p
+                    className={`font-serif italic text-[#2B2B2B]/80 leading-relaxed ${
+                      compactScale ? "text-[7.5px]" : "text-[9.5px]"
+                    }`}
+                  >
+                    {page.caption}
+                  </p>
+                </>
+              )}
             </div>
-            <div className="flex flex-col items-center gap-1 opacity-75">
-              <BrandEmblem className={compactScale ? "w-5 h-5" : "w-6 h-6"} />
-              <span
-                className={`font-mono uppercase tracking-[0.2em] text-[#1E4D36]/75 ${
-                  compactScale ? "text-[5.5px]" : "text-[7px]"
-                }`}
-              >
-                kalapaper.id
-              </span>
+            <div className="flex-1 flex flex-col justify-end items-center pb-[2%]">
+              {!isThumb && (
+                <div
+                  className={
+                    compactScale
+                      ? "scale-[0.5] origin-bottom opacity-90"
+                      : "scale-[0.6] origin-bottom opacity-90"
+                  }
+                >
+                  <BrandLogo variant="horizontal" showSubtext={false} size="sm" />
+                </div>
+              )}
             </div>
           </div>
         );

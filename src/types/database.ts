@@ -85,6 +85,7 @@ export interface ZineLayoutConfig {
   paperMode: PrintPaperMode;
   showInnerFoldMarks: boolean;
   showGlobalPageNumbers: boolean;
+  printSafeMarginMm?: 0 | 4;
   cover: CoverLayoutConfig;
   pages: PageLayoutConfig[];
   updatedAt: string;

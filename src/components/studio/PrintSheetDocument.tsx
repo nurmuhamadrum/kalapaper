@@ -32,20 +32,32 @@ interface PrintSheetDocumentProps {
 }
 
 function SpineStitchOverlay({
-  showMarks,
+  showFoldTicks,
+  showStitchDots,
 }: {
-  showMarks: boolean;
+  showFoldTicks: boolean;
+  showStitchDots: boolean;
 }) {
-  if (!showMarks) return null;
+  if (!showFoldTicks && !showStitchDots) return null;
   return (
     <div className="pointer-events-none absolute left-1/2 top-0 bottom-0 -translate-x-1/2 flex flex-col items-center justify-between z-20">
-      <span className="w-[0.3mm] h-[3.5mm] bg-[#1E4D36]/55" />
-      <div className="flex-1 flex flex-col items-center justify-evenly py-[18%]">
-        <span className="w-[1mm] h-[1mm] rounded-full border border-[#1E4D36]/55" />
-        <span className="w-[1mm] h-[1mm] rounded-full border border-[#1E4D36]/55" />
-        <span className="w-[1mm] h-[1mm] rounded-full border border-[#1E4D36]/55" />
-      </div>
-      <span className="w-[0.3mm] h-[3.5mm] bg-[#1E4D36]/55" />
+      <span
+        className={
+          showFoldTicks ? "w-[0.3mm] h-[3.5mm] bg-[#1E4D36]/55" : "h-[3.5mm]"
+        }
+      />
+      {showStitchDots && (
+        <div className="flex-1 flex flex-col items-center justify-evenly py-[18%]">
+          <span className="w-[1mm] h-[1mm] rounded-full border border-[#1E4D36]/55" />
+          <span className="w-[1mm] h-[1mm] rounded-full border border-[#1E4D36]/55" />
+          <span className="w-[1mm] h-[1mm] rounded-full border border-[#1E4D36]/55" />
+        </div>
+      )}
+      <span
+        className={
+          showFoldTicks ? "w-[0.3mm] h-[3.5mm] bg-[#1E4D36]/55" : "h-[3.5mm]"
+        }
+      />
     </div>
   );
 }
@@ -74,6 +86,8 @@ export function PrintSheetDocument({
       showPageNumber: false,
     };
 
+  const safeMarginMm = layout.printSafeMarginMm ?? 0;
+
   if (printJob.kind === "cover") {
     const isA6Portrait2Up =
       item.size === "A6" && layout.paperMode !== "a5_precut";
@@ -89,7 +103,15 @@ export function PrintSheetDocument({
             className="kalapaper-print-sheet flex flex-col"
             style={{ width: "210mm", height: "297mm" }}
           >
-            <div className="relative w-full" style={{ height: "148.5mm" }}>
+            <div
+              className="relative w-full"
+              style={{
+                height: "148.5mm",
+                paddingTop: safeMarginMm > 0 ? `${safeMarginMm}mm` : undefined,
+                paddingLeft: safeMarginMm > 0 ? `${safeMarginMm}mm` : undefined,
+                paddingRight: safeMarginMm > 0 ? `${safeMarginMm}mm` : undefined,
+              }}
+            >
               <ZineCoverRenderer
                 cover={layout.cover}
                 size="A6"
@@ -105,7 +127,15 @@ export function PrintSheetDocument({
               </span>
             </div>
 
-            <div className="relative w-full" style={{ height: "148.5mm" }}>
+            <div
+              className="relative w-full"
+              style={{
+                height: "148.5mm",
+                paddingBottom: safeMarginMm > 0 ? `${safeMarginMm}mm` : undefined,
+                paddingLeft: safeMarginMm > 0 ? `${safeMarginMm}mm` : undefined,
+                paddingRight: safeMarginMm > 0 ? `${safeMarginMm}mm` : undefined,
+              }}
+            >
               {layout.cover.a6CoverCopies === 2 ? (
                 <ZineCoverRenderer
                   cover={layout.cover}
@@ -121,7 +151,11 @@ export function PrintSheetDocument({
         ) : (
           <div
             className="kalapaper-print-sheet"
-            style={{ width: `${widthMm}mm`, height: `${heightMm}mm` }}
+            style={{
+              width: `${widthMm}mm`,
+              height: `${heightMm}mm`,
+              padding: safeMarginMm > 0 ? `${safeMarginMm}mm` : undefined,
+            }}
           >
             <ZineCoverRenderer
               cover={layout.cover}
@@ -143,30 +177,149 @@ export function PrintSheetDocument({
     reverseBackOrder: printJob.reverseBackOrder,
   });
 
+  const totalFoldSheets = item.page_count / 4;
   const first = physicalSheets[0];
   const pageWidthMm = first?.pageWidthMm ?? 297;
   const pageHeightMm = first?.pageHeightMm ?? 210;
   const isTwoUp = item.size === "A6" && layout.paperMode === "a4_portrait_2up";
 
+  const hasPanoramaInHalf = (leftPage: number, rightPage: number) => {
+    const lTpl = fallbackPage(leftPage).template;
+    const rTpl = fallbackPage(rightPage).template;
+    return (
+      lTpl === "panorama_left" ||
+      lTpl === "panorama_right" ||
+      rTpl === "panorama_left" ||
+      rTpl === "panorama_right"
+    );
+  };
+
   return (
     <div id="kalapaper-print-root" className="hidden print:block">
       <style>{`@page { size: ${pageWidthMm}mm ${pageHeightMm}mm; margin: 0; }`}</style>
 
-      {physicalSheets.map((sheet) => (
-        <div
-          key={sheet.key}
-          className="kalapaper-print-sheet flex flex-col"
-          style={{
-            width: `${sheet.pageWidthMm}mm`,
-            height: `${sheet.pageHeightMm}mm`,
-          }}
-        >
-          {isTwoUp ? (
-            <>
-              <div className="relative w-full grid grid-cols-2" style={{ height: "148.5mm" }}>
-                <SpineStitchOverlay showMarks={layout.showInnerFoldMarks} />
+      {physicalSheets.map((sheet) => {
+        const half0 = sheet.halves[0];
+        const half1 = sheet.halves[1];
+
+        const half0ShowDots =
+          layout.showInnerFoldMarks &&
+          sheet.side === "back" &&
+          half0.sheetNumber === totalFoldSheets &&
+          !hasPanoramaInHalf(half0.leftPage, half0.rightPage);
+
+        const half1ShowDots =
+          Boolean(half1) &&
+          layout.showInnerFoldMarks &&
+          sheet.side === "back" &&
+          half1.sheetNumber === totalFoldSheets &&
+          !hasPanoramaInHalf(half1.leftPage, half1.rightPage);
+
+        return (
+          <div
+            key={sheet.key}
+            className="kalapaper-print-sheet flex flex-col"
+            style={{
+              width: `${sheet.pageWidthMm}mm`,
+              height: `${sheet.pageHeightMm}mm`,
+              padding:
+                !isTwoUp && safeMarginMm > 0 ? `${safeMarginMm}mm` : undefined,
+            }}
+          >
+            {isTwoUp ? (
+              <>
+                <div
+                  className="relative w-full grid grid-cols-2"
+                  style={{
+                    height: "148.5mm",
+                    paddingTop: safeMarginMm > 0 ? `${safeMarginMm}mm` : undefined,
+                    paddingLeft: safeMarginMm > 0 ? `${safeMarginMm}mm` : undefined,
+                    paddingRight: safeMarginMm > 0 ? `${safeMarginMm}mm` : undefined,
+                  }}
+                >
+                  <SpineStitchOverlay
+                    showFoldTicks={layout.showInnerFoldMarks}
+                    showStitchDots={half0ShowDots}
+                  />
+                  <ZinePageRenderer
+                    page={fallbackPage(half0.leftPage)}
+                    theme={layout.theme}
+                    size={item.size}
+                    photoMap={photoMap}
+                    side="left"
+                    mode="print"
+                    showGlobalPageNumbers={layout.showGlobalPageNumbers}
+                  />
+                  <ZinePageRenderer
+                    page={fallbackPage(half0.rightPage)}
+                    theme={layout.theme}
+                    size={item.size}
+                    photoMap={photoMap}
+                    side="right"
+                    mode="print"
+                    showGlobalPageNumbers={layout.showGlobalPageNumbers}
+                  />
+                </div>
+
+                <div className="relative w-full h-0 border-t border-dashed border-[#1E4D36]/40 z-20">
+                  <span className="absolute left-2 -top-2.5 text-[5.5px] font-mono uppercase tracking-wider text-[#1E4D36]/65 bg-white/85 px-1">
+                    Atas: L{half0.sheetNumber} ({half0.leftPage}|{half0.rightPage})
+                  </span>
+                  {half1 && (
+                    <span className="absolute left-2 top-0.5 text-[5.5px] font-mono uppercase tracking-wider text-[#1E4D36]/65 bg-white/85 px-1">
+                      Bawah: L{half1.sheetNumber} ({half1.leftPage}|{half1.rightPage})
+                    </span>
+                  )}
+                </div>
+
+                <div
+                  className="relative w-full grid grid-cols-2"
+                  style={{
+                    height: "148.5mm",
+                    paddingBottom:
+                      safeMarginMm > 0 ? `${safeMarginMm}mm` : undefined,
+                    paddingLeft: safeMarginMm > 0 ? `${safeMarginMm}mm` : undefined,
+                    paddingRight: safeMarginMm > 0 ? `${safeMarginMm}mm` : undefined,
+                  }}
+                >
+                  {half1 ? (
+                    <>
+                      <SpineStitchOverlay
+                        showFoldTicks={layout.showInnerFoldMarks}
+                        showStitchDots={half1ShowDots}
+                      />
+                      <ZinePageRenderer
+                        page={fallbackPage(half1.leftPage)}
+                        theme={layout.theme}
+                        size={item.size}
+                        photoMap={photoMap}
+                        side="left"
+                        mode="print"
+                        showGlobalPageNumbers={layout.showGlobalPageNumbers}
+                      />
+                      <ZinePageRenderer
+                        page={fallbackPage(half1.rightPage)}
+                        theme={layout.theme}
+                        size={item.size}
+                        photoMap={photoMap}
+                        side="right"
+                        mode="print"
+                        showGlobalPageNumbers={layout.showGlobalPageNumbers}
+                      />
+                    </>
+                  ) : (
+                    <div className="col-span-2 w-full h-full bg-white" />
+                  )}
+                </div>
+              </>
+            ) : (
+              <div className="relative w-full h-full grid grid-cols-2">
+                <SpineStitchOverlay
+                  showFoldTicks={layout.showInnerFoldMarks}
+                  showStitchDots={half0ShowDots}
+                />
                 <ZinePageRenderer
-                  page={fallbackPage(sheet.halves[0].leftPage)}
+                  page={fallbackPage(half0.leftPage)}
                   theme={layout.theme}
                   size={item.size}
                   photoMap={photoMap}
@@ -175,7 +328,7 @@ export function PrintSheetDocument({
                   showGlobalPageNumbers={layout.showGlobalPageNumbers}
                 />
                 <ZinePageRenderer
-                  page={fallbackPage(sheet.halves[0].rightPage)}
+                  page={fallbackPage(half0.rightPage)}
                   theme={layout.theme}
                   size={item.size}
                   photoMap={photoMap}
@@ -184,62 +337,10 @@ export function PrintSheetDocument({
                   showGlobalPageNumbers={layout.showGlobalPageNumbers}
                 />
               </div>
-
-              <div className="relative w-full h-0 border-t border-dashed border-[#1E4D36]/40" />
-
-              <div className="relative w-full grid grid-cols-2" style={{ height: "148.5mm" }}>
-                {sheet.halves[1] ? (
-                  <>
-                    <SpineStitchOverlay showMarks={layout.showInnerFoldMarks} />
-                    <ZinePageRenderer
-                      page={fallbackPage(sheet.halves[1].leftPage)}
-                      theme={layout.theme}
-                      size={item.size}
-                      photoMap={photoMap}
-                      side="left"
-                      mode="print"
-                      showGlobalPageNumbers={layout.showGlobalPageNumbers}
-                    />
-                    <ZinePageRenderer
-                      page={fallbackPage(sheet.halves[1].rightPage)}
-                      theme={layout.theme}
-                      size={item.size}
-                      photoMap={photoMap}
-                      side="right"
-                      mode="print"
-                      showGlobalPageNumbers={layout.showGlobalPageNumbers}
-                    />
-                  </>
-                ) : (
-                  <div className="col-span-2 w-full h-full bg-white" />
-                )}
-              </div>
-            </>
-          ) : (
-            <div className="relative w-full h-full grid grid-cols-2">
-              <SpineStitchOverlay showMarks={layout.showInnerFoldMarks} />
-              <ZinePageRenderer
-                page={fallbackPage(sheet.halves[0].leftPage)}
-                theme={layout.theme}
-                size={item.size}
-                photoMap={photoMap}
-                side="left"
-                mode="print"
-                showGlobalPageNumbers={layout.showGlobalPageNumbers}
-              />
-              <ZinePageRenderer
-                page={fallbackPage(sheet.halves[0].rightPage)}
-                theme={layout.theme}
-                size={item.size}
-                photoMap={photoMap}
-                side="right"
-                mode="print"
-                showGlobalPageNumbers={layout.showGlobalPageNumbers}
-              />
-            </div>
-          )}
-        </div>
-      ))}
+            )}
+          </div>
+        );
+      })}
     </div>
   );
 }

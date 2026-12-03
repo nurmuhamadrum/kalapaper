@@ -8,7 +8,7 @@ import {
 /**
  * POST /api/admin/photos/signed-url
  * Menghasilkan:
- * - `signedUrl`: URL preview gambar di admin dashboard (aktif 15 menit)
+ * - `signedUrl`: URL preview gambar di admin dashboard (aktif 2 jam)
  * - `downloadUrl`: URL dengan header `Content-Disposition: attachment`
  *   agar klik tombol Unduh langsung mengunduh file ke perangkat tanpa membuka tab baru.
  */
@@ -51,7 +51,7 @@ export async function POST(request: NextRequest) {
 
     const { data: previewList, error: previewError } = await bucket.createSignedUrls(
       paths,
-      60 * 15
+      60 * 120
     );
 
     if (previewError || !previewList) {
@@ -65,7 +65,7 @@ export async function POST(request: NextRequest) {
       previewList.map(async (entry, idx) => {
         const path = paths[idx];
         const filename = path.split("/").pop() || `photo-${idx + 1}.jpg`;
-        const { data: dlData } = await bucket.createSignedUrl(path, 60 * 15, {
+        const { data: dlData } = await bucket.createSignedUrl(path, 60 * 120, {
           download: filename,
         });
 

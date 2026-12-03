@@ -36,6 +36,32 @@ export function classifyOrientation(
   return "square";
 }
 
+export function checkPhotoPrintResolution(
+  photo: StudioPhoto | undefined,
+  size: ZineSize,
+  options?: { isPanorama?: boolean; zoom?: number }
+): { isLowRes: boolean; detail?: string } {
+  if (!photo?.width || !photo?.height) {
+    return { isLowRes: false };
+  }
+  const zoomScale = (options?.zoom ?? 100) / 100;
+  const effW = photo.width / zoomScale;
+  const effH = photo.height / zoomScale;
+  const effLong = Math.max(effW, effH);
+
+  const isLowRes = options?.isPanorama
+    ? size === "A5"
+      ? effW < 1600
+      : effW < 1150
+    : size === "A5"
+      ? effLong < 900
+      : effLong < 650;
+
+  return isLowRes
+    ? { isLowRes: true, detail: `${photo.width}×${photo.height} px` }
+    : { isLowRes: false };
+}
+
 export interface PageTemplateMeta {
   id: PageTemplateId;
   label: string;
@@ -964,9 +990,7 @@ export function generateAutoLayout(
     template: "closing_note",
     slots: [],
     heading: cover.title,
-    caption:
-      cover.colophon ||
-      "Dicetak pada kertas matte 120 gsm & dijilid tangan dengan benang pilihan di Bengkel Kalapaper.",
+    caption: cover.colophon || "",
     showPageNumber: false,
   });
 
@@ -976,6 +1000,7 @@ export function generateAutoLayout(
     paperMode: getDefaultPaperMode(item.size),
     showInnerFoldMarks: true,
     showGlobalPageNumbers: true,
+    printSafeMarginMm: 0,
     cover,
     pages,
     updatedAt: new Date().toISOString(),

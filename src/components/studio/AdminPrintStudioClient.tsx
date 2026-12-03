@@ -18,12 +18,15 @@ import {
   Loader2,
   Maximize2,
   Printer,
+  Redo2,
   RefreshCw,
   RotateCw,
   Save,
   Scissors,
   SlidersHorizontal,
+  StickyNote,
   Trash2,
+  Undo2,
   Upload,
 } from "lucide-react";
 import JSZip from "jszip";
@@ -36,6 +39,7 @@ import {
   THEME_QUOTES,
   buildEditorSpreads,
   buildPhysicalPrintSheets,
+  checkPhotoPrintResolution,
   classifyOrientation,
   createDefaultSlot,
   generateAutoLayout,
@@ -218,6 +222,11 @@ export function AdminPrintStudioClient({
   const [selectedSlotIndex, setSelectedSlotIndex] = useState<number | null>(0);
   const [showSafetyGuides, setShowSafetyGuides] = useState<boolean>(true);
   const [impositionFilter, setImpositionFilter] = useState<"all" | "front" | "back">("all");
+  const [photoFilter, setPhotoFilter] = useState<"all" | "unused">("all");
+  const [historyMeta, setHistoryMeta] = useState<{
+    canUndo: boolean;
+    canRedo: boolean;
+  }>({ canUndo: false, canRedo: false });
 
   const [savingDraft, setSavingDraft] = useState<boolean>(false);
   const [updatingStatus, setUpdatingStatus] = useState<boolean>(false);
@@ -231,14 +240,103 @@ export function AdminPrintStudioClient({
 
   const objectUrlsRef = useRef<string[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const layoutRef = useRef<ZineLayoutConfig>(layout);
+  const historyPastRef = useRef<ZineLayoutConfig[]>([]);
+  const historyFutureRef = useRef<ZineLayoutConfig[]>([]);
+
+  useEffect(() => {
+    layoutRef.current = layout;
+  }, [layout]);
 
   const applyLayoutChange = useCallback(
-    (updater: React.SetStateAction<ZineLayoutConfig>) => {
-      setLayout(updater);
+    (
+      updater:
+        | ZineLayoutConfig
+        | ((prev: ZineLayoutConfig) => ZineLayoutConfig)
+    ) => {
+      const prev = layoutRef.current;
+      const next = typeof updater === "function" ? updater(prev) : updater;
+      if (next === prev) return;
+
+      const nextPast = [...historyPastRef.current, prev];
+      if (nextPast.length > 25) nextPast.shift();
+      historyPastRef.current = nextPast;
+      historyFutureRef.current = [];
+      layoutRef.current = next;
+      setLayout(next);
       setIsDirty(true);
+      setHistoryMeta({ canUndo: nextPast.length > 0, canRedo: false });
     },
     []
   );
+
+  const handleUndo = useCallback(() => {
+    if (historyPastRef.current.length === 0) return;
+    const prevSnapshot =
+      historyPastRef.current[historyPastRef.current.length - 1];
+    const nextPast = historyPastRef.current.slice(0, -1);
+    const nextFuture = [layoutRef.current, ...historyFutureRef.current].slice(
+      0,
+      25
+    );
+    historyPastRef.current = nextPast;
+    historyFutureRef.current = nextFuture;
+    layoutRef.current = prevSnapshot;
+    setLayout(prevSnapshot);
+    setIsDirty(true);
+    setHistoryMeta({
+      canUndo: nextPast.length > 0,
+      canRedo: nextFuture.length > 0,
+    });
+  }, []);
+
+  const handleRedo = useCallback(() => {
+    if (historyFutureRef.current.length === 0) return;
+    const [nextSnapshot, ...restFuture] = historyFutureRef.current;
+    const nextPast = [...historyPastRef.current, layoutRef.current].slice(-25);
+    historyPastRef.current = nextPast;
+    historyFutureRef.current = restFuture;
+    layoutRef.current = nextSnapshot;
+    setLayout(nextSnapshot);
+    setIsDirty(true);
+    setHistoryMeta({
+      canUndo: nextPast.length > 0,
+      canRedo: restFuture.length > 0,
+    });
+  }, []);
+
+  // Peringatan sebelum menutup/refresh tab bila masih ada perubahan belum disimpan
+  useEffect(() => {
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      if (!isDirty) return;
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    return () => window.removeEventListener("beforeunload", handleBeforeUnload);
+  }, [isDirty]);
+
+  // Shortcut keyboard Ctrl/Cmd+Z dan Ctrl/Cmd+Shift+Z / Ctrl+Y untuk Undo/Redo
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (!(e.metaKey || e.ctrlKey)) return;
+      const target = e.target as HTMLElement | null;
+      const tag = target?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") {
+        return;
+      }
+      const key = e.key.toLowerCase();
+      if (key === "z" && !e.shiftKey) {
+        e.preventDefault();
+        handleUndo();
+      } else if ((key === "z" && e.shiftKey) || key === "y") {
+        e.preventDefault();
+        handleRedo();
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [handleRedo, handleUndo]);
 
   const photoMap = useMemo(() => {
     const map: Record<string, StudioPhoto> = {};
@@ -603,10 +701,10 @@ export function AdminPrintStudioClient({
         paperMode: layout.paperMode,
         showInnerFoldMarks: layout.showInnerFoldMarks,
         showGlobalPageNumbers: layout.showGlobalPageNumbers,
+        printSafeMarginMm: layout.printSafeMarginMm ?? 0,
       };
 
-      setLayout(nextLayout);
-      setIsDirty(true);
+      applyLayoutChange(nextLayout);
       setLoadedSavedDraft(false);
 
       try {
@@ -652,13 +750,40 @@ export function AdminPrintStudioClient({
     key: K,
     value: ZineLayoutConfig["cover"][K]
   ) => {
-    applyLayoutChange((prev) => ({
-      ...prev,
-      cover: {
+    applyLayoutChange((prev) => {
+      const nextCover = {
         ...prev.cover,
         [key]: value,
-      },
-    }));
+      };
+
+      // Sinkronkan judul ke Halaman 1 (title_page) & penutup bila belum diubah manual
+      const nextPages =
+        key === "title"
+          ? prev.pages.map((pg) => {
+              if (
+                pg.pageNumber === 1 &&
+                pg.template === "title_page" &&
+                (!pg.heading || pg.heading === prev.cover.title)
+              ) {
+                return { ...pg, heading: String(value) };
+              }
+              if (
+                pg.pageNumber === initialItem.page_count &&
+                pg.template === "closing_note" &&
+                (!pg.heading || pg.heading === prev.cover.title)
+              ) {
+                return { ...pg, heading: String(value) };
+              }
+              return pg;
+            })
+          : prev.pages;
+
+      return {
+        ...prev,
+        cover: nextCover,
+        pages: nextPages,
+      };
+    });
   };
 
   const updatePage = (
@@ -1045,6 +1170,14 @@ export function AdminPrintStudioClient({
     initialItem.size === "A6" ? "aspect-[210/148]" : "aspect-[297/210]";
 
   const usedPhotosCount = Object.keys(usedPhotoPagesMap).length;
+  const unusedPhotosCount = Math.max(0, photos.length - usedPhotosCount);
+  const filteredPhotos = useMemo(() => {
+    if (photoFilter === "unused") {
+      return photos.filter((p) => !(usedPhotoPagesMap[p.id]?.length));
+    }
+    return photos;
+  }, [photoFilter, photos, usedPhotoPagesMap]);
+
   const orderStatusMeta = ORDER_STATUS_META[orderStatus];
 
   return (
@@ -1101,6 +1234,27 @@ export function AdminPrintStudioClient({
               <span className="hidden xl:inline text-[11px] text-muted mr-1">
                 {adminEmail}
               </span>
+
+              <div className="inline-flex items-center border border-pine/25 bg-ivory">
+                <button
+                  type="button"
+                  onClick={handleUndo}
+                  disabled={!historyMeta.canUndo}
+                  title="Undo (Ctrl/Cmd + Z)"
+                  className="p-1.5 text-pine hover:bg-offwhite disabled:opacity-35 cursor-pointer border-r border-pine/20"
+                >
+                  <Undo2 className="w-3.5 h-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={handleRedo}
+                  disabled={!historyMeta.canRedo}
+                  title="Redo (Ctrl/Cmd + Shift + Z)"
+                  className="p-1.5 text-pine hover:bg-offwhite disabled:opacity-35 cursor-pointer"
+                >
+                  <Redo2 className="w-3.5 h-3.5" />
+                </button>
+              </div>
 
               <button
                 type="button"
@@ -1252,6 +1406,18 @@ export function AdminPrintStudioClient({
                 </p>
               )}
 
+              {initialItem.customer_notes?.trim() && (
+                <div className="bg-turmeric/15 border border-turmeric/70 p-2.5 space-y-1 text-[11px]">
+                  <p className="font-bold text-pine flex items-center gap-1.5 uppercase tracking-wider text-[10px]">
+                    <StickyNote className="w-3.5 h-3.5" />
+                    Catatan Pelanggan
+                  </p>
+                  <p className="text-charcoal/90 leading-snug whitespace-pre-line">
+                    {initialItem.customer_notes}
+                  </p>
+                </div>
+              )}
+
               {photoStatusText && (
                 <p className="text-[11px] text-pine/80 flex items-center gap-1.5">
                   {loadingPhotos && <Loader2 className="w-3 h-3 animate-spin shrink-0" />}
@@ -1259,6 +1425,33 @@ export function AdminPrintStudioClient({
                 </p>
               )}
             </div>
+
+            {photos.length > 0 && (
+              <div className="px-3 pt-2.5 grid grid-cols-2 gap-1 text-[11px]">
+                <button
+                  type="button"
+                  onClick={() => setPhotoFilter("all")}
+                  className={`py-1 font-semibold border cursor-pointer ${
+                    photoFilter === "all"
+                      ? "bg-pine text-ivory border-pine"
+                      : "bg-ivory text-charcoal border-pine/20 hover:border-pine"
+                  }`}
+                >
+                  Semua ({photos.length})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPhotoFilter("unused")}
+                  className={`py-1 font-semibold border cursor-pointer ${
+                    photoFilter === "unused"
+                      ? "bg-turmeric text-pine border-pine"
+                      : "bg-ivory text-charcoal border-pine/20 hover:border-pine"
+                  }`}
+                >
+                  Belum Pakai ({unusedPhotosCount})
+                </button>
+              </div>
+            )}
 
             {/* Grid Thumbnail Foto */}
             <div className="flex-1 overflow-y-auto p-3">
@@ -1274,11 +1467,19 @@ export function AdminPrintStudioClient({
                     Belum ada foto dimuat. Tambahkan foto atau file .zip lewat tombol di atas.
                   </p>
                 </div>
+              ) : filteredPhotos.length === 0 ? (
+                <div className="py-8 text-center text-xs text-muted px-3">
+                  Semua foto di Bank Foto sudah terpasang ke halaman.
+                </div>
               ) : (
                 <div className="grid grid-cols-2 gap-2">
-                  {photos.map((photo) => {
+                  {filteredPhotos.map((photo) => {
                     const pagesUsing = usedPhotoPagesMap[photo.id] ?? [];
                     const isUsed = pagesUsing.length > 0;
+                    const trayRes = checkPhotoPrintResolution(
+                      photo,
+                      initialItem.size
+                    );
                     return (
                       <div
                         key={photo.id}
@@ -1325,6 +1526,15 @@ export function AdminPrintStudioClient({
                         {isUsed && (
                           <span className="absolute top-1 left-1 bg-pine text-ivory text-[9px] font-mono font-bold px-1.5 py-0.5">
                             Hal {pagesUsing.join(",")}
+                          </span>
+                        )}
+
+                        {trayRes.isLowRes && (
+                          <span
+                            title={`Resolusi kecil untuk cetak (${trayRes.detail})`}
+                            className="absolute bottom-7 left-1 bg-red-700 text-white text-[8px] font-mono font-bold px-1 py-0.5"
+                          >
+                            Low-Res
                           </span>
                         )}
 
@@ -2224,6 +2434,17 @@ export function AdminPrintStudioClient({
                           const slotPhoto = selectedSlot.photoId
                             ? photoMap[selectedSlot.photoId]
                             : undefined;
+                          const isPanoramaSlot =
+                            activePage.template === "panorama_left" ||
+                            activePage.template === "panorama_right";
+                          const resCheck = checkPhotoPrintResolution(
+                            slotPhoto,
+                            initialItem.size,
+                            {
+                              isPanorama: isPanoramaSlot,
+                              zoom: selectedSlot.zoom,
+                            }
+                          );
                           const effectiveFit: PhotoFitMode =
                             selectedSlot.fit ??
                             (activePage.template === "landscape_editorial"
@@ -2236,14 +2457,36 @@ export function AdminPrintStudioClient({
                             effectiveFit === "cover" &&
                             VERTICAL_CROP_TEMPLATES.has(activePage.template);
 
-                          if (!isHorizontalInVerticalCrop || !slotPhoto) return null;
-
                           const canPanorama = Boolean(
                             currentSpread.leftPage && currentSpread.rightPage
                           );
 
+                          if (
+                            (!isHorizontalInVerticalCrop && !resCheck.isLowRes) ||
+                            !slotPhoto
+                          ) {
+                            return null;
+                          }
+
                           return (
-                            <div className="bg-turmeric/15 border border-turmeric p-2.5 space-y-2">
+                            <div className="space-y-2">
+                              {resCheck.isLowRes && (
+                                <div className="bg-red-50 border border-red-300 p-2.5 text-[11px] text-red-900 flex items-start gap-2">
+                                  <AlertTriangle className="w-4 h-4 text-red-700 shrink-0 mt-0.5" />
+                                  <p className="leading-snug">
+                                    <strong>Resolusi rendah ({resCheck.detail})</strong>
+                                    {isPanoramaSlot
+                                      ? " untuk dibentangkan 2 halaman panorama"
+                                      : selectedSlot.zoom > 110
+                                        ? ` dengan zoom ${selectedSlot.zoom}%`
+                                        : ""}
+                                    . Hasil cetak berisiko agak pecah.
+                                  </p>
+                                </div>
+                              )}
+
+                              {isHorizontalInVerticalCrop && (
+                                <div className="bg-turmeric/15 border border-turmeric p-2.5 space-y-2">
                               <div className="flex items-start gap-2">
                                 <AlertTriangle className="w-4 h-4 text-pine shrink-0 mt-0.5" />
                                 <p className="text-[11px] font-semibold text-pine leading-snug">
@@ -2319,6 +2562,8 @@ export function AdminPrintStudioClient({
                                   Putar 90° Isi Penuh
                                 </button>
                               </div>
+                            </div>
+                              )}
                             </div>
                           );
                         })()}
@@ -2675,6 +2920,41 @@ export function AdminPrintStudioClient({
                         </span>
                       </label>
                     )}
+                  </div>
+
+                  <div>
+                    <label className="block font-bold text-pine mb-1.5">
+                      Margin Aman Tepi Printer
+                    </label>
+                    <div className="grid grid-cols-2 gap-1.5">
+                      {(
+                        [
+                          { id: 0, label: "0 mm (Borderless / Penuh)" },
+                          { id: 4, label: "4 mm (Printer Non-Borderless)" },
+                        ] as const
+                      ).map((mg) => {
+                        const activeMargin = layout.printSafeMarginMm ?? 0;
+                        return (
+                          <button
+                            key={mg.id}
+                            type="button"
+                            onClick={() =>
+                              applyLayoutChange((prev) => ({
+                                ...prev,
+                                printSafeMarginMm: mg.id,
+                              }))
+                            }
+                            className={`py-1.5 px-2 border text-[11px] font-semibold cursor-pointer ${
+                              activeMargin === mg.id
+                                ? "bg-pine text-ivory border-pine"
+                                : "bg-ivory text-charcoal border-pine/25"
+                            }`}
+                          >
+                            {mg.label}
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
 
                   <div className="bg-ivory border border-pine/25 p-3 space-y-1.5 text-[11px]">
