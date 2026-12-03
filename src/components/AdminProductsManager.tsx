@@ -11,19 +11,18 @@ import {
   Save,
   Trash2,
 } from "lucide-react";
-import { formatIDR } from "@/lib/catalog";
+import {
+  PRODUCT_CATEGORIES,
+  PRODUCT_KINDS,
+  formatIDR,
+  getProductCategoryLabel,
+  resolveProductKind,
+} from "@/lib/catalog";
 import { AdminDropdown } from "@/components/AdminDropdown";
-import type { PageCount, Product, ZineSize } from "@/types/database";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
+import type { Product, ProductCategory, ProductKind } from "@/types/database";
 
-const SIZE_OPTIONS: Array<{ value: ZineSize; label: string }> = [
-  { value: "A6", label: "A6 (¼ A4)" },
-  { value: "A5", label: "A5 (½ A4)" },
-];
-
-const PAGE_OPTIONS: Array<{ value: PageCount; label: string }> = [
-  { value: 24, label: "24 Halaman" },
-  { value: 32, label: "32 Halaman" },
-];
+const SIZE_PRESETS = ["A6", "A5", "B5", "15×15 cm", "Custom"];
 
 interface AdminProductsManagerProps {
   initialProducts: Product[];
@@ -41,10 +40,22 @@ export function AdminProductsManager({ initialProducts }: AdminProductsManagerPr
 
   // Edit form states
   const [editName, setEditName] = useState(selectedProduct?.name ?? "");
-  const [editSize, setEditSize] = useState<ZineSize>(selectedProduct?.size ?? "A5");
-  const [editPages, setEditPages] = useState<PageCount>(selectedProduct?.page_count ?? 24);
+  const [editCategory, setEditCategory] = useState<ProductCategory>(
+    selectedProduct?.category ?? "photo_zine"
+  );
+  const [editKind, setEditKind] = useState<ProductKind>(
+    resolveProductKind(selectedProduct)
+  );
+  const [editSize, setEditSize] = useState<string>(selectedProduct?.size ?? "A5");
+  const [editDimensions, setEditDimensions] = useState<string>(
+    selectedProduct?.dimensions_label ?? ""
+  );
+  const [editPages, setEditPages] = useState<string>(
+    String(selectedProduct?.page_count ?? 24)
+  );
   const [editPrice, setEditPrice] = useState(String(selectedProduct?.price_idr ?? 129000));
   const [editPhotoSlot, setEditPhotoSlot] = useState(selectedProduct?.photo_slot_count ?? "");
+  const [editImageUrl, setEditImageUrl] = useState(selectedProduct?.image_url ?? "");
   const [editBadge, setEditBadge] = useState(selectedProduct?.badge ?? "");
   const [editDescription, setEditDescription] = useState(selectedProduct?.description ?? "");
   const [editSortOrder, setEditSortOrder] = useState(String(selectedProduct?.sort_order ?? 1));
@@ -52,23 +63,32 @@ export function AdminProductsManager({ initialProducts }: AdminProductsManagerPr
 
   // Add new product form states
   const [newName, setNewName] = useState("");
-  const [newSize, setNewSize] = useState<ZineSize>("A5");
-  const [newPages, setNewPages] = useState<PageCount>(24);
+  const [newCategory, setNewCategory] = useState<ProductCategory>("photo_zine");
+  const [newKind, setNewKind] = useState<ProductKind>("custom_photo_zine");
+  const [newSize, setNewSize] = useState<string>("A5");
+  const [newDimensions, setNewDimensions] = useState<string>("");
+  const [newPages, setNewPages] = useState<string>("24");
   const [newPrice, setNewPrice] = useState("129000");
   const [newPhotoSlot, setNewPhotoSlot] = useState("22–28 Foto");
+  const [newImageUrl, setNewImageUrl] = useState("");
   const [newBadge, setNewBadge] = useState("");
   const [newDescription, setNewDescription] = useState("");
 
   const [saving, setSaving] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
+  const [pendingDeleteProduct, setPendingDeleteProduct] = useState<Product | null>(null);
 
   const selectProduct = (p: Product) => {
     setSelectedId(p.id);
     setEditName(p.name);
+    setEditCategory(p.category ?? "photo_zine");
+    setEditKind(resolveProductKind(p));
     setEditSize(p.size);
-    setEditPages(p.page_count);
+    setEditDimensions(p.dimensions_label ?? "");
+    setEditPages(String(p.page_count));
     setEditPrice(String(p.price_idr));
     setEditPhotoSlot(p.photo_slot_count);
+    setEditImageUrl(p.image_url ?? "");
     setEditBadge(p.badge ?? "");
     setEditDescription(p.description);
     setEditSortOrder(String(p.sort_order));
@@ -88,10 +108,14 @@ export function AdminProductsManager({ initialProducts }: AdminProductsManagerPr
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           name: editName.trim(),
-          size: editSize,
-          page_count: editPages,
+          category: editCategory,
+          product_kind: editKind,
+          size: editSize.trim(),
+          dimensions_label: editDimensions.trim() || null,
+          page_count: Number(editPages) || 0,
           price_idr: Number(editPrice),
           photo_slot_count: editPhotoSlot.trim(),
+          image_url: editImageUrl.trim() || null,
           badge: editBadge.trim() || null,
           description: editDescription.trim(),
           sort_order: Number(editSortOrder) || 0,
@@ -154,10 +178,14 @@ export function AdminProductsManager({ initialProducts }: AdminProductsManagerPr
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           name: newName.trim(),
-          size: newSize,
-          page_count: newPages,
+          category: newCategory,
+          product_kind: newKind,
+          size: newSize.trim(),
+          dimensions_label: newDimensions.trim() || null,
+          page_count: Number(newPages) || 0,
           price_idr: Number(newPrice),
           photo_slot_count: newPhotoSlot.trim(),
+          image_url: newImageUrl.trim() || null,
           badge: newBadge.trim() || null,
           description: newDescription.trim(),
           sort_order: products.length + 1,
@@ -173,6 +201,8 @@ export function AdminProductsManager({ initialProducts }: AdminProductsManagerPr
       setShowAddForm(false);
       setNewName("");
       setNewDescription("");
+      setNewDimensions("");
+      setNewImageUrl("");
       setNewBadge("");
       setFeedback(`Produk baru "${created.name}" berhasil ditambahkan.`);
       router.refresh();
@@ -184,7 +214,6 @@ export function AdminProductsManager({ initialProducts }: AdminProductsManagerPr
   };
 
   const handleDeleteProduct = async (p: Product) => {
-    if (!window.confirm(`Hapus produk "${p.name}" dari daftar katalog?`)) return;
     setSaving(true);
     setFeedback(null);
     try {
@@ -199,6 +228,7 @@ export function AdminProductsManager({ initialProducts }: AdminProductsManagerPr
         else setSelectedId(null);
       }
       setFeedback(`"${p.name}" berhasil dihapus.`);
+      setPendingDeleteProduct(null);
       router.refresh();
     } catch (err) {
       setFeedback(err instanceof Error ? err.message : "Gagal menghapus produk.");
@@ -273,28 +303,85 @@ export function AdminProductsManager({ initialProducts }: AdminProductsManagerPr
               />
             </div>
             <AdminDropdown
-              label="Ukuran"
-              value={newSize}
-              options={SIZE_OPTIONS}
-              onChange={setNewSize}
+              label="Kategori"
+              value={newCategory}
+              options={PRODUCT_CATEGORIES.map((c) => ({
+                value: c.id,
+                label: c.label,
+              }))}
+              onChange={setNewCategory}
               bgClass="bg-ivory"
             />
             <AdminDropdown
-              label="Jumlah Halaman"
-              value={newPages}
-              options={PAGE_OPTIONS}
-              onChange={setNewPages}
+              label="Alur Pemesanan Produk"
+              value={newKind}
+              options={PRODUCT_KINDS.map((k) => ({
+                value: k.id,
+                label: k.label,
+                description: k.description,
+              }))}
+              onChange={setNewKind}
               bgClass="bg-ivory"
             />
             <div>
               <label className="block text-[11px] font-bold uppercase tracking-wider text-pine mb-1">
-                Kapasitas Foto
+                Ukuran
+              </label>
+              <input
+                type="text"
+                list="kalapaper-size-presets"
+                required
+                value={newSize}
+                onChange={(e) => setNewSize(e.target.value)}
+                placeholder="A5 / A6 / B5"
+                className="w-full px-3 py-2.5 bg-ivory border border-pine/25 text-sm sm:text-xs"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] font-bold uppercase tracking-wider text-pine mb-1">
+                Jumlah Halaman (0 jika non-buku)
+              </label>
+              <input
+                type="number"
+                min={0}
+                value={newPages}
+                onChange={(e) => setNewPages(e.target.value)}
+                className="w-full px-3 py-2.5 bg-ivory border border-pine/25 font-mono text-sm sm:text-xs"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] font-bold uppercase tracking-wider text-pine mb-1">
+                Label Dimensi (Opsional)
+              </label>
+              <input
+                type="text"
+                value={newDimensions}
+                onChange={(e) => setNewDimensions(e.target.value)}
+                placeholder="14,8 × 21 cm"
+                className="w-full px-3 py-2.5 bg-ivory border border-pine/25 text-sm sm:text-xs"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] font-bold uppercase tracking-wider text-pine mb-1">
+                Kapasitas Foto / Isi
               </label>
               <input
                 type="text"
                 value={newPhotoSlot}
                 onChange={(e) => setNewPhotoSlot(e.target.value)}
-                placeholder="22–28 Foto"
+                placeholder="22–28 Foto / 80 Hal Polos"
+                className="w-full px-3 py-2.5 bg-ivory border border-pine/25 text-sm sm:text-xs"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] font-bold uppercase tracking-wider text-pine mb-1">
+                URL Foto Katalog (Opsional)
+              </label>
+              <input
+                type="text"
+                value={newImageUrl}
+                onChange={(e) => setNewImageUrl(e.target.value)}
+                placeholder="/images/catalog/... atau https://..."
                 className="w-full px-3 py-2.5 bg-ivory border border-pine/25 text-sm sm:text-xs"
               />
             </div>
@@ -358,7 +445,8 @@ export function AdminProductsManager({ initialProducts }: AdminProductsManagerPr
                 <div className="flex items-start justify-between gap-2">
                   <div>
                     <p className="font-mono text-[11px] text-muted uppercase">
-                      #{p.sort_order} • {p.size} • {p.page_count} Hal
+                      #{p.sort_order} • {getProductCategoryLabel(p.category)} • {p.size}
+                      {p.page_count > 0 ? ` • ${p.page_count} Hal` : ""}
                     </p>
                     <h3 className="font-serif text-base font-bold text-pine mt-0.5">
                       {p.name}
@@ -422,7 +510,7 @@ export function AdminProductsManager({ initialProducts }: AdminProductsManagerPr
                 </div>
                 <button
                   type="button"
-                  onClick={() => handleDeleteProduct(selectedProduct)}
+                  onClick={() => setPendingDeleteProduct(selectedProduct)}
                   disabled={saving}
                   className="inline-flex items-center gap-1.5 text-xs font-bold text-red-700 hover:text-red-900 border border-red-300 bg-red-50 px-3 py-1.5 cursor-pointer"
                 >
@@ -461,29 +549,89 @@ export function AdminProductsManager({ initialProducts }: AdminProductsManagerPr
                 </div>
 
                 <AdminDropdown
-                  label="Ukuran Buku"
-                  value={editSize}
-                  options={SIZE_OPTIONS}
-                  onChange={setEditSize}
+                  label="Kategori Katalog"
+                  value={editCategory}
+                  options={PRODUCT_CATEGORIES.map((c) => ({
+                    value: c.id,
+                    label: c.label,
+                  }))}
+                  onChange={setEditCategory}
                   bgClass="bg-ivory"
                 />
 
                 <AdminDropdown
-                  label="Jumlah Halaman"
-                  value={editPages}
-                  options={PAGE_OPTIONS}
-                  onChange={setEditPages}
+                  label="Alur Pemesanan Produk"
+                  value={editKind}
+                  options={PRODUCT_KINDS.map((k) => ({
+                    value: k.id,
+                    label: k.label,
+                    description: k.description,
+                  }))}
+                  onChange={setEditKind}
                   bgClass="bg-ivory"
                 />
 
                 <div>
                   <label className="block text-[11px] font-bold uppercase tracking-wider text-pine mb-1">
-                    Kapasitas Foto
+                    Ukuran Produk
+                  </label>
+                  <input
+                    type="text"
+                    list="kalapaper-size-presets"
+                    required
+                    value={editSize}
+                    onChange={(e) => setEditSize(e.target.value)}
+                    className="w-full px-3 py-2.5 bg-ivory border border-pine/25 text-sm sm:text-xs focus:border-pine focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-bold uppercase tracking-wider text-pine mb-1">
+                    Jumlah Halaman (0 jika non-buku)
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    value={editPages}
+                    onChange={(e) => setEditPages(e.target.value)}
+                    className="w-full px-3 py-2.5 bg-ivory border border-pine/25 font-mono text-sm sm:text-xs focus:border-pine focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-bold uppercase tracking-wider text-pine mb-1">
+                    Label Dimensi (Opsional)
+                  </label>
+                  <input
+                    type="text"
+                    value={editDimensions}
+                    onChange={(e) => setEditDimensions(e.target.value)}
+                    placeholder="Contoh: 14,8 × 21 cm"
+                    className="w-full px-3 py-2.5 bg-ivory border border-pine/25 text-sm sm:text-xs focus:border-pine focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-bold uppercase tracking-wider text-pine mb-1">
+                    Kapasitas Foto / Isi
                   </label>
                   <input
                     type="text"
                     value={editPhotoSlot}
                     onChange={(e) => setEditPhotoSlot(e.target.value)}
+                    className="w-full px-3 py-2.5 bg-ivory border border-pine/25 text-sm sm:text-xs focus:border-pine focus:outline-none"
+                  />
+                </div>
+
+                <div className="sm:col-span-2">
+                  <label className="block text-[11px] font-bold uppercase tracking-wider text-pine mb-1">
+                    URL Foto Katalog Kustom (Opsional)
+                  </label>
+                  <input
+                    type="text"
+                    value={editImageUrl}
+                    onChange={(e) => setEditImageUrl(e.target.value)}
+                    placeholder="Kosongkan untuk memakai foto bawaan zine, atau isi /images/... / https://..."
                     className="w-full px-3 py-2.5 bg-ivory border border-pine/25 text-sm sm:text-xs focus:border-pine focus:outline-none"
                   />
                 </div>
@@ -555,6 +703,36 @@ export function AdminProductsManager({ initialProducts }: AdminProductsManagerPr
           )}
         </div>
       </div>
+      <datalist id="kalapaper-size-presets">
+        {SIZE_PRESETS.map((sz) => (
+          <option key={sz} value={sz} />
+        ))}
+      </datalist>
+
+      <ConfirmDialog
+        open={Boolean(pendingDeleteProduct)}
+        eyebrow="Hapus Produk Katalog"
+        title={
+          pendingDeleteProduct
+            ? `Hapus "${pendingDeleteProduct.name}"?`
+            : "Hapus produk?"
+        }
+        description={
+          <>
+            Produk ini akan dihapus permanen dari daftar katalog Kalapaper. Pesanan lama yang
+            sudah tercatat tetap tersimpan aman.
+          </>
+        }
+        confirmLabel="Ya, Hapus Produk"
+        variant="danger"
+        loading={saving}
+        onCancel={() => setPendingDeleteProduct(null)}
+        onConfirm={() => {
+          if (pendingDeleteProduct) {
+            void handleDeleteProduct(pendingDeleteProduct);
+          }
+        }}
+      />
     </div>
   );
 }

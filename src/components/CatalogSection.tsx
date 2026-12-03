@@ -1,14 +1,24 @@
 "use client";
 
-import React, { useRef, useState } from "react";
-import { BookOpen, Eye, Layers, X } from "lucide-react";
+import React, { useMemo, useRef, useState } from "react";
+import Link from "next/link";
+import { ArrowRight, BookOpen, Eye, Layers, Search, X } from "lucide-react";
 import { BlurImage } from "@/components/BlurImage";
 import { NavButton } from "@/components/NavButton";
-import { COVER_COLORS, formatIDR } from "@/lib/catalog";
+import {
+  COVER_COLORS,
+  formatIDR,
+  getProductCategoryLabel,
+  resolveProductKind,
+} from "@/lib/catalog";
 import type { CoverColorId, Product } from "@/types/database";
 
 interface CatalogSectionProps {
   products: Product[];
+  title?: string;
+  subtitle?: string;
+  showAllLink?: boolean;
+  enableSearch?: boolean;
 }
 
 const DEFAULT_CARD_COLORS: CoverColorId[] = [
@@ -19,7 +29,7 @@ const DEFAULT_CARD_COLORS: CoverColorId[] = [
 ];
 
 function getCatalogBookImage(
-  size: Product["size"],
+  size: string,
   pageCount: number,
   color: CoverColorId,
   viewMode: "cover" | "open"
@@ -30,6 +40,13 @@ function getCatalogBookImage(
   }
   const thickness = pageCount >= 32 ? 32 : 24;
   return `/images/catalog/${prefix}-${thickness}-${color}-v2.jpg`;
+}
+
+function getDimensionShort(product: Product): string {
+  if (product.dimensions_label?.trim()) return product.dimensions_label.trim();
+  if (product.size === "A6") return "10,5×14,8 cm";
+  if (product.size === "A5") return "14,8×21 cm";
+  return product.size;
 }
 
 function CatalogProductCard({
@@ -45,36 +62,61 @@ function CatalogProductCard({
   const [viewMode, setViewMode] = useState<"cover" | "open">("cover");
   const [isDescOpen, setIsDescOpen] = useState(false);
 
+  const kind = resolveProductKind(product);
+  const isZine = kind === "custom_photo_zine";
+  const hasCustomImage = Boolean(product.image_url?.trim());
   const isPopular = product.badge === "Paling Populer";
-  const isCompactA6 = product.size === "A6";
-  const dimensionShort = isCompactA6 ? "10,5×14,8 cm" : "14,8×21 cm";
-  const orderHref = `/order?size=${product.size}&pages=${product.page_count}&color=${selectedColor}`;
+  const dimensionShort = getDimensionShort(product);
+
+  const orderHref = isZine
+    ? `/order?product=${encodeURIComponent(product.slug)}&size=${encodeURIComponent(
+        product.size
+      )}&pages=${product.page_count}&color=${selectedColor}`
+    : `/order?product=${encodeURIComponent(product.slug)}`;
+
   const selectedColorObj =
     COVER_COLORS.find((c) => c.id === selectedColor) ?? COVER_COLORS[0];
-  const bookImageSrc = getCatalogBookImage(
-    product.size,
-    product.page_count,
-    selectedColor,
-    viewMode
-  );
+
+  const customSrc = product.image_url?.trim() || "";
+  const isLocalCustomSrc = customSrc.startsWith("/");
+  const bookImageSrc = hasCustomImage
+    ? customSrc
+    : getCatalogBookImage(product.size, product.page_count, selectedColor, viewMode);
 
   return (
     <article className="flex flex-col w-[82vw] max-w-[320px] shrink-0 snap-center sm:w-auto sm:max-w-none sm:shrink">
-      {/* Square Studio Visual Stage (full-bleed edge-to-edge for both A6 and A5) */}
+      {/* Square Studio Visual Stage */}
       <div className="group relative aspect-square w-full rounded-2xl overflow-hidden bg-[#FAF8F3] border border-pine/15">
-        <BlurImage
-          src={bookImageSrc}
-          alt={`${product.name} ${viewMode === "open" ? "tampilan halaman terbuka" : "cover depan"} warna ${selectedColorObj.name} (${dimensionShort})`}
-          fill
-          sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
-          className="object-cover transition-transform duration-500 lg:group-hover:scale-[1.04]"
-        />
+        {hasCustomImage && !isLocalCustomSrc ? (
+          /* eslint-disable-next-line @next/next/no-img-element */
+          <img
+            src={bookImageSrc}
+            alt={product.name}
+            className="w-full h-full object-cover transition-transform duration-500 lg:group-hover:scale-[1.04]"
+          />
+        ) : (
+          <BlurImage
+            src={bookImageSrc}
+            alt={
+              isZine
+                ? `${product.name} ${viewMode === "open" ? "tampilan halaman terbuka" : "cover depan"} warna ${selectedColorObj.name} (${dimensionShort})`
+                : product.name
+            }
+            fill
+            sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
+            className="object-cover transition-transform duration-500 lg:group-hover:scale-[1.04]"
+          />
+        )}
 
         {/* Top-left Size & Popular Pill */}
         <div className="absolute top-3 left-3 z-20 flex items-center gap-1.5">
           {isPopular ? (
             <span className="rounded-full bg-charcoal/80 backdrop-blur-xs text-ivory px-3 py-1 text-[11px] font-medium tracking-wide">
               Favorit · {product.size}
+            </span>
+          ) : product.badge ? (
+            <span className="rounded-full bg-offwhite/90 text-pine border border-pine/15 px-2.5 py-0.5 text-[11px] font-mono font-semibold">
+              {product.size} · {product.badge}
             </span>
           ) : (
             <span className="rounded-full bg-offwhite/90 text-pine border border-pine/15 px-2.5 py-0.5 text-[11px] font-mono font-semibold">
@@ -83,7 +125,7 @@ function CatalogProductCard({
           )}
         </div>
 
-        {/* Top-right Quick-View / Description Toggle (mobile/tablet only, hidden on desktop hover) */}
+        {/* Top-right Quick-View Toggle (mobile/tablet only) */}
         <button
           type="button"
           onClick={() => setIsDescOpen((prev) => !prev)}
@@ -118,17 +160,19 @@ function CatalogProductCard({
           }`}
         >
           <p className="text-[11px] font-mono uppercase tracking-[0.18em] text-turmeric mb-2">
-            {product.size} ({dimensionShort}) · {product.page_count} Hal
+            {product.size} ({dimensionShort})
+            {product.page_count > 0 ? ` · ${product.page_count} Hal` : ""}
           </p>
           <p className="text-xs sm:text-sm leading-relaxed text-ivory/95 max-w-[24ch]">
             {product.description}
           </p>
           <p className="text-[11px] text-ivory/75 mt-3">
-            {product.photo_slot_count} · Cover {selectedColorObj.name}
+            {product.photo_slot_count}
+            {kind !== "standard_goods" ? ` · Cover ${selectedColorObj.name}` : ""}
           </p>
         </div>
 
-        {/* Bottom-centered Pill CTA: Always visible on mobile, revealed on hover on desktop */}
+        {/* Bottom-centered Pill CTA */}
         <div
           className={`absolute inset-x-4 bottom-5 z-20 flex justify-center transition-all duration-300 ${
             isDescOpen
@@ -141,52 +185,60 @@ function CatalogProductCard({
             loadingLabel="Membuka..."
             className="inline-flex items-center justify-center gap-2 rounded-full bg-turmeric hover:bg-ivory text-pine px-6 py-2.5 text-xs font-bold uppercase tracking-[0.14em] shadow-md transition-colors"
           >
-            Pilih Paket
+            {isZine ? "Pilih Paket" : "Pesan Produk"}
           </NavButton>
         </div>
       </div>
 
-      {/* Cover / Dibuka Switcher Pill (cleanly spaced below image, outside hover group) */}
-      <div className="flex justify-center mt-3 relative z-20">
-        <div
-          className="inline-flex items-center rounded-full bg-offwhite border border-pine/20 p-0.5 shadow-xs text-[11px] font-medium"
-          role="tablist"
-          aria-label={`Tampilan foto ${product.name}`}
-        >
-          <button
-            type="button"
-            role="tab"
-            aria-selected={viewMode === "cover"}
-            onClick={() => {
-              setViewMode("cover");
-              setIsDescOpen(false);
-            }}
-            className={`px-3 py-1 rounded-full transition-colors cursor-pointer ${
-              viewMode === "cover"
-                ? "bg-pine text-ivory"
-                : "text-muted hover:text-pine"
-            }`}
+      {/* Cover / Dibuka Switcher Pill (hanya untuk Zine tanpa gambar kustom) */}
+      {isZine && !hasCustomImage ? (
+        <div className="flex justify-center mt-3 relative z-20">
+          <div
+            className="inline-flex items-center rounded-full bg-offwhite border border-pine/20 p-0.5 shadow-xs text-[11px] font-medium"
+            role="tablist"
+            aria-label={`Tampilan foto ${product.name}`}
           >
-            Cover
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={viewMode === "open"}
-            onClick={() => {
-              setViewMode("open");
-              setIsDescOpen(false);
-            }}
-            className={`px-3 py-1 rounded-full transition-colors cursor-pointer ${
-              viewMode === "open"
-                ? "bg-pine text-ivory"
-                : "text-muted hover:text-pine"
-            }`}
-          >
-            Dibuka
-          </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={viewMode === "cover"}
+              onClick={() => {
+                setViewMode("cover");
+                setIsDescOpen(false);
+              }}
+              className={`px-3 py-1 rounded-full transition-colors cursor-pointer ${
+                viewMode === "cover"
+                  ? "bg-pine text-ivory"
+                  : "text-muted hover:text-pine"
+              }`}
+            >
+              Cover
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={viewMode === "open"}
+              onClick={() => {
+                setViewMode("open");
+                setIsDescOpen(false);
+              }}
+              className={`px-3 py-1 rounded-full transition-colors cursor-pointer ${
+                viewMode === "open"
+                  ? "bg-pine text-ivory"
+                  : "text-muted hover:text-pine"
+              }`}
+            >
+              Dibuka
+            </button>
+          </div>
         </div>
-      </div>
+      ) : (
+        <div className="flex justify-center mt-3">
+          <span className="text-[10px] font-mono uppercase tracking-[0.16em] text-muted border border-pine/15 bg-offwhite px-2.5 py-0.5 rounded-full">
+            {getProductCategoryLabel(product.category)}
+          </span>
+        </div>
+      )}
 
       {/* Centered Product Title, Price & Swatches */}
       <div className="pt-3 text-center space-y-1.5">
@@ -204,36 +256,38 @@ function CatalogProductCard({
           {formatIDR(product.price_idr)}
         </p>
 
-        {/* Interactive Cover Color Swatches */}
-        <div
-          className="flex items-center justify-center gap-2 pt-1.5"
-          role="radiogroup"
-          aria-label={`Pilih warna cover untuk ${product.name}`}
-        >
-          {COVER_COLORS.map((swatch) => {
-            const active = selectedColor === swatch.id;
-            return (
-              <button
-                key={swatch.id}
-                type="button"
-                role="radio"
-                aria-checked={active}
-                onClick={() => {
-                  setSelectedColor(swatch.id);
-                  setIsDescOpen(false);
-                }}
-                title={`Cover ${swatch.name}`}
-                aria-label={`Cover ${swatch.name}`}
-                className={`w-4 h-4 rounded-[4px] border transition-transform cursor-pointer ${
-                  active
-                    ? "border-pine ring-1 ring-pine ring-offset-2 ring-offset-ivory scale-110"
-                    : "border-pine/25 hover:scale-105"
-                }`}
-                style={{ backgroundColor: swatch.hex }}
-              />
-            );
-          })}
-        </div>
+        {/* Interactive Cover Color Swatches (untuk Zine & Custom Cover) */}
+        {kind !== "standard_goods" && (
+          <div
+            className="flex items-center justify-center gap-2 pt-1.5"
+            role="radiogroup"
+            aria-label={`Pilih warna cover untuk ${product.name}`}
+          >
+            {COVER_COLORS.map((swatch) => {
+              const active = selectedColor === swatch.id;
+              return (
+                <button
+                  key={swatch.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={active}
+                  onClick={() => {
+                    setSelectedColor(swatch.id);
+                    setIsDescOpen(false);
+                  }}
+                  title={`Cover ${swatch.name}`}
+                  aria-label={`Cover ${swatch.name}`}
+                  className={`w-4 h-4 rounded-[4px] border transition-transform cursor-pointer ${
+                    active
+                      ? "border-pine ring-1 ring-pine ring-offset-2 ring-offset-ivory scale-110"
+                      : "border-pine/25 hover:scale-105"
+                  }`}
+                  style={{ backgroundColor: swatch.hex }}
+                />
+              );
+            })}
+          </div>
+        )}
       </div>
 
       {/* Compact Bottom Spec Strip */}
@@ -253,7 +307,9 @@ function CatalogProductCard({
           <BookOpen className="w-3.5 h-3.5 text-muted shrink-0" />
           <div className="min-w-0">
             <p className="text-[11px] font-semibold text-charcoal leading-tight truncate">
-              {product.page_count} Halaman
+              {product.page_count > 0
+                ? `${product.page_count} Halaman`
+                : getProductCategoryLabel(product.category)}
             </p>
             <p className="text-[10px] text-muted leading-tight truncate mt-0.5">
               {product.photo_slot_count}
@@ -265,18 +321,57 @@ function CatalogProductCard({
   );
 }
 
-export function CatalogSection({ products }: CatalogSectionProps) {
+export function CatalogSection({
+  products,
+  title = "Pilih paket photo zine",
+  subtitle = "Pilih warna cover untuk melihat pratinjau langsung, lalu arahkan kursor (atau ketuk Detail di ponsel) untuk ringkasan paket.",
+  showAllLink = true,
+  enableSearch = false,
+}: CatalogSectionProps) {
   const sliderRef = useRef<HTMLDivElement | null>(null);
   const [activeSlide, setActiveSlide] = useState(0);
+  const [selectedCategory, setSelectedCategory] = useState<string>("all");
+  const [searchQuery, setSearchQuery] = useState("");
+
+  const categories = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const p of products) {
+      const cat = (p.category || "photo_zine").trim();
+      map.set(cat, (map.get(cat) ?? 0) + 1);
+    }
+    return Array.from(map.entries()).map(([id, count]) => ({
+      id,
+      label: getProductCategoryLabel(id),
+      count,
+    }));
+  }, [products]);
+
+  const displayedProducts = useMemo(() => {
+    return products.filter((p) => {
+      const cat = (p.category || "photo_zine").trim();
+      if (selectedCategory !== "all" && cat !== selectedCategory) {
+        return false;
+      }
+      if (enableSearch && searchQuery.trim()) {
+        const q = searchQuery.trim().toLowerCase();
+        return (
+          p.name.toLowerCase().includes(q) ||
+          p.description.toLowerCase().includes(q) ||
+          p.size.toLowerCase().includes(q)
+        );
+      }
+      return true;
+    });
+  }, [enableSearch, products, searchQuery, selectedCategory]);
 
   const handleSliderScroll = () => {
     const el = sliderRef.current;
-    if (!el || products.length <= 1) return;
+    if (!el || displayedProducts.length <= 1) return;
     const maxScroll = el.scrollWidth - el.clientWidth;
     if (maxScroll <= 0) return;
     const ratio = el.scrollLeft / maxScroll;
-    const nextIdx = Math.round(ratio * (products.length - 1));
-    setActiveSlide(Math.max(0, Math.min(products.length - 1, nextIdx)));
+    const nextIdx = Math.round(ratio * (displayedProducts.length - 1));
+    setActiveSlide(Math.max(0, Math.min(displayedProducts.length - 1, nextIdx)));
   };
 
   const scrollToSlide = (index: number) => {
@@ -292,40 +387,109 @@ export function CatalogSection({ products }: CatalogSectionProps) {
     <section id="katalog" className="py-16 sm:py-20 scroll-mt-20">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Section Heading */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
           <div className="space-y-2">
             <h2 className="font-serif text-3xl sm:text-4xl font-semibold text-pine tracking-tight">
-              Pilih paket photo zine
+              {title}
             </h2>
-            <p className="text-sm sm:text-base text-muted">
-              Pilih warna cover untuk melihat pratinjau langsung, lalu arahkan kursor (atau ketuk Detail di ponsel) untuk ringkasan paket.
-            </p>
+            <p className="text-sm sm:text-base text-muted">{subtitle}</p>
           </div>
-          <p className="text-xs font-mono text-muted shrink-0">
-            Gratis ongkir · Pre-Order 2–3 hari kerja
-          </p>
+          <div className="flex flex-wrap items-center gap-4 shrink-0">
+            <p className="text-xs font-mono text-muted">
+              Gratis ongkir · Pre-Order 2–3 hari kerja
+            </p>
+            {showAllLink && products.length > 4 && (
+              <Link
+                href="/katalog"
+                className="inline-flex items-center gap-1 text-xs font-semibold text-pine hover:underline underline-offset-4"
+              >
+                Lihat Semua ({products.length})
+                <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
+            )}
+          </div>
         </div>
+
+        {/* Filter Kategori (muncul otomatis jika sudah ada > 1 kategori produk) & Pencarian */}
+        {(categories.length > 1 || enableSearch) && (
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-8">
+            {categories.length > 1 && (
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedCategory("all");
+                    setActiveSlide(0);
+                  }}
+                  className={`px-3.5 py-1.5 text-xs font-semibold border transition-colors cursor-pointer ${
+                    selectedCategory === "all"
+                      ? "bg-pine text-turmeric border-pine"
+                      : "bg-offwhite text-pine border-pine/30 hover:border-pine"
+                  }`}
+                >
+                  Semua ({products.length})
+                </button>
+                {categories.map((cat) => (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    onClick={() => {
+                      setSelectedCategory(cat.id);
+                      setActiveSlide(0);
+                    }}
+                    className={`px-3.5 py-1.5 text-xs font-semibold border transition-colors cursor-pointer ${
+                      selectedCategory === cat.id
+                        ? "bg-pine text-turmeric border-pine"
+                        : "bg-offwhite text-pine border-pine/30 hover:border-pine"
+                    }`}
+                  >
+                    {cat.label} ({cat.count})
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {enableSearch && (
+              <div className="relative w-full sm:w-72">
+                <Search className="w-4 h-4 text-muted absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Cari produk atau ukuran..."
+                  className="w-full pl-9 pr-3 py-2 bg-offwhite border border-pine/25 focus:border-pine focus:outline-none text-xs"
+                />
+              </div>
+            )}
+          </div>
+        )}
 
         {/* Mobile Horizontal Snap-Slider / Tablet 2x2 / Desktop 4-Column Grid */}
-        <div
-          ref={sliderRef}
-          onScroll={handleSliderScroll}
-          className="flex sm:grid sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 lg:gap-7 overflow-x-auto sm:overflow-visible snap-x snap-mandatory sm:snap-none pb-2 sm:pb-0 -mx-4 px-4 sm:mx-0 sm:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-        >
-          {products.map((product, index) => (
-            <CatalogProductCard
-              key={product.slug}
-              product={product}
-              index={index}
-            />
-          ))}
-        </div>
+        {displayedProducts.length === 0 ? (
+          <div className="paper-card-subtle p-10 text-center text-sm text-muted">
+            Belum ada produk yang cocok dengan filter tersebut.
+          </div>
+        ) : (
+          <div
+            ref={sliderRef}
+            onScroll={handleSliderScroll}
+            className="flex sm:grid sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 lg:gap-7 overflow-x-auto sm:overflow-visible snap-x snap-mandatory sm:snap-none pb-2 sm:pb-0 -mx-4 px-4 sm:mx-0 sm:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          >
+            {displayedProducts.map((product, index) => (
+              <CatalogProductCard
+                key={product.slug}
+                product={product}
+                index={index}
+              />
+            ))}
+          </div>
+        )}
 
         {/* Mobile Slide Dots & Hint */}
-        {products.length > 1 && (
+        {displayedProducts.length > 1 && (
           <div className="sm:hidden mt-4 flex flex-col items-center gap-2">
             <div className="flex items-center gap-2" role="tablist" aria-label="Pilih slide produk">
-              {products.map((product, idx) => (
+              {displayedProducts.map((product, idx) => (
                 <button
                   key={product.slug}
                   type="button"
@@ -340,14 +504,14 @@ export function CatalogSection({ products }: CatalogSectionProps) {
               ))}
             </div>
             <p className="text-[11px] font-mono text-muted">
-              Geser untuk lihat paket lain ({activeSlide + 1}/{products.length})
+              Geser untuk lihat produk lain ({activeSlide + 1}/{displayedProducts.length})
             </p>
           </div>
         )}
 
         {/* Shared Material Note */}
         <p className="mt-8 pt-6 border-t border-pine/15 text-xs text-muted text-center">
-          Semua paket memakai cover kertas bertekstur Concorde / Linen 220 gsm, isi kertas foto Matte dua sisi 120 gsm, jilid jahit benang manual, serta sudah termasuk jasa layout dan gratis ongkir seluruh Indonesia.
+          Seluruh produk kertas Kalapaper dikerjakan dengan standar kualitas bengkel kami, disertai pengemasan aman dan gratis ongkir ke seluruh Indonesia.
         </p>
       </div>
     </section>

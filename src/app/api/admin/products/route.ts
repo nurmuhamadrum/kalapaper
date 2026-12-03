@@ -79,15 +79,32 @@ export async function POST(request: NextRequest) {
 
     const body = await request.json();
     const name = String(body.name ?? "").trim();
-    const size = body.size === "A6" || body.size === "A5" ? body.size : null;
+    const size = String(body.size ?? "").trim();
     const pageCount = Number(body.page_count);
     const priceIdr = Number(body.price_idr);
     const photoSlotCount = String(body.photo_slot_count ?? "").trim();
     const description = String(body.description ?? "").trim();
+    const category = String(body.category ?? "photo_zine").trim() || "photo_zine";
+    const productKind =
+      body.product_kind === "custom_cover_only" ||
+      body.product_kind === "standard_goods"
+        ? body.product_kind
+        : "custom_photo_zine";
+    const dimensionsLabel = body.dimensions_label
+      ? String(body.dimensions_label).trim()
+      : null;
+    const imageUrl = body.image_url ? String(body.image_url).trim() : null;
 
-    if (!name || !size || (pageCount !== 24 && pageCount !== 32) || !Number.isFinite(priceIdr) || priceIdr <= 0) {
+    if (
+      !name ||
+      !size ||
+      !Number.isFinite(pageCount) ||
+      pageCount < 0 ||
+      !Number.isFinite(priceIdr) ||
+      priceIdr <= 0
+    ) {
       return NextResponse.json(
-        { error: "Nama, ukuran (A6/A5), halaman (24/32), dan harga (> 0) wajib diisi dengan benar." },
+        { error: "Nama, ukuran, jumlah halaman (>= 0), dan harga (> 0) wajib diisi dengan benar." },
         { status: 400 }
       );
     }
@@ -96,31 +113,59 @@ export async function POST(request: NextRequest) {
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, "-")
       .replace(/^-+|-+$/g, "");
-    const slug = rawSlug || `zine-${size.toLowerCase()}-${pageCount}-${Date.now()}`;
+    const slug = rawSlug || `produk-${size.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${pageCount}-${Date.now()}`;
 
     const dbClient = process.env.SUPABASE_SERVICE_ROLE_KEY
       ? createAdminSupabaseClient()
       : supabase;
 
-    const { data: created, error: insertError } = await dbClient
+    const basePayload = {
+      slug,
+      name,
+      size,
+      page_count: Math.round(pageCount),
+      photo_slot_count:
+        photoSlotCount ||
+        (productKind === "custom_photo_zine" ? "20–24 Foto" : "Siap Kirim"),
+      cover_paper: String(body.cover_paper ?? "Concorde / Linen 220 gsm").trim(),
+      inner_paper: String(body.inner_paper ?? "Matte Double Side 120 gsm").trim(),
+      binding_type: String(
+        body.binding_type ?? "Jahit Benang Manual (Saddle-Stitched)"
+      ).trim(),
+      price_idr: Math.round(priceIdr),
+      badge: body.badge ? String(body.badge).trim() : null,
+      description: description || "Produk kertas buatan bengkel Kalapaper.",
+      is_active: body.is_active !== false,
+      sort_order: Number.isFinite(Number(body.sort_order))
+        ? Number(body.sort_order)
+        : 10,
+    };
+
+    let { data: created, error: insertError } = await dbClient
       .from("products")
       .insert({
-        slug,
-        name,
-        size,
-        page_count: pageCount,
-        photo_slot_count: photoSlotCount || "20–24 Foto",
-        cover_paper: String(body.cover_paper ?? "Concorde / Linen 220 gsm").trim(),
-        inner_paper: String(body.inner_paper ?? "Matte Double Side 120 gsm").trim(),
-        binding_type: String(body.binding_type ?? "Jahit Benang Manual (Saddle-Stitched)").trim(),
-        price_idr: Math.round(priceIdr),
-        badge: body.badge ? String(body.badge).trim() : null,
-        description: description || "Photo zine jilid jahit benang manual Kalapaper.",
-        is_active: body.is_active !== false,
-        sort_order: Number.isFinite(Number(body.sort_order)) ? Number(body.sort_order) : 10,
+        ...basePayload,
+        category,
+        product_kind: productKind,
+        dimensions_label: dimensionsLabel,
+        image_url: imageUrl,
       })
       .select("*")
       .single();
+
+    if (
+      insertError &&
+      (insertError.code === "42703" ||
+        /category|product_kind|dimensions_label|image_url/i.test(insertError.message))
+    ) {
+      const retry = await dbClient
+        .from("products")
+        .insert(basePayload)
+        .select("*")
+        .single();
+      created = retry.data;
+      insertError = retry.error;
+    }
 
     if (insertError) {
       console.error("[Admin Products POST] DB error:", insertError);
@@ -129,6 +174,10 @@ export async function POST(request: NextRequest) {
         { status: 500 }
       );
     }
+
+    revalidatePath("/");
+    revalidatePath("/katalog");
+    revalidatePath("/order");
 
     revalidatePath("/");
     revalidatePath("/order");

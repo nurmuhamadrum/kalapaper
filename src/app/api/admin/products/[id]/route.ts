@@ -46,18 +46,40 @@ export async function PATCH(
     }
 
     if (body.size !== undefined) {
-      if (body.size !== "A6" && body.size !== "A5") {
-        return NextResponse.json({ error: "Ukuran harus A6 atau A5." }, { status: 400 });
+      const size = String(body.size).trim();
+      if (!size) {
+        return NextResponse.json({ error: "Ukuran produk tidak boleh kosong." }, { status: 400 });
       }
-      updatePayload.size = body.size;
+      updatePayload.size = size;
     }
 
     if (body.page_count !== undefined) {
       const pages = Number(body.page_count);
-      if (pages !== 24 && pages !== 32) {
-        return NextResponse.json({ error: "Jumlah halaman harus 24 atau 32." }, { status: 400 });
+      if (!Number.isFinite(pages) || pages < 0) {
+        return NextResponse.json({ error: "Jumlah halaman minimal 0." }, { status: 400 });
       }
-      updatePayload.page_count = pages;
+      updatePayload.page_count = Math.round(pages);
+    }
+
+    if (body.category !== undefined) {
+      updatePayload.category = String(body.category ?? "photo_zine").trim() || "photo_zine";
+    }
+    if (body.product_kind !== undefined) {
+      if (
+        body.product_kind === "custom_photo_zine" ||
+        body.product_kind === "custom_cover_only" ||
+        body.product_kind === "standard_goods"
+      ) {
+        updatePayload.product_kind = body.product_kind;
+      }
+    }
+    if (body.dimensions_label !== undefined) {
+      const dim = String(body.dimensions_label ?? "").trim();
+      updatePayload.dimensions_label = dim.length > 0 ? dim : null;
+    }
+    if (body.image_url !== undefined) {
+      const img = String(body.image_url ?? "").trim();
+      updatePayload.image_url = img.length > 0 ? img : null;
     }
 
     if (body.price_idr !== undefined) {
@@ -102,12 +124,35 @@ export async function PATCH(
       ? createAdminSupabaseClient()
       : supabase;
 
-    const { data: updated, error: updateError } = await dbClient
+    let { data: updated, error: updateError } = await dbClient
       .from("products")
       .update(updatePayload)
       .eq("id", id)
       .select("*")
       .single();
+
+    if (
+      updateError &&
+      (updateError.code === "42703" ||
+        /category|product_kind|dimensions_label|image_url/i.test(updateError.message))
+    ) {
+      const fallbackPayload = { ...updatePayload };
+      delete fallbackPayload.category;
+      delete fallbackPayload.product_kind;
+      delete fallbackPayload.dimensions_label;
+      delete fallbackPayload.image_url;
+
+      if (Object.keys(fallbackPayload).length > 0) {
+        const retry = await dbClient
+          .from("products")
+          .update(fallbackPayload)
+          .eq("id", id)
+          .select("*")
+          .single();
+        updated = retry.data;
+        updateError = retry.error;
+      }
+    }
 
     if (updateError) {
       console.error("[Admin Products PATCH] DB error:", updateError);
@@ -118,6 +163,7 @@ export async function PATCH(
     }
 
     revalidatePath("/");
+    revalidatePath("/katalog");
     revalidatePath("/order");
 
     return NextResponse.json({ product: updated });

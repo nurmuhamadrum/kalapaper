@@ -4,6 +4,7 @@ import {
   LAYOUT_THEMES,
   VARIANT_PRICING,
   getCoverColorMeta,
+  resolveProductKind,
 } from "@/lib/catalog";
 import {
   buildMidtransSnapPayload,
@@ -23,8 +24,10 @@ import type {
 } from "@/types/database";
 
 interface CheckoutRequestBody {
-  size: ZineSize;
-  pageCount: PageCount;
+  productId?: string;
+  productSlug?: string;
+  size: ZineSize | string;
+  pageCount: PageCount | number;
   coverColor: CoverColorId;
   layoutTheme: LayoutThemeId;
   printColorMode?: PrintColorMode;
@@ -51,42 +54,82 @@ export async function POST(request: NextRequest) {
   try {
     const body = (await request.json()) as Partial<CheckoutRequestBody>;
 
-    // Validasi spesifikasi zine
-    const size = body.size;
-    const pageCount = Number(body.pageCount) as PageCount;
+    const supabaseAdmin =
+      isSupabaseServerConfigured() && process.env.SUPABASE_SERVICE_ROLE_KEY
+        ? createAdminSupabaseClient()
+        : null;
+
+    // 1. Resolve produk dari database jika productId / productSlug dikirim
+    type MatchedCatalogProduct = {
+      id: string;
+      slug: string;
+      name: string;
+      size: string;
+      page_count: number;
+      price_idr: number;
+      product_kind?: "custom_photo_zine" | "custom_cover_only" | "standard_goods";
+    };
+
+    const resolveCatalogProduct = async (): Promise<MatchedCatalogProduct | null> => {
+      if (!supabaseAdmin || (!body.productId && !body.productSlug)) {
+        return null;
+      }
+      let query = supabaseAdmin.from("products").select("*").eq("is_active", true);
+      if (body.productId) {
+        query = query.eq("id", body.productId);
+      } else if (body.productSlug) {
+        query = query.eq("slug", body.productSlug);
+      }
+      const { data: prodRow } = await query.maybeSingle();
+      return (prodRow as MatchedCatalogProduct | null) ?? null;
+    };
+
+    const matchedCatalogProduct = await resolveCatalogProduct();
+
+    const resolvedKind = resolveProductKind(matchedCatalogProduct);
+    const size = String(matchedCatalogProduct?.size ?? body.size ?? "").trim();
+    const pageCount = Number(matchedCatalogProduct?.page_count ?? body.pageCount);
     const variantKey = `${size}-${pageCount}` as keyof typeof VARIANT_PRICING;
     const variant = VARIANT_PRICING[variantKey];
 
-    if (!size || !variant) {
+    if (!matchedCatalogProduct && (!size || !variant)) {
       return NextResponse.json(
         { error: "Pilihan ukuran atau jumlah halaman tidak valid." },
         { status: 400 }
       );
     }
 
-    const coverColor = body.coverColor;
-    if (!coverColor || !COVER_COLORS.some((c) => c.id === coverColor)) {
+    const coverColor = body.coverColor ?? "kuning";
+    if (
+      resolvedKind !== "standard_goods" &&
+      !COVER_COLORS.some((c) => c.id === coverColor)
+    ) {
       return NextResponse.json(
         { error: "Pilihan warna cover tidak valid." },
         { status: 400 }
       );
     }
 
-    const layoutTheme = body.layoutTheme;
-    if (!layoutTheme || !LAYOUT_THEMES.some((t) => t.id === layoutTheme)) {
+    const layoutTheme = body.layoutTheme ?? "minimalist_editorial";
+    if (
+      resolvedKind === "custom_photo_zine" &&
+      !LAYOUT_THEMES.some((t) => t.id === layoutTheme)
+    ) {
       return NextResponse.json(
         { error: "Pilihan tema template layout tidak valid." },
         { status: 400 }
       );
     }
 
-    const coverTitle = body.coverTitle?.trim();
-    if (!coverTitle || coverTitle.length < 2) {
+    const rawCoverTitle = body.coverTitle?.trim() || "";
+    if (resolvedKind !== "standard_goods" && rawCoverTitle.length < 2) {
       return NextResponse.json(
         { error: "Judul cover depan wajib diisi (minimal 2 karakter)." },
         { status: 400 }
       );
     }
+    const coverTitle =
+      rawCoverTitle || matchedCatalogProduct?.name || "Pesanan Kalapaper";
 
     const photoSource: PhotoSource =
       body.photoSource === "gdrive" ? "gdrive" : "upload";
@@ -95,29 +138,31 @@ export async function POST(request: NextRequest) {
       : [];
     const gdriveLink = body.gdriveLink?.trim() || null;
 
-    if (photoSource === "gdrive") {
-      if (!gdriveLink) {
-        return NextResponse.json(
-          { error: "Tautan folder Google Drive wajib diisi." },
-          { status: 400 }
-        );
+    if (resolvedKind === "custom_photo_zine") {
+      if (photoSource === "gdrive") {
+        if (!gdriveLink) {
+          return NextResponse.json(
+            { error: "Tautan folder Google Drive wajib diisi." },
+            { status: 400 }
+          );
+        }
+        if (!/^https?:\/\/\S+/i.test(gdriveLink)) {
+          return NextResponse.json(
+            { error: "Tautan Google Drive harus diawali dengan https:// yang valid." },
+            { status: 400 }
+          );
+        }
       }
-      if (!/^https?:\/\/\S+/i.test(gdriveLink)) {
-        return NextResponse.json(
-          { error: "Tautan Google Drive harus diawali dengan https:// yang valid." },
-          { status: 400 }
-        );
-      }
-    }
 
-    if (photoSource === "upload" && photoUrls.length === 0) {
-      return NextResponse.json(
-        {
-          error:
-            "Unggah minimal 1 foto atau pilih metode tautan Google Drive untuk melanjutkan.",
-        },
-        { status: 400 }
-      );
+      if (photoSource === "upload" && photoUrls.length === 0) {
+        return NextResponse.json(
+          {
+            error:
+              "Unggah minimal 1 foto atau pilih metode tautan Google Drive untuk melanjutkan.",
+          },
+          { status: 400 }
+        );
+      }
     }
 
     // Validasi data pemesan
@@ -148,7 +193,7 @@ export async function POST(request: NextRequest) {
     }
 
     const quantity = Math.max(1, Math.min(20, Number(body.quantity) || 1));
-    const unitPrice = variant.price;
+    const unitPrice = matchedCatalogProduct?.price_idr ?? variant?.price ?? 0;
     const totalAmount = unitPrice * quantity; // Gratis ongkir seluruh Indonesia (Rp 0)
 
     const appUrl =
@@ -163,20 +208,23 @@ export async function POST(request: NextRequest) {
     let savedToDatabase = false;
 
     // 1. Simpan pesanan ke Supabase dengan status pending_payment
-    if (isSupabaseServerConfigured() && process.env.SUPABASE_SERVICE_ROLE_KEY) {
-      const supabaseAdmin = createAdminSupabaseClient();
-
-      const { data: matchedProduct } = await supabaseAdmin
-        .from("products")
-        .select("id, name, price_idr")
-        .eq("size", size)
-        .eq("page_count", pageCount)
-        .eq("is_active", true)
-        .maybeSingle();
+    if (supabaseAdmin) {
+      const matchedProduct =
+        matchedCatalogProduct ??
+        (
+          await supabaseAdmin
+            .from("products")
+            .select("id, name, price_idr")
+            .eq("size", size)
+            .eq("page_count", pageCount)
+            .eq("is_active", true)
+            .maybeSingle()
+        ).data;
 
       const resolvedUnitPrice = matchedProduct?.price_idr ?? unitPrice;
       const resolvedTotal = resolvedUnitPrice * quantity;
-      const resolvedProductName = matchedProduct?.name ?? variant.name;
+      const resolvedProductName =
+        matchedProduct?.name ?? variant?.name ?? `Produk ${size}`;
 
       const { data: createdOrder, error: orderError } = await supabaseAdmin
         .from("orders")
@@ -272,8 +320,12 @@ export async function POST(request: NextRequest) {
       const snapPayload = buildMidtransSnapPayload({
         orderCode,
         amount: resolvedTotal,
-        itemSku: `KLP-${size}-${pageCount}`,
-        itemName: `${resolvedProductName} (${coverColorMeta.name})`,
+        itemSku:
+          matchedCatalogProduct?.slug || `KLP-${size}-${pageCount}`,
+        itemName:
+          resolvedKind === "standard_goods"
+            ? resolvedProductName
+            : `${resolvedProductName} (${coverColorMeta.name})`,
         unitPrice: resolvedUnitPrice,
         quantity,
         customer: {
@@ -311,11 +363,16 @@ export async function POST(request: NextRequest) {
     }
 
     // Mode Preview Lokal (ketika Supabase belum dikonfigurasi di .env.local)
+    const fallbackProductName =
+      matchedCatalogProduct?.name ?? variant?.name ?? `Produk ${size}`;
     const snapPayload = buildMidtransSnapPayload({
       orderCode,
       amount: totalAmount,
-      itemSku: `KLP-${size}-${pageCount}`,
-      itemName: `${variant.name} (${coverColorMeta.name})`,
+      itemSku: matchedCatalogProduct?.slug || `KLP-${size}-${pageCount}`,
+      itemName:
+        resolvedKind === "standard_goods"
+          ? fallbackProductName
+          : `${fallbackProductName} (${coverColorMeta.name})`,
       unitPrice,
       quantity,
       customer: {

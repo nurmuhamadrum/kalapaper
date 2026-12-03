@@ -25,11 +25,14 @@ import {
   formatIDR,
   getCoverColorMeta,
   getLayoutThemeMeta,
+  getProductCategoryLabel,
+  resolveProductKind,
 } from "@/lib/catalog";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
 import { saveRecentOrder } from "@/lib/recent-orders";
 import { LayoutSpreadPreview, ThemeMiniThumb } from "@/components/LayoutThemePreview";
 import { BrandEmblem } from "@/components/BrandLogo";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
 import type {
   CoverColorId,
   LayoutThemeId,
@@ -65,16 +68,42 @@ interface CheckoutSuccessResponse {
 
 export function OrderFormClient({ products }: { products?: Product[] }) {
   const searchParams = useSearchParams();
+  const initialProductSlug = searchParams.get("product")?.trim() || "";
+  const initialMatchedProduct = useMemo(
+    () =>
+      initialProductSlug
+        ? products?.find((p) => p.slug === initialProductSlug) ?? null
+        : null,
+    [initialProductSlug, products]
+  );
+
   const initialSizeParam = searchParams.get("size")?.toUpperCase();
   const initialPagesParam = Number(searchParams.get("pages"));
   const initialColorParam = searchParams.get("color")?.toLowerCase();
 
-  const [size, setSize] = useState<ZineSize>(
-    initialSizeParam === "A6" || initialSizeParam === "A5" ? initialSizeParam : "A5"
-  );
-  const [pageCount, setPageCount] = useState<PageCount>(
-    initialPagesParam === 24 || initialPagesParam === 32 ? initialPagesParam : 24
-  );
+  const [size, setSize] = useState<ZineSize>(() => {
+    if (
+      initialMatchedProduct &&
+      (initialMatchedProduct.size === "A6" || initialMatchedProduct.size === "A5")
+    ) {
+      return initialMatchedProduct.size;
+    }
+    return initialSizeParam === "A6" || initialSizeParam === "A5"
+      ? initialSizeParam
+      : "A5";
+  });
+  const [pageCount, setPageCount] = useState<PageCount>(() => {
+    if (
+      initialMatchedProduct &&
+      (initialMatchedProduct.page_count === 24 ||
+        initialMatchedProduct.page_count === 32)
+    ) {
+      return initialMatchedProduct.page_count;
+    }
+    return initialPagesParam === 24 || initialPagesParam === 32
+      ? initialPagesParam
+      : 24;
+  });
   const [coverColor, setCoverColor] = useState<CoverColorId>(
     initialColorParam === "kuning" ||
       initialColorParam === "biru" ||
@@ -109,13 +138,50 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
   const [checkoutHandoff, setCheckoutHandoff] =
     useState<CheckoutSuccessResponse | null>(null);
   const [copiedCode, setCopiedCode] = useState(false);
+  const [confirmClearPhotos, setConfirmClearPhotos] = useState(false);
 
   const variantPricing = useMemo(
     () => buildVariantPricingMap(products),
     [products]
   );
+
+  const isNonZineCatalogOrder = Boolean(
+    initialMatchedProduct &&
+      (resolveProductKind(initialMatchedProduct) !== "custom_photo_zine" ||
+        (initialMatchedProduct.size !== "A6" && initialMatchedProduct.size !== "A5") ||
+        (initialMatchedProduct.page_count !== 24 &&
+          initialMatchedProduct.page_count !== 32))
+  );
+
+  const activeCatalogProduct = useMemo(() => {
+    if (isNonZineCatalogOrder && initialMatchedProduct) {
+      return initialMatchedProduct;
+    }
+    return (
+      products?.find(
+        (p) =>
+          p.size === size &&
+          p.page_count === pageCount &&
+          resolveProductKind(p) === "custom_photo_zine"
+      ) ?? null
+    );
+  }, [initialMatchedProduct, isNonZineCatalogOrder, pageCount, products, size]);
+
+  const activeProductKind = resolveProductKind(activeCatalogProduct);
+  const isCustomPhotoZine = activeProductKind === "custom_photo_zine";
+
   const variantKey = `${size}-${pageCount}` as keyof typeof variantPricing;
-  const activeVariant = variantPricing[variantKey];
+  const fallbackZineVariant = variantPricing[variantKey];
+  const activeVariant = activeCatalogProduct && isNonZineCatalogOrder
+    ? {
+        name: activeCatalogProduct.name,
+        price: activeCatalogProduct.price_idr,
+        photoRange: activeCatalogProduct.photo_slot_count,
+        dimensions:
+          activeCatalogProduct.dimensions_label || activeCatalogProduct.size,
+      }
+    : fallbackZineVariant;
+
   const activeCover = useMemo(() => getCoverColorMeta(coverColor), [coverColor]);
   const activeTheme = useMemo(() => getLayoutThemeMeta(layoutTheme), [layoutTheme]);
   const totalAmount = activeVariant.price * quantity;
@@ -259,27 +325,29 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
     e.preventDefault();
     setErrorMsg(null);
 
-    if (!coverTitle.trim()) {
+    if (activeProductKind !== "standard_goods" && !coverTitle.trim()) {
       setErrorMsg("Mohon isi Judul Cover Depan terlebih dahulu.");
       return;
     }
 
-    if (photoSource === "upload" && localPhotos.length === 0) {
-      setErrorMsg(
-        "Unggah minimal 1 foto atau beralih ke opsi Link Google Drive sebelum melanjutkan."
-      );
-      return;
-    }
-
-    if (photoSource === "gdrive") {
-      const trimmedLink = gdriveLink.trim();
-      if (!trimmedLink) {
-        setErrorMsg("Mohon masukkan tautan folder Google Drive yang berisi foto Anda.");
+    if (isCustomPhotoZine) {
+      if (photoSource === "upload" && localPhotos.length === 0) {
+        setErrorMsg(
+          "Unggah minimal 1 foto atau beralih ke opsi Link Google Drive sebelum melanjutkan."
+        );
         return;
       }
-      if (!/^https?:\/\/\S+/i.test(trimmedLink)) {
-        setErrorMsg("Tautan Google Drive harus diawali dengan https:// yang valid.");
-        return;
+
+      if (photoSource === "gdrive") {
+        const trimmedLink = gdriveLink.trim();
+        if (!trimmedLink) {
+          setErrorMsg("Mohon masukkan tautan folder Google Drive yang berisi foto Anda.");
+          return;
+        }
+        if (!/^https?:\/\/\S+/i.test(trimmedLink)) {
+          setErrorMsg("Tautan Google Drive harus diawali dengan https:// yang valid.");
+          return;
+        }
       }
     }
 
@@ -310,26 +378,32 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
 
     try {
       let uploadedPaths: string[] = [];
-      if (photoSource === "upload") {
+      if (isCustomPhotoZine && photoSource === "upload") {
         uploadedPaths = await uploadPhotosToSupabase();
       }
 
       setUploadProgressText("Menyimpan pesanan & menyiapkan tagihan Midtrans...");
 
+      const resolvedTitle =
+        coverTitle.trim() || activeCatalogProduct?.name || activeVariant.name;
+
       const response = await fetch("/api/checkout/midtrans", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          size,
-          pageCount,
+          productId: activeCatalogProduct?.id,
+          productSlug: activeCatalogProduct?.slug,
+          size: activeCatalogProduct?.size ?? size,
+          pageCount: activeCatalogProduct?.page_count ?? pageCount,
           coverColor,
           layoutTheme,
           printColorMode,
-          coverTitle: coverTitle.trim(),
+          coverTitle: resolvedTitle,
           colophonText: colophonText.trim(),
-          photoSource,
+          photoSource: isCustomPhotoZine ? photoSource : "upload",
           photoUrls: uploadedPaths,
-          gdriveLink: photoSource === "gdrive" ? gdriveLink.trim() : null,
+          gdriveLink:
+            isCustomPhotoZine && photoSource === "gdrive" ? gdriveLink.trim() : null,
           customerNotes: customerNotes.trim(),
           quantity,
           customerName: customerName.trim(),
@@ -489,7 +563,7 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
           KOLOM KIRI: FORM KONFIGURASI CUSTOM ZINE
          ================================================================ */}
       <div className="lg:col-span-8 space-y-7">
-        {/* STEP 1: UKURAN & JUMLAH HALAMAN */}
+        {/* STEP 1: UKURAN & JUMLAH HALAMAN (atau DETAIL PRODUK KATALOG) */}
         <section className="paper-card p-6 sm:p-7 space-y-5">
           <div className="flex items-center justify-between border-b border-dashed border-pine/30 pb-3">
             <div>
@@ -497,84 +571,110 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
                 Langkah 01
               </span>
               <h2 className="font-serif text-xl sm:text-2xl font-bold text-pine mt-2">
-                Ukuran &amp; Jumlah Halaman
+                {isNonZineCatalogOrder && activeCatalogProduct
+                  ? activeCatalogProduct.name
+                  : "Ukuran & Jumlah Halaman"}
               </h2>
             </div>
             <span className="text-xs font-mono text-muted">{activeVariant.dimensions}</span>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {/* Pilih Ukuran */}
-            <div className="space-y-2">
-              <label className="block text-xs font-bold uppercase tracking-wider text-pine">
-                Ukuran Buku
-              </label>
-              <div className="grid grid-cols-2 gap-3">
-                {(["A6", "A5"] as ZineSize[]).map((opt) => {
-                  const selected = size === opt;
-                  return (
-                    <button
-                      key={opt}
-                      type="button"
-                      onClick={() => setSize(opt)}
-                      className={`p-4 text-left border transition-all ${selected
-                        ? "bg-pine text-ivory border-pine ring-1 ring-pine/30"
-                        : "bg-ivory text-charcoal border-pine/40 hover:border-pine"
-                        }`}
-                    >
-                      <div className="flex items-center justify-between">
-                        <span className="font-serif text-xl font-bold">{opt}</span>
-                        {selected && <Check className="w-4 h-4 text-turmeric" />}
-                      </div>
-                      <p
-                        className={`text-xs mt-1 ${selected ? "text-ivory/80" : "text-muted"
+          {isNonZineCatalogOrder && activeCatalogProduct ? (
+            <div className="bg-ivory border border-pine/20 p-4 space-y-2 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-mono uppercase tracking-wider text-muted">
+                  {getProductCategoryLabel(activeCatalogProduct.category)} ·{" "}
+                  {activeCatalogProduct.size}
+                  {activeCatalogProduct.page_count > 0
+                    ? ` · ${activeCatalogProduct.page_count} Hal`
+                    : ""}
+                </span>
+                <span className="font-serif text-base font-bold text-pine">
+                  {formatIDR(activeCatalogProduct.price_idr)} / pcs
+                </span>
+              </div>
+              <p className="text-charcoal/85 leading-relaxed">
+                {activeCatalogProduct.description}
+              </p>
+              <p className="text-[11px] text-muted">
+                Spesifikasi: {activeCatalogProduct.cover_paper} ·{" "}
+                {activeCatalogProduct.inner_paper}
+              </p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {/* Pilih Ukuran */}
+              <div className="space-y-2">
+                <label className="block text-xs font-bold uppercase tracking-wider text-pine">
+                  Ukuran Buku
+                </label>
+                <div className="grid grid-cols-2 gap-3">
+                  {(["A6", "A5"] as ZineSize[]).map((opt) => {
+                    const selected = size === opt;
+                    return (
+                      <button
+                        key={opt}
+                        type="button"
+                        onClick={() => setSize(opt)}
+                        className={`p-4 text-left border transition-all ${selected
+                          ? "bg-pine text-ivory border-pine ring-1 ring-pine/30"
+                          : "bg-ivory text-charcoal border-pine/40 hover:border-pine"
                           }`}
                       >
-                        {opt === "A6"
-                          ? "10,5 × 14,8 cm (Saku • ¼ A4)"
-                          : "14,8 × 21 cm (Klasik • ½ A4)"}
-                      </p>
-                    </button>
-                  );
-                })}
+                        <div className="flex items-center justify-between">
+                          <span className="font-serif text-xl font-bold">{opt}</span>
+                          {selected && <Check className="w-4 h-4 text-turmeric" />}
+                        </div>
+                        <p
+                          className={`text-xs mt-1 ${selected ? "text-ivory/80" : "text-muted"
+                            }`}
+                        >
+                          {opt === "A6"
+                            ? "10,5 × 14,8 cm (Saku • ¼ A4)"
+                            : "14,8 × 21 cm (Klasik • ½ A4)"}
+                        </p>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
-            </div>
 
-            {/* Pilih Jumlah Halaman */}
-            <div className="space-y-2">
-              <label className="block text-xs font-bold uppercase tracking-wider text-pine">
-                Jumlah Halaman
-              </label>
-              <div className="grid grid-cols-2 gap-3">
-                {([24, 32] as PageCount[]).map((opt) => {
-                  const selected = pageCount === opt;
-                  const key = `${size}-${opt}` as keyof typeof variantPricing;
-                  return (
-                    <button
-                      key={opt}
-                      type="button"
-                      onClick={() => setPageCount(opt)}
-                      className={`p-4 text-left border transition-all ${selected
-                        ? "bg-pine text-ivory border-pine ring-1 ring-pine/30"
-                        : "bg-ivory text-charcoal border-pine/40 hover:border-pine"
-                        }`}
-                    >
-                      <div className="flex items-center justify-between">
-                        <span className="font-serif text-xl font-bold">{opt} Hal</span>
-                        {selected && <Check className="w-4 h-4 text-turmeric" />}
-                      </div>
-                      <p
-                        className={`text-xs mt-1 ${selected ? "text-turmeric font-semibold" : "text-muted"
+              {/* Pilih Jumlah Halaman */}
+              <div className="space-y-2">
+                <label className="block text-xs font-bold uppercase tracking-wider text-pine">
+                  Jumlah Halaman
+                </label>
+                <div className="grid grid-cols-2 gap-3">
+                  {([24, 32] as PageCount[]).map((opt) => {
+                    const selected = pageCount === opt;
+                    const key = `${size}-${opt}` as keyof typeof variantPricing;
+                    return (
+                      <button
+                        key={opt}
+                        type="button"
+                        onClick={() => setPageCount(opt)}
+                        className={`p-4 text-left border transition-all ${selected
+                          ? "bg-pine text-ivory border-pine ring-1 ring-pine/30"
+                          : "bg-ivory text-charcoal border-pine/40 hover:border-pine"
                           }`}
                       >
-                        {formatIDR(variantPricing[key].price)}
-                      </p>
-                    </button>
-                  );
-                })}
+                        <div className="flex items-center justify-between">
+                          <span className="font-serif text-xl font-bold">{opt} Hal</span>
+                          {selected && <Check className="w-4 h-4 text-turmeric" />}
+                        </div>
+                        <p
+                          className={`text-xs mt-1 ${selected ? "text-turmeric font-semibold" : "text-muted"
+                            }`}
+                        >
+                          {formatIDR(variantPricing[key].price)}
+                        </p>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
             </div>
-          </div>
+          )}
 
           {/* Jumlah Eksemplar */}
           <div className="pt-2 flex flex-wrap items-center justify-between gap-4 border-t border-pine/15">
@@ -609,6 +709,7 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
         </section>
 
         {/* STEP 2: WARNA COVER KERTAS BERTEKSTUR */}
+        {activeProductKind !== "standard_goods" && (
         <section className="paper-card p-6 sm:p-7 space-y-5">
           <div className="border-b border-dashed border-pine/30 pb-3">
             <span className="text-[11px] font-mono font-bold uppercase tracking-[0.2em] text-turmeric bg-pine px-2 py-0.5">
@@ -653,8 +754,10 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
             })}
           </div>
         </section>
+        )}
 
         {/* STEP 3: TEMA TEMPLATE LAYOUT */}
+        {isCustomPhotoZine && (
         <section className="paper-card p-6 sm:p-7 space-y-5">
           <div className="border-b border-dashed border-pine/30 pb-3">
             <span className="text-[11px] font-mono font-bold uppercase tracking-[0.2em] text-turmeric bg-pine px-2 py-0.5">
@@ -829,8 +932,10 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
             </div>
           </div>
         </section>
+        )}
 
         {/* STEP 4: JUDUL COVER & TEKS KOLOFON */}
+        {activeProductKind !== "standard_goods" && (
         <section className="paper-card p-6 sm:p-7 space-y-5">
           <div className="border-b border-dashed border-pine/30 pb-3">
             <span className="text-[11px] font-mono font-bold uppercase tracking-[0.2em] text-turmeric bg-pine px-2 py-0.5">
@@ -884,8 +989,10 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
             </div>
           </div>
         </section>
+        )}
 
         {/* STEP 5: UPLOAD FOTO / LINK GOOGLE DRIVE */}
+        {isCustomPhotoZine && (
         <section className="paper-card p-6 sm:p-7 space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-dashed border-pine/30 pb-3">
             <div>
@@ -965,7 +1072,13 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
                     </span>
                     <button
                       type="button"
-                      onClick={() => setLocalPhotos([])}
+                      onClick={() => {
+                        if (localPhotos.length > 1) {
+                          setConfirmClearPhotos(true);
+                        } else {
+                          setLocalPhotos([]);
+                        }
+                      }}
                       className="text-red-700 hover:underline font-semibold cursor-pointer"
                     >
                       Hapus Semua
@@ -1067,6 +1180,7 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
             />
           </div>
         </section>
+        )}
 
         {/* STEP 6: DATA PEMESAN & ALAMAT PENGIRIMAN */}
         <section className="paper-card p-6 sm:p-7 space-y-5">
@@ -1174,32 +1288,41 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
           </div>
 
           {/* Switcher Cover Depan vs Isi Halaman */}
-          <div className="grid grid-cols-2 border border-pine bg-ivory p-0.5 text-[11px] font-mono font-bold">
-            <button
-              type="button"
-              onClick={() => setSidebarPreviewTab("cover")}
-              className={`py-1.5 transition-colors cursor-pointer ${sidebarPreviewTab === "cover"
-                ? "bg-pine text-turmeric"
-                : "text-pine hover:bg-offwhite"
-                }`}
-            >
-              Cover Depan
-            </button>
-            <button
-              type="button"
-              onClick={() => setSidebarPreviewTab("spread")}
-              className={`py-1.5 transition-colors cursor-pointer ${sidebarPreviewTab === "spread"
-                ? "bg-pine text-turmeric"
-                : "text-pine hover:bg-offwhite"
-                }`}
-            >
-              Isi Halaman
-            </button>
-          </div>
+          {isCustomPhotoZine && (
+            <div className="grid grid-cols-2 border border-pine bg-ivory p-0.5 text-[11px] font-mono font-bold">
+              <button
+                type="button"
+                onClick={() => setSidebarPreviewTab("cover")}
+                className={`py-1.5 transition-colors cursor-pointer ${sidebarPreviewTab === "cover"
+                  ? "bg-pine text-turmeric"
+                  : "text-pine hover:bg-offwhite"
+                  }`}
+              >
+                Cover Depan
+              </button>
+              <button
+                type="button"
+                onClick={() => setSidebarPreviewTab("spread")}
+                className={`py-1.5 transition-colors cursor-pointer ${sidebarPreviewTab === "spread"
+                  ? "bg-pine text-turmeric"
+                  : "text-pine hover:bg-offwhite"
+                  }`}
+              >
+                Isi Halaman
+              </button>
+            </div>
+          )}
 
           {/* Live Tactile Book Cover or Inside Spread Mockup */}
           <div className="flex justify-center py-3 px-2 bg-ivory border border-pine/20 min-h-[268px] items-center">
-            {sidebarPreviewTab === "cover" ? (
+            {activeProductKind === "standard_goods" && activeCatalogProduct?.image_url ? (
+              /* eslint-disable-next-line @next/next/no-img-element */
+              <img
+                src={activeCatalogProduct.image_url}
+                alt={activeCatalogProduct.name}
+                className="max-h-60 w-auto object-contain border border-pine/15"
+              />
+            ) : !isCustomPhotoZine || sidebarPreviewTab === "cover" ? (
               <div
                 className={`relative border border-pine/25 shadow-sm transition-all duration-300 flex flex-col justify-between px-5 pt-6 pb-4 ${size === "A6" ? "w-44 h-60" : "w-52 h-72"
                   }`}
@@ -1278,30 +1401,36 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
               <dt className="text-muted">Paket</dt>
               <dd className="font-bold text-pine text-right">{activeVariant.name}</dd>
             </div>
-            <div className="flex justify-between gap-2">
-              <dt className="text-muted">Cover 220 gsm</dt>
-              <dd className="font-semibold text-charcoal text-right">{activeCover.name}</dd>
-            </div>
-            <div className="flex justify-between gap-2">
-              <dt className="text-muted">Template</dt>
-              <dd className="font-semibold text-charcoal text-right">{activeTheme.name}</dd>
-            </div>
-            <div className="flex justify-between gap-2">
-              <dt className="text-muted">Warna Cetak Isi</dt>
-              <dd className="font-semibold text-charcoal text-right">
-                {printColorMode === "bw" ? "Hitam Putih (B&W)" : "Berwarna (Full Color)"}
-              </dd>
-            </div>
-            <div className="flex justify-between gap-2">
-              <dt className="text-muted">Foto</dt>
-              <dd className="font-semibold text-charcoal text-right">
-                {photoSource === "upload"
-                  ? `${localPhotos.length} file dipilih`
-                  : gdriveLink
-                    ? "Tautan Google Drive"
-                    : "Belum diisi"}
-              </dd>
-            </div>
+            {activeProductKind !== "standard_goods" && (
+              <div className="flex justify-between gap-2">
+                <dt className="text-muted">Cover 220 gsm</dt>
+                <dd className="font-semibold text-charcoal text-right">{activeCover.name}</dd>
+              </div>
+            )}
+            {isCustomPhotoZine && (
+              <>
+                <div className="flex justify-between gap-2">
+                  <dt className="text-muted">Template</dt>
+                  <dd className="font-semibold text-charcoal text-right">{activeTheme.name}</dd>
+                </div>
+                <div className="flex justify-between gap-2">
+                  <dt className="text-muted">Warna Cetak Isi</dt>
+                  <dd className="font-semibold text-charcoal text-right">
+                    {printColorMode === "bw" ? "Hitam Putih (B&W)" : "Berwarna (Full Color)"}
+                  </dd>
+                </div>
+                <div className="flex justify-between gap-2">
+                  <dt className="text-muted">Foto</dt>
+                  <dd className="font-semibold text-charcoal text-right">
+                    {photoSource === "upload"
+                      ? `${localPhotos.length} file dipilih`
+                      : gdriveLink
+                        ? "Tautan Google Drive"
+                        : "Belum diisi"}
+                  </dd>
+                </div>
+              </>
+            )}
             <div className="flex justify-between gap-2">
               <dt className="text-muted">Jumlah</dt>
               <dd className="font-semibold text-charcoal text-right">{quantity} buku</dd>
@@ -1424,6 +1553,20 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
           </button>
         </div>
       </div>
+      <ConfirmDialog
+        open={confirmClearPhotos}
+        eyebrow="Hapus Pilihan Foto"
+        title={`Hapus semua ${localPhotos.length} file yang sudah dipilih?`}
+        description="Daftar foto yang sudah kamu pilih akan dikosongkan dan kamu perlu memilih ulang file dari perangkatmu."
+        confirmLabel="Ya, Hapus Semua"
+        variant="danger"
+        onCancel={() => setConfirmClearPhotos(false)}
+        onConfirm={() => {
+          setLocalPhotos([]);
+          setPhotoSelectionWarning(null);
+          setConfirmClearPhotos(false);
+        }}
+      />
     </form>
   );
 }

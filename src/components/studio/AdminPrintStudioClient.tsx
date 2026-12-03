@@ -32,6 +32,7 @@ import {
 } from "lucide-react";
 import JSZip from "jszip";
 import { AdminDropdown } from "@/components/AdminDropdown";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { PrintSheetDocument, type ActivePrintJob } from "@/components/studio/PrintSheetDocument";
 import { ZineCoverRenderer } from "@/components/studio/ZineCoverRenderer";
 import { ZinePageRenderer } from "@/components/studio/ZinePageRenderer";
@@ -244,6 +245,9 @@ export function AdminPrintStudioClient({
 
   // Print Modal & Print Job State
   const [printModalKind, setPrintModalKind] = useState<"cover" | "pages" | null>(null);
+  const [studioConfirm, setStudioConfirm] = useState<
+    "re_auto_layout" | "mark_printing" | null
+  >(null);
   const [duplexMode, setDuplexMode] = useState<DuplexPrintMode>("all");
   const [reverseBackOrder, setReverseBackOrder] = useState<boolean>(false);
   const [activePrintJob, setActivePrintJob] = useState<ActivePrintJob>(null);
@@ -1496,7 +1500,7 @@ export function AdminPrintStudioClient({
               {orderStatus !== "printing_stitching" && (
                 <button
                   type="button"
-                  onClick={handleMarkPrintingStatus}
+                  onClick={() => setStudioConfirm("mark_printing")}
                   disabled={updatingStatus}
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-turmeric text-pine border border-pine hover:bg-turmeric-hover rounded-sm cursor-pointer disabled:opacity-60"
                 >
@@ -1587,7 +1591,13 @@ export function AdminPrintStudioClient({
 
               <button
                 type="button"
-                onClick={() => handleReAutoLayout()}
+                onClick={() => {
+                  if (loadedSavedDraft || isDirty) {
+                    setStudioConfirm("re_auto_layout");
+                  } else {
+                    void handleReAutoLayout();
+                  }
+                }}
                 disabled={photos.length === 0 || loadingPhotos || autoLayoutRunning}
                 className="editorial-btn-primary w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs rounded-sm cursor-pointer disabled:opacity-50"
               >
@@ -3311,6 +3321,47 @@ export function AdminPrintStudioClient({
             </div>
           </div>
         )}
+
+        <ConfirmDialog
+          open={studioConfirm === "re_auto_layout"}
+          eyebrow="Susun Ulang Layout"
+          title="Susun ulang seluruh halaman dengan Auto-Layout?"
+          description={
+            <>
+              Susunan foto, crop, dan penyesuaian halaman saat ini akan diganti dengan hasil
+              Auto-Layout baru. Jika berubah pikiran, kamu tetap bisa mengembalikannya lewat tombol{" "}
+              <strong>Undo (Ctrl/Cmd+Z)</strong>.
+            </>
+          }
+          confirmLabel="Ya, Susun Ulang"
+          variant="warning"
+          loading={autoLayoutRunning}
+          onCancel={() => setStudioConfirm(null)}
+          onConfirm={async () => {
+            setStudioConfirm(null);
+            await handleReAutoLayout();
+          }}
+        />
+
+        <ConfirmDialog
+          open={studioConfirm === "mark_printing"}
+          eyebrow="Update Status Produksi"
+          title={`Tandai ${order.order_code} sedang Cetak & Jahit?`}
+          description={
+            <>
+              Status pesanan akan diperbarui ke <strong>Proses Cetak &amp; Jahit Tangan</strong>{" "}
+              dan langsung terlihat oleh pelanggan di halaman pelacakan.
+            </>
+          }
+          confirmLabel="Ya, Tandai Cetak & Jahit"
+          variant="primary"
+          loading={updatingStatus}
+          onCancel={() => setStudioConfirm(null)}
+          onConfirm={async () => {
+            await handleMarkPrintingStatus();
+            setStudioConfirm(null);
+          }}
+        />
       </div>
 
       {/* ROOT KHUSUS PRINT (Hanya muncul saat window.print() aktif) */}

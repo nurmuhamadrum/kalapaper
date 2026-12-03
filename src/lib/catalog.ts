@@ -5,15 +5,97 @@ import type {
   PageCount,
   PaymentStatus,
   Product,
+  ProductCategory,
+  ProductKind,
   ZineSize,
 } from "@/types/database";
+
+export const PRODUCT_CATEGORIES: Array<{
+  id: ProductCategory;
+  label: string;
+  description: string;
+}> = [
+  {
+    id: "photo_zine",
+    label: "Photo Zine",
+    description: "Buku saku foto kustom jilid jahit tangan",
+  },
+  {
+    id: "notebook",
+    label: "Notebook & Jurnal",
+    description: "Buku catatan & jurnal kertas bertekstur",
+  },
+  {
+    id: "stationery",
+    label: "Stationery",
+    description: "Kartu pos, pembatas buku, dan perlengkapan tulis",
+  },
+  {
+    id: "art_print",
+    label: "Art Print",
+    description: "Cetakan foto & ilustrasi kertas matte arsip",
+  },
+  {
+    id: "gift_set",
+    label: "Paket Hadiah",
+    description: "Bundel kurasi hadiah siap kirim",
+  },
+];
+
+export const PRODUCT_KINDS: Array<{
+  id: ProductKind;
+  label: string;
+  description: string;
+}> = [
+  {
+    id: "custom_photo_zine",
+    label: "Custom Photo Zine",
+    description: "Pelanggan pilih cover, tema layout, dan unggah foto",
+  },
+  {
+    id: "custom_cover_only",
+    label: "Kustom Teks / Cover Saja",
+    description: "Pelanggan pilih warna cover & isi judul/catatan tanpa unggah foto",
+  },
+  {
+    id: "standard_goods",
+    label: "Produk Siap Kirim (Non-Custom)",
+    description: "Pelanggan langsung pilih jumlah & alamat pengiriman",
+  },
+];
+
+export function getProductCategoryLabel(category?: string | null): string {
+  const clean = (category ?? "photo_zine").trim();
+  const found = PRODUCT_CATEGORIES.find((c) => c.id === clean);
+  if (found) return found.label;
+  return clean
+    .split(/[_-]+/)
+    .filter(Boolean)
+    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+    .join(" ");
+}
+
+export function resolveProductKind(
+  product?: Pick<Product, "product_kind"> | null
+): ProductKind {
+  if (
+    product?.product_kind === "custom_cover_only" ||
+    product?.product_kind === "standard_goods"
+  ) {
+    return product.product_kind;
+  }
+  return "custom_photo_zine";
+}
 
 export const DEFAULT_PRODUCTS: Product[] = [
   {
     id: "default-a6-24",
     slug: "a6-pocket-zine-24",
     name: "A6 Pocket Zine 24 Hal",
+    category: "photo_zine",
+    product_kind: "custom_photo_zine",
     size: "A6",
+    dimensions_label: "10,5 × 14,8 cm",
     page_count: 24,
     photo_slot_count: "20–24 Foto",
     cover_paper: "Concorde / Linen 220 gsm",
@@ -30,7 +112,10 @@ export const DEFAULT_PRODUCTS: Product[] = [
     id: "default-a5-24",
     slug: "a5-pocket-zine-24",
     name: "A5 Pocket Zine 24 Hal",
+    category: "photo_zine",
+    product_kind: "custom_photo_zine",
     size: "A5",
+    dimensions_label: "14,8 × 21 cm",
     page_count: 24,
     photo_slot_count: "22–28 Foto",
     cover_paper: "Concorde / Linen 220 gsm",
@@ -47,7 +132,10 @@ export const DEFAULT_PRODUCTS: Product[] = [
     id: "default-a5-32",
     slug: "a5-pocket-zine-32",
     name: "A5 Pocket Zine 32 Hal",
+    category: "photo_zine",
+    product_kind: "custom_photo_zine",
     size: "A5",
+    dimensions_label: "14,8 × 21 cm",
     page_count: 32,
     photo_slot_count: "28–36 Foto",
     cover_paper: "Concorde / Linen 220 gsm",
@@ -314,6 +402,12 @@ export function buildVariantPricingMap(products?: Product[]) {
 
   if (products && products.length > 0) {
     for (const p of products) {
+      if (
+        resolveProductKind(p) !== "custom_photo_zine" ||
+        (p.category && p.category !== "photo_zine")
+      ) {
+        continue;
+      }
       const key = `${p.size}-${p.page_count}` as `${ZineSize}-${PageCount}`;
       if (map[key]) {
         map[key] = {
@@ -321,6 +415,7 @@ export function buildVariantPricingMap(products?: Product[]) {
           name: p.name,
           price: p.price_idr,
           photoRange: p.photo_slot_count,
+          dimensions: p.dimensions_label || map[key].dimensions,
         };
       }
     }

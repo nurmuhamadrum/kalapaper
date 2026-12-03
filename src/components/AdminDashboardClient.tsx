@@ -25,6 +25,7 @@ import {
 import { BrandLogo } from "@/components/BrandLogo";
 import { AdminDropdown } from "@/components/AdminDropdown";
 import { AdminProductsManager } from "@/components/AdminProductsManager";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
 import {
   ORDER_STATUS_META,
   PAYMENT_STATUS_META,
@@ -120,6 +121,9 @@ export function AdminDashboardClient({
   const [cleanupNotice, setCleanupNotice] = useState<string | null>(null);
   const [copiedAddressOrderId, setCopiedAddressOrderId] = useState<string | null>(null);
   const [printLabelOrder, setPrintLabelOrder] = useState<Order | null>(null);
+  const [confirmAction, setConfirmAction] = useState<
+    "cleanup_photos" | "mark_paid" | "mark_completed" | null
+  >(null);
 
   useEffect(() => {
     const handleAfterPrint = () => {
@@ -539,7 +543,7 @@ export function AdminDashboardClient({
               </span>
               <button
                 type="button"
-                onClick={handleCleanupExpiredPhotos}
+                onClick={() => setConfirmAction("cleanup_photos")}
                 disabled={cleaningPhotos}
                 className="editorial-btn-secondary inline-flex items-center gap-1.5 px-3 py-2 text-xs rounded-sm disabled:opacity-60 cursor-pointer"
                 title="Hapus foto pelanggan yang berusia lebih dari 7 hari di penyimpanan server"
@@ -1146,7 +1150,7 @@ export function AdminDashboardClient({
                             </button>
                             <button
                               type="button"
-                              onClick={handleQuickMarkPaid}
+                              onClick={() => setConfirmAction("mark_paid")}
                               disabled={saving}
                               className="editorial-btn-primary inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs rounded-sm disabled:opacity-60 cursor-pointer"
                             >
@@ -1256,7 +1260,7 @@ export function AdminDashboardClient({
                           {selectedOrder.order_status === "shipped" && (
                             <button
                               type="button"
-                              onClick={handleQuickMarkCompleted}
+                              onClick={() => setConfirmAction("mark_completed")}
                               disabled={saving}
                               className="editorial-btn-secondary inline-flex items-center justify-center gap-1.5 px-4 py-2.5 text-xs rounded-sm disabled:opacity-60 cursor-pointer"
                             >
@@ -1273,6 +1277,79 @@ export function AdminDashboardClient({
             </>
           )}
         </main>
+
+        <ConfirmDialog
+          open={confirmAction === "cleanup_photos"}
+          eyebrow="Pembersihan Penyimpanan"
+          title="Bersihkan foto lebih dari 7 hari?"
+          description={
+            <>
+              Hanya file foto dari pesanan yang sudah <strong>Dikirim, Selesai, Dibatalkan, atau belum dibayar &gt; 7 hari</strong> yang akan dihapus permanen. Foto pesanan yang masih dalam antrean produksi aktif tetap dilindungi.
+            </>
+          }
+          confirmLabel="Ya, Bersihkan Sekarang"
+          variant="danger"
+          loading={cleaningPhotos}
+          onCancel={() => setConfirmAction(null)}
+          onConfirm={async () => {
+            await handleCleanupExpiredPhotos();
+            setConfirmAction(null);
+          }}
+        />
+
+        <ConfirmDialog
+          open={confirmAction === "mark_paid" && Boolean(selectedOrder)}
+          eyebrow="Verifikasi Pembayaran Manual"
+          title={
+            selectedOrder
+              ? `Tandai ${selectedOrder.order_code} sebagai Lunas?`
+              : "Tandai pesanan lunas?"
+          }
+          description={
+            selectedOrder ? (
+              <>
+                Pastikan pembayaran sebesar{" "}
+                <strong>{formatIDR(selectedOrder.total_amount)}</strong> dari{" "}
+                <strong>{selectedOrder.customer_name}</strong> sudah benar-benar masuk di Midtrans.
+                Status pesanan akan langsung naik ke <strong>Pembayaran Diterima</strong>.
+              </>
+            ) : null
+          }
+          confirmLabel="Ya, Tandai Lunas"
+          variant="primary"
+          loading={saving}
+          onCancel={() => setConfirmAction(null)}
+          onConfirm={async () => {
+            await handleQuickMarkPaid();
+            setConfirmAction(null);
+          }}
+        />
+
+        <ConfirmDialog
+          open={confirmAction === "mark_completed" && Boolean(selectedOrder)}
+          eyebrow="Penyelesaian Pesanan"
+          title={
+            selectedOrder
+              ? `Tandai ${selectedOrder.order_code} sebagai Selesai?`
+              : "Tandai pesanan selesai?"
+          }
+          description={
+            selectedOrder ? (
+              <>
+                Pesanan atas nama <strong>{selectedOrder.customer_name}</strong> akan ditandai{" "}
+                <strong>Selesai</strong> pada halaman pelacakan pelanggan.
+              </>
+            ) : null
+          }
+          confirmLabel="Ya, Tandai Selesai"
+          variant="primary"
+          loading={saving}
+          onCancel={() => setConfirmAction(null)}
+          onConfirm={async () => {
+            await handleQuickMarkCompleted();
+            setConfirmAction(null);
+          }}
+        />
       </div>
 
       {printLabelOrder && (

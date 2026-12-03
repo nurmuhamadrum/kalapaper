@@ -1,6 +1,19 @@
 export type ZineSize = "A6" | "A5";
 export type PageCount = 24 | 32;
 
+export type ProductCategory =
+  | "photo_zine"
+  | "notebook"
+  | "stationery"
+  | "art_print"
+  | "gift_set"
+  | (string & {});
+
+export type ProductKind =
+  | "custom_photo_zine"
+  | "custom_cover_only"
+  | "standard_goods";
+
 export type CoverColorId = "kuning" | "biru" | "hijau" | "merah_muda";
 
 export type LayoutThemeId =
@@ -97,12 +110,16 @@ export interface Product {
   id: string;
   slug: string;
   name: string;
-  size: ZineSize;
-  page_count: PageCount;
+  category?: ProductCategory;
+  product_kind?: ProductKind;
+  size: string;
+  dimensions_label?: string | null;
+  page_count: number;
   photo_slot_count: string;
   cover_paper: string;
   inner_paper: string;
   binding_type: string;
+  image_url?: string | null;
   price_idr: number;
   badge: string | null;
   description: string;
