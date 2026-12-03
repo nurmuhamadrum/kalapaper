@@ -30,13 +30,20 @@ import {
   Upload,
 } from "lucide-react";
 import JSZip from "jszip";
+import { AdminDropdown } from "@/components/AdminDropdown";
 import { PrintSheetDocument, type ActivePrintJob } from "@/components/studio/PrintSheetDocument";
 import { ZineCoverRenderer } from "@/components/studio/ZineCoverRenderer";
 import { ZinePageRenderer } from "@/components/studio/ZinePageRenderer";
-import { COVER_COLORS, LAYOUT_THEMES, ORDER_STATUS_META } from "@/lib/catalog";
+import {
+  COVER_COLORS,
+  LAYOUT_THEMES,
+  ORDER_STATUS_META,
+  getLayoutThemeMeta,
+} from "@/lib/catalog";
 import {
   PAGE_TEMPLATES,
   THEME_QUOTES,
+  applyThemeToLayout,
   buildEditorSpreads,
   buildPhysicalPrintSheets,
   checkPhotoPrintResolution,
@@ -740,6 +747,55 @@ export function AdminPrintStudioClient({
       ).length;
       showToast(
         `Auto-layout selesai (${twoPhotoPages} hal 2-foto, ${onePhotoPages} hal 1-foto, ${quotePages} hal kata-kata). Klik Simpan Draft untuk menyimpan.`
+      );
+    } finally {
+      setAutoLayoutRunning(false);
+    }
+  };
+
+  const handleApplyThemeToAllPages = async (targetTheme?: LayoutThemeId) => {
+    setAutoLayoutRunning(true);
+    try {
+      let readyMap = photoMap;
+      if (photos.length > 0 && photos.some((p) => !p.orientation)) {
+        setPhotoStatusText("Menyelaraskan orientasi foto dengan tema...");
+        const enriched = await enrichPhotosInBatches(photos, 6);
+        setPhotos(enriched);
+        const nextMap: Record<string, StudioPhoto> = {};
+        for (const p of enriched) nextMap[p.id] = p;
+        readyMap = nextMap;
+        setPhotoStatusText(`${enriched.length} foto siap.`);
+      }
+
+      const nextTheme = targetTheme ?? layout.theme;
+      const nextLayout = applyThemeToLayout(layoutRef.current, nextTheme, readyMap);
+      applyLayoutChange(nextLayout);
+
+      try {
+        window.localStorage.setItem(storageKey, JSON.stringify(nextLayout));
+      } catch {
+        // abaikan error kuota storage
+      }
+
+      // Langsung arahkan ke spread isi Hal 2-3 bila sedang di Cover atau Hal 1 agar perubahan langsung terlihat
+      if (activeTab === "cover" || activeSpreadIndex === 0) {
+        setActiveTab("spread");
+        const firstInnerSpread = spreads[1] ?? spreads[0];
+        if (firstInnerSpread) {
+          setActiveSpreadIndex(firstInnerSpread.index);
+          const firstInnerPageNum =
+            firstInnerSpread.leftPage ?? firstInnerSpread.rightPage ?? 2;
+          setSelectedPageNumber(firstInnerPageNum);
+          const pageObj = nextLayout.pages.find(
+            (p) => p.pageNumber === firstInnerPageNum
+          );
+          setSelectedSlotIndex(pageObj && pageObj.slots.length > 0 ? 0 : null);
+        }
+      }
+
+      const themeMeta = getLayoutThemeMeta(nextTheme);
+      showToast(
+        `Tema "${themeMeta.name}" diterapkan ke seluruh halaman (foto & editan tetap terjaga).`
       );
     } finally {
       setAutoLayoutRunning(false);
@@ -2196,31 +2252,29 @@ export function AdminPrintStudioClient({
             ) : (
               <div className="space-y-4 text-xs">
                 {/* Tema & Global Page Settings */}
-                <div className="space-y-2 pb-3 border-b border-pine/15">
-                  <label className="block font-bold text-pine uppercase tracking-wider text-[11px]">
-                    Tema &amp; Halaman Buku
-                  </label>
-                  <select
+                <div className="space-y-2.5 pb-3 border-b border-pine/15">
+                  <AdminDropdown<LayoutThemeId>
+                    label="Tema & Halaman Buku"
                     value={layout.theme}
-                    onChange={(e) => {
-                      const nextTheme = e.target.value as LayoutThemeId;
-                      applyLayoutChange((prev) => ({ ...prev, theme: nextTheme }));
-                    }}
-                    className="w-full px-2.5 py-1.5 bg-ivory border border-pine/30 text-xs font-semibold text-pine"
-                  >
-                    {LAYOUT_THEMES.map((t) => (
-                      <option key={t.id} value={t.id}>
-                        {t.name}
-                      </option>
-                    ))}
-                  </select>
+                    bgClass="bg-ivory"
+                    options={LAYOUT_THEMES.map((t) => ({
+                      value: t.id,
+                      label: t.name,
+                      description: t.tagline,
+                    }))}
+                    onChange={(nextTheme) =>
+                      applyLayoutChange((prev) => ({ ...prev, theme: nextTheme }))
+                    }
+                  />
                   <button
                     type="button"
-                    onClick={() => handleReAutoLayout(layout.theme)}
-                    disabled={photos.length === 0 || autoLayoutRunning}
+                    onClick={() => handleApplyThemeToAllPages(layout.theme)}
+                    disabled={autoLayoutRunning}
                     className="editorial-btn-secondary w-full py-1.5 text-[11px] rounded-sm cursor-pointer disabled:opacity-50"
                   >
-                    Terapkan Tema ke Semua Halaman
+                    {autoLayoutRunning
+                      ? "Menerapkan Tema..."
+                      : "Terapkan Tema ke Semua Halaman"}
                   </button>
 
                   <div className="flex flex-col gap-1.5 pt-1">

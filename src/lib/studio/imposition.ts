@@ -477,21 +477,21 @@ function getThemeSingleTemplate(
 ): PageTemplateId {
   if (isLandscapePhoto(photo)) {
     if (theme === "couple_anniversary") {
-      return innerIndex % 2 === 0 ? "polaroid_note" : "landscape_editorial";
+      return "polaroid_note";
     }
     return "landscape_editorial";
   }
 
   switch (theme) {
     case "photo_walk":
-      return innerIndex % 3 === 0 ? "full_bleed" : "single_editorial";
+      return innerIndex % 2 === 0 ? "full_bleed" : "single_editorial";
     case "couple_anniversary":
-      return innerIndex % 2 === 0 ? "polaroid_note" : "single_editorial";
+      return "polaroid_note";
     case "film_strip":
-      return innerIndex % 3 === 1 ? "full_bleed" : "single_editorial";
+      return "single_editorial";
     case "minimalist_editorial":
     default:
-      return innerIndex % 5 === 3 ? "full_bleed" : "single_editorial";
+      return innerIndex % 5 === 4 ? "full_bleed" : "single_editorial";
   }
 }
 
@@ -501,21 +501,23 @@ function getThemeDoubleTemplate(
   photoA?: StudioPhoto | null,
   photoB?: StudioPhoto | null
 ): PageTemplateId {
+  if (theme === "film_strip") {
+    return "film_strip";
+  }
+
   // Jika ada foto horizontal, hindari 2 kolom berdampingan (two_grid) yang memotong sisi kiri/kanan
   if (isLandscapePhoto(photoA) || isLandscapePhoto(photoB)) {
-    return theme === "film_strip" ? "film_strip" : "two_stack";
+    return "two_stack";
   }
 
   switch (theme) {
-    case "film_strip":
-      return "film_strip";
     case "photo_walk":
       return innerIndex % 2 === 0 ? "two_grid" : "two_stack";
     case "couple_anniversary":
       return "two_stack";
     case "minimalist_editorial":
     default:
-      return innerIndex % 2 === 0 ? "two_stack" : "two_grid";
+      return "two_stack";
   }
 }
 
@@ -670,6 +672,101 @@ export function getThemeQuote(
   const list = THEME_QUOTES[theme] ?? THEME_QUOTES.minimalist_editorial;
   const safeIndex = Math.abs(index) % list.length;
   return list[safeIndex];
+}
+
+function isDefaultThemeQuote(text?: string): boolean {
+  const normalized = text?.trim();
+  if (!normalized) return false;
+  return Object.values(THEME_QUOTES).some((entries) =>
+    entries.some((entry) => entry.text === normalized)
+  );
+}
+
+/**
+ * Menerapkan tema baru ke seluruh halaman yang sudah ada TANPA menghapus
+ * susunan foto, crop/zoom, fokus, rotasi, filter, caption manual, atau spread panorama.
+ */
+export function applyThemeToLayout(
+  layout: ZineLayoutConfig,
+  nextTheme: LayoutThemeId,
+  photoMap: Record<string, StudioPhoto>
+): ZineLayoutConfig {
+  let quoteCursor = 0;
+
+  const updatedPages: PageLayoutConfig[] = layout.pages.map((pg, idx) => {
+    if (
+      pg.template === "title_page" ||
+      pg.template === "closing_note" ||
+      pg.template === "blank" ||
+      pg.template === "panorama_left" ||
+      pg.template === "panorama_right"
+    ) {
+      return pg;
+    }
+
+    if (pg.template === "quote_page") {
+      if (!pg.caption?.trim() || isDefaultThemeQuote(pg.caption)) {
+        const nextQuote = getThemeQuote(nextTheme, quoteCursor++);
+        return {
+          ...pg,
+          heading: nextQuote.label,
+          caption: nextQuote.text,
+        };
+      }
+      quoteCursor++;
+      return pg;
+    }
+
+    if (pg.slots.length >= 2) {
+      const photoA = pg.slots[0]?.photoId
+        ? photoMap[pg.slots[0].photoId]
+        : undefined;
+      const photoB = pg.slots[1]?.photoId
+        ? photoMap[pg.slots[1].photoId]
+        : undefined;
+      const nextTemplate = getThemeDoubleTemplate(nextTheme, idx, photoA, photoB);
+      return {
+        ...pg,
+        template: nextTemplate,
+      };
+    }
+
+    if (pg.slots.length === 1) {
+      const photo = pg.slots[0]?.photoId
+        ? photoMap[pg.slots[0].photoId]
+        : undefined;
+      const nextTemplate = getThemeSingleTemplate(nextTheme, idx, photo);
+      const nextSlots = pg.slots.map((slot, sIdx) => {
+        if (sIdx !== 0) return slot;
+        return {
+          ...slot,
+          fit:
+            nextTemplate === "landscape_editorial"
+              ? ("contain" as const)
+              : nextTemplate === "full_bleed"
+                ? ("cover" as const)
+                : isLandscapePhoto(photo) && nextTemplate === "polaroid_note"
+                  ? ("contain" as const)
+                  : slot.fit ?? ("cover" as const),
+        };
+      });
+
+      return {
+        ...pg,
+        template: nextTemplate,
+        slots: nextSlots,
+      };
+    }
+
+    return pg;
+  });
+
+  return {
+    ...layout,
+    theme: nextTheme,
+    pages: updatedPages,
+    updatedAt: new Date().toISOString(),
+  };
 }
 
 type PlannedInnerEntry =
@@ -952,7 +1049,12 @@ export function generateAutoLayout(
           theme === "couple_anniversary"
             ? "polaroid_note"
             : "landscape_editorial";
-        slots = [createDefaultSlot(entry.photos[0].id, "contain")];
+        slots = [
+          createDefaultSlot(
+            entry.photos[0].id,
+            "contain"
+          ),
+        ];
         break;
 
       case "portrait_pair":

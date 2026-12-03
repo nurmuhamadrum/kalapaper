@@ -6,6 +6,7 @@ import { Check, ChevronDown } from "lucide-react";
 export interface AdminDropdownOption<T extends string | number> {
   value: T;
   label: string;
+  description?: string;
 }
 
 interface AdminDropdownProps<T extends string | number> {
@@ -87,7 +88,18 @@ export function AdminDropdown<T extends string | number>({
                       : "text-charcoal hover:bg-ivory font-medium"
                   }`}
                 >
-                  <span className="truncate">{opt.label}</span>
+                  <span className="min-w-0 flex-1">
+                    <span className="truncate block">{opt.label}</span>
+                    {opt.description && (
+                      <span
+                        className={`block text-[10px] font-normal truncate mt-0.5 ${
+                          isSelected ? "text-ivory/80" : "text-muted"
+                        }`}
+                      >
+                        {opt.description}
+                      </span>
+                    )}
+                  </span>
                   {isSelected && <Check className="w-4 h-4 shrink-0" />}
                 </button>
               </li>

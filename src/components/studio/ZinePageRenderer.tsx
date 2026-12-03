@@ -76,6 +76,23 @@ function StudioSlotImage({
   );
 }
 
+function FilmSprocketBars() {
+  return (
+    <>
+      <div className="absolute left-[2.6%] top-[4%] bottom-[4%] w-[3.2%] flex flex-col justify-between pointer-events-none">
+        {Array.from({ length: 9 }).map((_, idx) => (
+          <span key={idx} className="w-full h-[5%] bg-white rounded-[1px]" />
+        ))}
+      </div>
+      <div className="absolute right-[2.6%] top-[4%] bottom-[4%] w-[3.2%] flex flex-col justify-between pointer-events-none">
+        {Array.from({ length: 9 }).map((_, idx) => (
+          <span key={idx} className="w-full h-[5%] bg-white rounded-[1px]" />
+        ))}
+      </div>
+    </>
+  );
+}
+
 export function ZinePageRenderer({
   page,
   theme,
@@ -98,12 +115,20 @@ export function ZinePageRenderer({
   const isInteractive = mode === "editor";
   const compactScale = size === "A6";
 
+  const isFilmThemeInnerPage =
+    theme === "film_strip" &&
+    (page.template === "single_editorial" ||
+      page.template === "landscape_editorial" ||
+      page.template === "two_stack" ||
+      page.template === "two_grid");
+
   // Gutter padding: sedikit lebih lega di sisi lipatan tengah (kanan untuk hal kiri, kiri untuk hal kanan)
   const isFullEdgeTemplate =
     page.template === "full_bleed" ||
     page.template === "film_strip" ||
     page.template === "panorama_left" ||
-    page.template === "panorama_right";
+    page.template === "panorama_right" ||
+    isFilmThemeInnerPage;
 
   const marginXStyle: React.CSSProperties = isFullEdgeTemplate
     ? {}
@@ -396,7 +421,7 @@ export function ZinePageRenderer({
       return null;
     }
 
-    const isFilm = page.template === "film_strip";
+    const isFilm = page.template === "film_strip" || isFilmThemeInnerPage;
 
     return (
       <span
@@ -622,6 +647,24 @@ export function ZinePageRenderer({
         return (
           <div className="relative w-full h-full">
             {renderSlot(0, "w-full h-full")}
+            {theme === "film_strip" && !isThumb && (
+              <span
+                className={`pointer-events-none absolute bottom-[3.5%] right-[5%] font-mono tracking-widest text-[#E5A91A]/90 bg-[#1F1F1F]/70 px-1.5 py-0.5 ${
+                  compactScale ? "text-[6px]" : "text-[7.5px]"
+                }`}
+              >
+                KALA 400 · {String(page.pageNumber).padStart(2, "0")}A
+              </span>
+            )}
+            {theme === "photo_walk" && !page.caption?.trim() && !isThumb && (
+              <span
+                className={`pointer-events-none absolute top-[4%] left-[5%] font-mono uppercase tracking-[0.18em] bg-white/85 text-[#1E4D36] px-1.5 py-0.5 ${
+                  compactScale ? "text-[5.5px]" : "text-[6.5px]"
+                }`}
+              >
+                LOG {String(page.pageNumber).padStart(2, "0")}
+              </span>
+            )}
             {page.caption?.trim() && !isThumb && (
               <div className="absolute bottom-[4%] left-[6%] right-[6%] pointer-events-none flex justify-center">
                 <span
@@ -637,12 +680,57 @@ export function ZinePageRenderer({
         );
 
       case "single_editorial":
+        if (theme === "film_strip") {
+          const frameLabel = `${String(page.pageNumber).padStart(2, "0")}A`;
+          return (
+            <div className="w-full h-full bg-[#1F1F1F] px-[9%] py-[6%] flex flex-col justify-between relative">
+              <FilmSprocketBars />
+              <div className="flex items-center justify-between text-[#E5A91A] font-mono text-[6.5px] tracking-widest opacity-85">
+                <span>KODAK / KALA 400</span>
+                <span>{frameLabel}</span>
+              </div>
+              {renderSlot(0, "w-full flex-1 min-h-0 my-[3%]", undefined, true)}
+              {page.caption?.trim() && !isThumb ? (
+                <p className="font-serif italic text-white/85 text-[7.5px] text-center truncate">
+                  {page.caption}
+                </p>
+              ) : (
+                <div className="h-[2%]" />
+              )}
+            </div>
+          );
+        }
+
+        if (theme === "photo_walk") {
+          return (
+            <div className="w-full h-full flex flex-col justify-between gap-[2.5%]">
+              {!isThumb && (
+                <div className="flex items-center justify-between text-[#1E4D36]/60 font-mono text-[6.5px] tracking-[0.2em] border-b border-dashed border-[#1E4D36]/25 pb-1 shrink-0">
+                  <span>WALK LOG</span>
+                  <span>#{String(page.pageNumber).padStart(2, "0")}</span>
+                </div>
+              )}
+              {renderSlot(0, "w-full flex-1 min-h-0")}
+              {renderCaption("shrink-0 pt-0.5")}
+            </div>
+          );
+        }
+
+        if (theme === "couple_anniversary") {
+          return (
+            <div className="w-full h-full flex flex-col justify-center">
+              <div className="w-full h-full border border-[#1E4D36]/18 bg-white p-[4%] flex flex-col gap-[3%]">
+                {renderSlot(0, "w-full flex-1 min-h-0")}
+                <div className="w-6 h-px bg-[#E5A91A]/75 mx-auto shrink-0" />
+                {renderCaption("shrink-0")}
+              </div>
+            </div>
+          );
+        }
+
         return (
           <div className="w-full h-full flex flex-col justify-center gap-[3.5%]">
             {renderSlot(0, "w-full flex-1 min-h-0")}
-            {theme === "photo_walk" && !page.caption?.trim() && !isThumb && (
-              <div className="h-[1px] bg-[#1E4D36]/15 w-10 mx-auto" />
-            )}
             {renderCaption("shrink-0 pt-0.5")}
           </div>
         );
@@ -654,6 +742,66 @@ export function ZinePageRenderer({
           photo0?.aspectRatio && photo0.aspectRatio > 1.08
             ? Math.min(1.85, Math.max(1.25, photo0.aspectRatio))
             : 1.5;
+
+        if (theme === "film_strip") {
+          const frameLabel = `${String(page.pageNumber).padStart(2, "0")}A`;
+          return (
+            <div className="w-full h-full bg-[#1F1F1F] px-[9%] py-[6%] flex flex-col justify-between relative">
+              <FilmSprocketBars />
+              <div className="flex items-center justify-between text-[#E5A91A] font-mono text-[6.5px] tracking-widest opacity-85">
+                <span>KALA 400 · WIDE</span>
+                <span>{frameLabel}</span>
+              </div>
+              <div className="my-auto flex flex-col justify-center gap-[3%]">
+                {renderSlot(
+                  0,
+                  "w-full shrink-0",
+                  { aspectRatio: String(landscapeRatio) },
+                  true
+                )}
+              </div>
+              {page.caption?.trim() && !isThumb ? (
+                <p className="font-serif italic text-white/85 text-[7.5px] text-center truncate">
+                  {page.caption}
+                </p>
+              ) : (
+                <div className="h-[2%]" />
+              )}
+            </div>
+          );
+        }
+
+        if (theme === "photo_walk") {
+          return (
+            <div className="w-full h-full flex flex-col justify-center gap-[3.5%]">
+              {!isThumb && (
+                <div className="flex items-center justify-between text-[#1E4D36]/60 font-mono text-[6.5px] tracking-[0.2em] border-b border-dashed border-[#1E4D36]/25 pb-1 shrink-0">
+                  <span>WALK LOG · WIDE</span>
+                  <span>#{String(page.pageNumber).padStart(2, "0")}</span>
+                </div>
+              )}
+              {renderSlot(0, "w-full shrink-0", {
+                aspectRatio: String(landscapeRatio),
+              })}
+              <div className="w-10 border-t border-dashed border-[#1E4D36]/25 mx-auto shrink-0" />
+              {renderCaption("shrink-0")}
+            </div>
+          );
+        }
+
+        if (theme === "couple_anniversary") {
+          return (
+            <div className="w-full h-full flex flex-col items-center justify-center">
+              <div className="w-full border border-[#1E4D36]/18 bg-white p-[4.5%] flex flex-col items-center gap-[4%]">
+                {renderSlot(0, "w-full shrink-0", {
+                  aspectRatio: String(landscapeRatio),
+                })}
+                <div className="w-6 h-px bg-[#E5A91A]/75 shrink-0" />
+                {renderCaption("shrink-0")}
+              </div>
+            </div>
+          );
+        }
 
         return (
           <div className="w-full h-full flex flex-col items-center justify-center gap-[4%]">
@@ -723,6 +871,59 @@ export function ZinePageRenderer({
       }
 
       case "two_stack":
+        if (theme === "film_strip") {
+          const frameA = `${String(page.pageNumber * 2 - 1).padStart(2, "0")}A`;
+          const frameB = `${String(page.pageNumber * 2).padStart(2, "0")}A`;
+          return (
+            <div className="w-full h-full bg-[#1F1F1F] px-[9%] py-[6%] flex flex-col justify-between relative">
+              <FilmSprocketBars />
+              <div className="flex items-center justify-between text-[#E5A91A] font-mono text-[6.5px] tracking-widest opacity-85">
+                <span>KODAK / KALA 400</span>
+                <span>{frameA}</span>
+              </div>
+              {renderSlot(0, "w-full flex-1 min-h-0 my-[3%]", undefined, true)}
+              <div className="flex items-center justify-between text-[#E5A91A] font-mono text-[6.5px] tracking-widest opacity-85">
+                <span>KALAPAPER 35MM</span>
+                <span>{frameB}</span>
+              </div>
+              {renderSlot(1, "w-full flex-1 min-h-0 my-[3%]", undefined, true)}
+              {page.caption?.trim() && !isThumb ? (
+                <p className="font-serif italic text-white/85 text-[7.5px] text-center truncate">
+                  {page.caption}
+                </p>
+              ) : (
+                <div className="h-[2%]" />
+              )}
+            </div>
+          );
+        }
+
+        if (theme === "couple_anniversary") {
+          return (
+            <div className="w-full h-full border border-[#1E4D36]/18 bg-white p-[4%] flex flex-col gap-[3%]">
+              {renderSlot(0, "w-full flex-1 min-h-0")}
+              {renderSlot(1, "w-full flex-1 min-h-0")}
+              {renderCaption("shrink-0")}
+            </div>
+          );
+        }
+
+        if (theme === "photo_walk") {
+          return (
+            <div className="w-full h-full flex flex-col gap-[2.5%]">
+              {!isThumb && (
+                <div className="flex items-center justify-between text-[#1E4D36]/60 font-mono text-[6.5px] tracking-[0.2em] border-b border-dashed border-[#1E4D36]/25 pb-1 shrink-0">
+                  <span>WALK LOG · PAIR</span>
+                  <span>#{String(page.pageNumber).padStart(2, "0")}</span>
+                </div>
+              )}
+              {renderSlot(0, "w-full flex-1 min-h-0")}
+              {renderSlot(1, "w-full flex-1 min-h-0")}
+              {renderCaption("shrink-0")}
+            </div>
+          );
+        }
+
         return (
           <div className="w-full h-full flex flex-col gap-[3%]">
             {renderSlot(0, "w-full flex-1 min-h-0")}
@@ -732,6 +933,24 @@ export function ZinePageRenderer({
         );
 
       case "two_grid":
+        if (theme === "photo_walk") {
+          return (
+            <div className="w-full h-full flex flex-col gap-[2.5%]">
+              {!isThumb && (
+                <div className="flex items-center justify-between text-[#1E4D36]/60 font-mono text-[6.5px] tracking-[0.2em] border-b border-dashed border-[#1E4D36]/25 pb-1 shrink-0">
+                  <span>WALK LOG · DUO</span>
+                  <span>#{String(page.pageNumber).padStart(2, "0")}</span>
+                </div>
+              )}
+              <div className="w-full flex-1 min-h-0 grid grid-cols-2 gap-[3%]">
+                {renderSlot(0, "w-full h-full")}
+                {renderSlot(1, "w-full h-full")}
+              </div>
+              {renderCaption("shrink-0")}
+            </div>
+          );
+        }
+
         return (
           <div className="w-full h-full flex flex-col gap-[3%]">
             <div className="w-full flex-1 min-h-0 grid grid-cols-2 gap-[3%]">
@@ -747,17 +966,7 @@ export function ZinePageRenderer({
         const frameB = `${String(page.pageNumber * 2).padStart(2, "0")}A`;
         return (
           <div className="w-full h-full bg-[#1F1F1F] px-[9%] py-[6%] flex flex-col justify-between relative">
-            {/* Perforasi sprocket kiri & kanan */}
-            <div className="absolute left-[2.6%] top-[4%] bottom-[4%] w-[3.2%] flex flex-col justify-between pointer-events-none">
-              {Array.from({ length: 9 }).map((_, idx) => (
-                <span key={idx} className="w-full h-[5%] bg-white rounded-[1px]" />
-              ))}
-            </div>
-            <div className="absolute right-[2.6%] top-[4%] bottom-[4%] w-[3.2%] flex flex-col justify-between pointer-events-none">
-              {Array.from({ length: 9 }).map((_, idx) => (
-                <span key={idx} className="w-full h-[5%] bg-white rounded-[1px]" />
-              ))}
-            </div>
+            <FilmSprocketBars />
 
             <div className="flex items-center justify-between text-[#E5A91A] font-mono text-[6.5px] tracking-widest opacity-85">
               <span>KODAK / KALA 400</span>
