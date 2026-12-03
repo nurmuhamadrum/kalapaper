@@ -6,6 +6,8 @@ import type {
   PageCount,
   PageLayoutConfig,
   PageTemplateId,
+  PhotoFitMode,
+  PhotoOrientation,
   PhotoSlotConfig,
   PrintPaperMode,
   ZineLayoutConfig,
@@ -17,6 +19,21 @@ export interface StudioPhoto {
   name: string;
   url: string;
   source: "storage" | "zip" | "local";
+  width?: number;
+  height?: number;
+  aspectRatio?: number;
+  orientation?: PhotoOrientation;
+}
+
+export function classifyOrientation(
+  width: number,
+  height: number
+): PhotoOrientation {
+  if (!width || !height) return "square";
+  const ratio = width / height;
+  if (ratio > 1.08) return "landscape";
+  if (ratio < 0.92) return "portrait";
+  return "square";
 }
 
 export interface PageTemplateMeta {
@@ -32,6 +49,12 @@ export const PAGE_TEMPLATES: PageTemplateMeta[] = [
     label: "Editorial 1 Foto",
     slotCount: 1,
     description: "Satu foto utama dengan margin lega & ruang caption di bawah.",
+  },
+  {
+    id: "landscape_editorial",
+    label: "Editorial Lanskap",
+    slotCount: 1,
+    description: "Foto horizontal tampil utuh di tengah halaman vertikal dengan ruang putih lega.",
   },
   {
     id: "full_bleed",
@@ -64,6 +87,18 @@ export const PAGE_TEMPLATES: PageTemplateMeta[] = [
     description: "Dua frame dalam bingkai negatif film analog bernomor.",
   },
   {
+    id: "panorama_left",
+    label: "Panorama Kiri",
+    slotCount: 1,
+    description: "Paruh kiri foto horizontal yang membentang 2 halaman spread.",
+  },
+  {
+    id: "panorama_right",
+    label: "Panorama Kanan",
+    slotCount: 1,
+    description: "Paruh kanan foto horizontal yang membentang 2 halaman spread.",
+  },
+  {
     id: "title_page",
     label: "Halaman Pembuka",
     slotCount: 0,
@@ -87,7 +122,10 @@ export function getSlotCountForTemplate(template: PageTemplateId): number {
   return PAGE_TEMPLATES.find((t) => t.id === template)?.slotCount ?? 1;
 }
 
-export function createDefaultSlot(photoId: string | null = null): PhotoSlotConfig {
+export function createDefaultSlot(
+  photoId: string | null = null,
+  fit: PhotoFitMode = "cover"
+): PhotoSlotConfig {
   return {
     photoId,
     zoom: 100,
@@ -95,6 +133,7 @@ export function createDefaultSlot(photoId: string | null = null): PhotoSlotConfi
     posY: 50,
     rotation: 0,
     filter: "none",
+    fit,
   };
 }
 
@@ -395,10 +434,22 @@ export function naturalSortPhotos(a: StudioPhoto, b: StudioPhoto): number {
   });
 }
 
+function isLandscapePhoto(photo?: StudioPhoto | null): boolean {
+  return photo?.orientation === "landscape";
+}
+
 function getThemeSingleTemplate(
   theme: LayoutThemeId,
-  innerIndex: number
+  innerIndex: number,
+  photo?: StudioPhoto | null
 ): PageTemplateId {
+  if (isLandscapePhoto(photo)) {
+    if (theme === "couple_anniversary") {
+      return innerIndex % 2 === 0 ? "polaroid_note" : "landscape_editorial";
+    }
+    return "landscape_editorial";
+  }
+
   switch (theme) {
     case "photo_walk":
       return innerIndex % 3 === 0 ? "full_bleed" : "single_editorial";
@@ -414,8 +465,15 @@ function getThemeSingleTemplate(
 
 function getThemeDoubleTemplate(
   theme: LayoutThemeId,
-  innerIndex: number
+  innerIndex: number,
+  photoA?: StudioPhoto | null,
+  photoB?: StudioPhoto | null
 ): PageTemplateId {
+  // Jika ada foto horizontal, hindari 2 kolom berdampingan (two_grid) yang memotong sisi kiri/kanan
+  if (isLandscapePhoto(photoA) || isLandscapePhoto(photoB)) {
+    return theme === "film_strip" ? "film_strip" : "two_stack";
+  }
+
   switch (theme) {
     case "film_strip":
       return "film_strip";
@@ -429,8 +487,18 @@ function getThemeDoubleTemplate(
   }
 }
 
+type PlannedInnerEntry =
+  | { kind: "landscape_pair"; photos: [StudioPhoto, StudioPhoto] }
+  | { kind: "landscape_single"; photos: [StudioPhoto] }
+  | { kind: "portrait_single"; photos: [StudioPhoto] }
+  | { kind: "portrait_pair"; photos: [StudioPhoto, StudioPhoto] }
+  | { kind: "mixed_pair"; photos: [StudioPhoto, StudioPhoto] };
+
 /**
- * Menghasilkan layout awal / auto-layout untuk seluruh halaman zine sesuai spesifikasi order.
+ * Menghasilkan layout awal / auto-layout untuk seluruh halaman zine sesuai spesifikasi order:
+ * - Foto horizontal (landscape) selalu diprioritaskan 2 foto bertumpuk per halaman (two_stack / film_strip),
+ *   dan tidak pernah dibuat full halaman (sisa ganjil memakai landscape_editorial utuh).
+ * - Foto vertikal (portrait/square) mendapat 1 foto per halaman, atau digabung 2-foto bila jumlahnya melebihi kapasitas halaman.
  */
 export function generateAutoLayout(
   item: OrderItem,
@@ -460,36 +528,102 @@ export function generateAutoLayout(
     a6CoverCopies: existingCover?.a6CoverCopies ?? 1,
   };
 
-  // Hitung halaman mana saja yang memakai template 2-foto agar semua foto pelanggan muat rapi
-  const extraSlotsNeeded = Math.max(0, photos.length - innerCount);
-  const doublePageIndexes = new Set<number>();
+  // Tahap 1: Pasangkan foto landscape berdua per halaman sesuai urutan foto
+  const used = new Array<boolean>(photos.length).fill(false);
+  const planned: PlannedInnerEntry[] = [];
 
-  if (theme === "film_strip" && photos.length >= innerCount) {
-    // Film strip tetap memakai minimal separuh halaman berformat strip 2 frame
-    const desiredDouble = Math.min(
-      innerCount,
-      Math.max(extraSlotsNeeded, Math.floor(innerCount / 2))
-    );
-    for (let i = 0; i < innerCount && doublePageIndexes.size < desiredDouble; i++) {
-      if (i % 2 === 0) doublePageIndexes.add(i);
-    }
-    for (let i = 0; i < innerCount && doublePageIndexes.size < desiredDouble; i++) {
-      doublePageIndexes.add(i);
-    }
-  } else if (extraSlotsNeeded > 0) {
-    const capped = Math.min(innerCount, extraSlotsNeeded);
-    const step = innerCount / capped;
-    for (let j = 0; j < capped; j++) {
-      const idx = Math.min(innerCount - 1, Math.floor(j * step + step / 2));
-      doublePageIndexes.add(idx);
-    }
-    for (let i = 0; i < innerCount && doublePageIndexes.size < capped; i++) {
-      doublePageIndexes.add(i);
+  for (let idx = 0; idx < photos.length; idx++) {
+    if (used[idx]) continue;
+    const photo = photos[idx];
+    used[idx] = true;
+
+    if (isLandscapePhoto(photo)) {
+      let partnerIdx = -1;
+      for (let j = idx + 1; j < photos.length; j++) {
+        if (!used[j] && isLandscapePhoto(photos[j])) {
+          partnerIdx = j;
+          break;
+        }
+      }
+
+      if (partnerIdx !== -1) {
+        used[partnerIdx] = true;
+        planned.push({
+          kind: "landscape_pair",
+          photos: [photo, photos[partnerIdx]],
+        });
+      } else {
+        planned.push({
+          kind: "landscape_single",
+          photos: [photo],
+        });
+      }
+    } else {
+      planned.push({
+        kind: "portrait_single",
+        photos: [photo],
+      });
     }
   }
 
+  // Tahap 2: Bila total entri halaman melebihi jumlah halaman isi (innerCount),
+  // gabungkan portrait_single menjadi 2-foto per halaman hingga muat
+  while (planned.length > innerCount) {
+    let firstIdx = -1;
+    let secondIdx = -1;
+
+    // Prioritaskan pasangan portrait_single yang bersebelahan
+    for (let k = 0; k < planned.length - 1; k++) {
+      if (
+        planned[k].kind === "portrait_single" &&
+        planned[k + 1].kind === "portrait_single"
+      ) {
+        firstIdx = k;
+        secondIdx = k + 1;
+        break;
+      }
+    }
+
+    // Jika tidak bersebelahan, cari dua portrait_single mana saja
+    if (firstIdx === -1) {
+      for (let k = 0; k < planned.length; k++) {
+        if (planned[k].kind === "portrait_single") {
+          if (firstIdx === -1) {
+            firstIdx = k;
+          } else {
+            secondIdx = k;
+            break;
+          }
+        }
+      }
+    }
+
+    if (firstIdx !== -1 && secondIdx !== -1) {
+      const a = planned[firstIdx].photos[0];
+      const b = planned[secondIdx].photos[0];
+      planned[firstIdx] = { kind: "portrait_pair", photos: [a, b] };
+      planned.splice(secondIdx, 1);
+      continue;
+    }
+
+    // Cadangan terakhir: gabungkan landscape_single + portrait_single bila keduanya ada
+    const lIdx = planned.findIndex((e) => e.kind === "landscape_single");
+    const pIdx = planned.findIndex((e) => e.kind === "portrait_single");
+    if (lIdx !== -1 && pIdx !== -1) {
+      const first = Math.min(lIdx, pIdx);
+      const second = Math.max(lIdx, pIdx);
+      planned[first] = {
+        kind: "mixed_pair",
+        photos: [planned[first].photos[0], planned[second].photos[0]],
+      };
+      planned.splice(second, 1);
+      continue;
+    }
+
+    break;
+  }
+
   const pages: PageLayoutConfig[] = [];
-  let cursor = 0;
 
   // Halaman 1: Pembuka
   pages.push({
@@ -504,28 +638,69 @@ export function generateAutoLayout(
   // Halaman 2 .. N-1: Isi Foto
   for (let i = 0; i < innerCount; i++) {
     const pageNumber = i + 2;
-    const isDouble = doublePageIndexes.has(i);
-    let template: PageTemplateId = isDouble
-      ? getThemeDoubleTemplate(theme, i)
-      : getThemeSingleTemplate(theme, i);
+    const entry = planned[i];
 
-    let slotCount = getSlotCountForTemplate(template);
-
-    // Jika sisa foto tinggal 1 tapi template jatahnya 2, turunkan ke 1 foto agar tidak ada bingkai kosong
-    const remainingPhotos = photos.length - cursor;
-    if (remainingPhotos === 1 && slotCount === 2) {
-      template = getThemeSingleTemplate(theme, i);
-      slotCount = 1;
-    } else if (remainingPhotos <= 0 && photos.length > 0) {
-      template = "blank";
-      slotCount = 0;
+    if (!entry) {
+      if (photos.length === 0) {
+        const emptyTpl = getThemeSingleTemplate(theme, i);
+        pages.push({
+          pageNumber,
+          template: emptyTpl,
+          slots: [createDefaultSlot(null, "cover")],
+          caption: "",
+          showPageNumber: true,
+        });
+      } else {
+        pages.push({
+          pageNumber,
+          template: "blank",
+          slots: [],
+          caption: "",
+          showPageNumber: true,
+        });
+      }
+      continue;
     }
 
-    const slots: PhotoSlotConfig[] = [];
-    for (let s = 0; s < slotCount; s++) {
-      const photo = photos[cursor] ?? null;
-      if (photo) cursor += 1;
-      slots.push(createDefaultSlot(photo ? photo.id : null));
+    let template: PageTemplateId;
+    let slots: PhotoSlotConfig[];
+
+    switch (entry.kind) {
+      case "landscape_pair":
+      case "mixed_pair":
+        template = theme === "film_strip" ? "film_strip" : "two_stack";
+        slots = [
+          createDefaultSlot(entry.photos[0].id, "cover"),
+          createDefaultSlot(entry.photos[1].id, "cover"),
+        ];
+        break;
+
+      case "landscape_single":
+        template =
+          theme === "couple_anniversary"
+            ? "polaroid_note"
+            : "landscape_editorial";
+        slots = [createDefaultSlot(entry.photos[0].id, "contain")];
+        break;
+
+      case "portrait_pair":
+        template = getThemeDoubleTemplate(
+          theme,
+          i,
+          entry.photos[0],
+          entry.photos[1]
+        );
+        slots = [
+          createDefaultSlot(entry.photos[0].id, "cover"),
+          createDefaultSlot(entry.photos[1].id, "cover"),
+        ];
+        break;
+
+      case "portrait_single":
+      default:
+        template = getThemeSingleTemplate(theme, i, entry.photos[0]);
+        slots = [createDefaultSlot(entry.photos[0].id, "cover")];
+        break;
     }
 
     pages.push({

@@ -25,15 +25,22 @@ export type PhotoSource = "upload" | "gdrive";
 export type PageTemplateId =
   | "title_page"
   | "single_editorial"
+  | "landscape_editorial"
   | "full_bleed"
   | "two_stack"
   | "two_grid"
   | "polaroid_note"
   | "film_strip"
+  | "panorama_left"
+  | "panorama_right"
   | "closing_note"
   | "blank";
 
 export type PhotoFilterId = "none" | "bw" | "warm";
+
+export type PhotoFitMode = "cover" | "contain";
+
+export type PhotoOrientation = "landscape" | "portrait" | "square";
 
 export type PrintPaperMode = "a4_landscape" | "a4_portrait_2up" | "a5_precut";
 
@@ -46,6 +53,7 @@ export interface PhotoSlotConfig {
   posY: number;
   rotation: 0 | 90 | 180 | 270;
   filter: PhotoFilterId;
+  fit?: PhotoFitMode;
 }
 
 export interface PageLayoutConfig {

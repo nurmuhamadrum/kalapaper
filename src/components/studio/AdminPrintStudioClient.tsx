@@ -2,17 +2,21 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
+  AlertTriangle,
   ArrowLeft,
   ArrowRight,
   BookOpen,
   CheckCircle2,
+  Columns2,
   ExternalLink,
   FileArchive,
   Grid,
   ImagePlus,
   Layers,
   Loader2,
+  Maximize2,
   Printer,
   RefreshCw,
   RotateCw,
@@ -31,6 +35,7 @@ import {
   PAGE_TEMPLATES,
   buildEditorSpreads,
   buildPhysicalPrintSheets,
+  classifyOrientation,
   createDefaultSlot,
   generateAutoLayout,
   getAllowedPaperModes,
@@ -49,6 +54,7 @@ import type {
   PageLayoutConfig,
   PageTemplateId,
   PhotoFilterId,
+  PhotoFitMode,
   PhotoSlotConfig,
   PrintPaperMode,
   ZineLayoutConfig,
@@ -71,12 +77,116 @@ type StudioTab = "cover" | "spread" | "imposition";
 
 const IMAGE_EXT_REGEX = /\.(jpe?g|png|webp|gif)$/i;
 
+const VERTICAL_CROP_TEMPLATES = new Set<PageTemplateId>([
+  "single_editorial",
+  "full_bleed",
+  "two_grid",
+  "polaroid_note",
+]);
+
+function enrichPhotoWithDimensions(photo: StudioPhoto): Promise<StudioPhoto> {
+  if (photo.orientation && photo.width && photo.height) {
+    return Promise.resolve(photo);
+  }
+  return new Promise((resolve) => {
+    const img = new window.Image();
+    const timer = window.setTimeout(() => {
+      resolve(photo);
+    }, 12000);
+
+    img.onload = () => {
+      window.clearTimeout(timer);
+      const width = img.naturalWidth;
+      const height = img.naturalHeight;
+      if (width > 0 && height > 0) {
+        resolve({
+          ...photo,
+          width,
+          height,
+          aspectRatio: width / height,
+          orientation: classifyOrientation(width, height),
+        });
+      } else {
+        resolve(photo);
+      }
+    };
+
+    img.onerror = () => {
+      window.clearTimeout(timer);
+      resolve(photo);
+    };
+
+    img.src = photo.url;
+  });
+}
+
+async function enrichPhotosInBatches(
+  list: StudioPhoto[],
+  batchSize = 6
+): Promise<StudioPhoto[]> {
+  const result: StudioPhoto[] = [];
+  for (let i = 0; i < list.length; i += batchSize) {
+    const chunk = list.slice(i, i + batchSize);
+    const enrichedChunk = await Promise.all(
+      chunk.map((item) => enrichPhotoWithDimensions(item))
+    );
+    result.push(...enrichedChunk);
+  }
+  return result;
+}
+
+interface PhotoTrayThumbnailProps {
+  photo: StudioPhoto;
+  onDimensionsDetected: (photoId: string, width: number, height: number) => void;
+}
+
+function PhotoTrayThumbnail({
+  photo,
+  onDimensionsDetected,
+}: PhotoTrayThumbnailProps) {
+  const [loaded, setLoaded] = useState(false);
+
+  return (
+    <div className="relative aspect-square bg-offwhite overflow-hidden">
+      {!loaded && (
+        <div className="absolute inset-0 bg-ivory animate-pulse pointer-events-none" />
+      )}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={photo.url}
+        alt={photo.name}
+        loading="lazy"
+        decoding="async"
+        onLoad={(e) => {
+          setLoaded(true);
+          if (
+            !photo.orientation &&
+            e.currentTarget.naturalWidth > 0 &&
+            e.currentTarget.naturalHeight > 0
+          ) {
+            onDimensionsDetected(
+              photo.id,
+              e.currentTarget.naturalWidth,
+              e.currentTarget.naturalHeight
+            );
+          }
+        }}
+        onError={() => setLoaded(true)}
+        className={`w-full h-full object-cover pointer-events-none transition-opacity duration-200 ${
+          loaded ? "opacity-100" : "opacity-0"
+        }`}
+      />
+    </div>
+  );
+}
+
 export function AdminPrintStudioClient({
   order,
   items,
   initialItem,
   adminEmail,
 }: AdminPrintStudioClientProps) {
+  const router = useRouter();
   const storageKey = `kalapaper_studio_layout_${initialItem.id}`;
 
   const [orderStatus, setOrderStatus] = useState<OrderStatus>(order.order_status);
@@ -92,6 +202,13 @@ export function AdminPrintStudioClient({
     }
     return generateAutoLayout(initialItem, []);
   });
+
+  const [isDirty, setIsDirty] = useState<boolean>(false);
+  const [loadedSavedDraft, setLoadedSavedDraft] = useState<boolean>(
+    Boolean(initialItem.layout_config)
+  );
+  const [autoLayoutRunning, setAutoLayoutRunning] = useState<boolean>(false);
+  const [preparingPrint, setPreparingPrint] = useState<boolean>(false);
 
   const [activeTab, setActiveTab] = useState<StudioTab>("cover");
   const [activeSpreadIndex, setActiveSpreadIndex] = useState<number>(0);
@@ -112,6 +229,14 @@ export function AdminPrintStudioClient({
 
   const objectUrlsRef = useRef<string[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const applyLayoutChange = useCallback(
+    (updater: React.SetStateAction<ZineLayoutConfig>) => {
+      setLayout(updater);
+      setIsDirty(true);
+    },
+    []
+  );
 
   const photoMap = useMemo(() => {
     const map: Record<string, StudioPhoto> = {};
@@ -221,23 +346,31 @@ export function AdminPrintStudioClient({
       await Promise.resolve();
       if (cancelled) return;
 
-      let restoredFromStorage: ZineLayoutConfig | null = null;
-      if (!initialItem.layout_config) {
-        try {
-          const raw = window.localStorage.getItem(storageKey);
-          if (raw) {
-            restoredFromStorage = JSON.parse(raw) as ZineLayoutConfig;
-            setLayout(restoredFromStorage);
-          }
-        } catch {
-          // abaikan parse error localStorage
+      let localDraft: ZineLayoutConfig | null = null;
+      try {
+        const raw = window.localStorage.getItem(storageKey);
+        if (raw) {
+          localDraft = JSON.parse(raw) as ZineLayoutConfig;
         }
+      } catch {
+        // abaikan parse error localStorage
       }
 
-      const activeBaseline = initialItem.layout_config ?? restoredFromStorage;
-      const hasExistingPhotosInLayout = Boolean(
-        activeBaseline?.pages.some((p) => p.slots.some((s) => Boolean(s.photoId)))
-      );
+      const dbDraft = initialItem.layout_config ?? null;
+      const dbTime = dbDraft?.updatedAt ? Date.parse(dbDraft.updatedAt) : 0;
+      const localTime = localDraft?.updatedAt ? Date.parse(localDraft.updatedAt) : 0;
+
+      let activeBaseline: ZineLayoutConfig | null = dbDraft;
+      if (localDraft && (!dbDraft || localTime > dbTime)) {
+        activeBaseline = localDraft;
+        setLayout(localDraft);
+        setLoadedSavedDraft(true);
+        if (dbDraft && localTime > dbTime) {
+          setIsDirty(true);
+        }
+      } else if (dbDraft) {
+        setLoadedSavedDraft(true);
+      }
 
       if (
         initialItem.photo_source === "upload" &&
@@ -286,18 +419,40 @@ export function AdminPrintStudioClient({
           if (cancelled) return;
 
           const sorted = collected.sort(naturalSortPhotos);
-          setPhotos(sorted);
-          setPhotoStatusText(
-            zipCount > 0
-              ? `${sorted.length} foto dimuat (termasuk ekstrak ${zipCount} arsip ZIP).`
-              : `${sorted.length} foto dimuat dari penyimpanan pesanan.`
+          const loadedIdSet = new Set(sorted.map((p) => p.id));
+          const hasMatchedPhotosInLayout = Boolean(
+            activeBaseline?.pages.some((p) =>
+              p.slots.some((s) => Boolean(s.photoId && loadedIdSet.has(s.photoId)))
+            )
           );
 
-          // Jika belum ada foto terpasang di draft, jalankan auto-layout awal otomatis
-          if (!hasExistingPhotosInLayout && sorted.length > 0) {
-            setLayout((prev) =>
-              generateAutoLayout(initialItem, sorted, prev.cover, prev.theme)
+          if (hasMatchedPhotosInLayout) {
+            // Draft tersimpan sudah punya foto yang cocok: pakai lazy-load agar cepat & ringan
+            setPhotos(sorted);
+            setLoadedSavedDraft(true);
+            setPhotoStatusText(
+              zipCount > 0
+                ? `${sorted.length} foto dimuat (ekstrak ${zipCount} arsip ZIP).`
+                : `${sorted.length} foto dimuat (lazy loading aktif).`
             );
+          } else if (sorted.length > 0) {
+            // Pesanan baru / draft belum terpasang foto: ukur dimensi secara batch lalu auto-layout
+            setPhotoStatusText(`Mendeteksi orientasi ${sorted.length} foto...`);
+            const enriched = await enrichPhotosInBatches(sorted, 6);
+            if (cancelled) return;
+
+            setPhotos(enriched);
+            setLoadedSavedDraft(false);
+            setPhotoStatusText(
+              zipCount > 0
+                ? `${enriched.length} foto siap (termasuk ekstrak ${zipCount} arsip ZIP).`
+                : `${enriched.length} foto siap.`
+            );
+            setLayout((prev) =>
+              generateAutoLayout(initialItem, enriched, prev.cover, prev.theme)
+            );
+          } else {
+            setPhotos(sorted);
           }
         } catch (err) {
           if (!cancelled) {
@@ -328,6 +483,24 @@ export function AdminPrintStudioClient({
     }, 4500);
   }, []);
 
+  const handleThumbnailDimensionsDetected = useCallback(
+    (photoId: string, width: number, height: number) => {
+      setPhotos((prev) =>
+        prev.map((p) => {
+          if (p.id !== photoId || p.orientation) return p;
+          return {
+            ...p,
+            width,
+            height,
+            aspectRatio: width / height,
+            orientation: classifyOrientation(width, height),
+          };
+        })
+      );
+    },
+    []
+  );
+
   const handleLocalFilesAdded = async (fileList: FileList | null) => {
     if (!fileList || fileList.length === 0) return;
     setLoadingPhotos(true);
@@ -356,27 +529,28 @@ export function AdminPrintStudioClient({
         return;
       }
 
-      setPhotos((prev) => {
-        const existingIds = new Set(prev.map((p) => p.id));
-        const merged = [
-          ...prev,
-          ...added.filter((item) => !existingIds.has(item.id)),
-        ].sort(naturalSortPhotos);
+      const enrichedAdded = await enrichPhotosInBatches(added, 6);
 
-        // Jika layout masih kosong belum ada foto sama sekali, auto-layout langsung
-        const hasAnyAssigned = layout.pages.some((p) =>
-          p.slots.some((s) => Boolean(s.photoId))
+      const existingIds = new Set(photos.map((p) => p.id));
+      const merged = [
+        ...photos,
+        ...enrichedAdded.filter((item) => !existingIds.has(item.id)),
+      ].sort(naturalSortPhotos);
+
+      setPhotos(merged);
+
+      const loadedSet = new Set(merged.map((p) => p.id));
+      const hasAnyMatched = layout.pages.some((p) =>
+        p.slots.some((s) => Boolean(s.photoId && loadedSet.has(s.photoId)))
+      );
+      if (!hasAnyMatched) {
+        applyLayoutChange((curr) =>
+          generateAutoLayout(initialItem, merged, curr.cover, curr.theme)
         );
-        if (!hasAnyAssigned) {
-          setLayout((curr) =>
-            generateAutoLayout(initialItem, merged, curr.cover, curr.theme)
-          );
-        }
-        return merged;
-      });
+      }
 
-      showToast(`${added.length} foto ditambahkan ke Bank Foto.`);
-      setPhotoStatusText(`${added.length} file baru ditambahkan.`);
+      showToast(`${enrichedAdded.length} foto ditambahkan ke Bank Foto.`);
+      setPhotoStatusText(`${enrichedAdded.length} file baru ditambahkan.`);
     } catch {
       showToast("Gagal membaca file lokal atau arsip ZIP.");
     } finally {
@@ -386,7 +560,7 @@ export function AdminPrintStudioClient({
 
   const handleRemoveLocalPhoto = (photoId: string) => {
     setPhotos((prev) => prev.filter((p) => p.id !== photoId));
-    setLayout((prev) => ({
+    applyLayoutChange((prev) => ({
       ...prev,
       pages: prev.pages.map((pg) => ({
         ...pg,
@@ -397,26 +571,83 @@ export function AdminPrintStudioClient({
     }));
   };
 
-  const handleReAutoLayout = (overrideTheme?: LayoutThemeId) => {
+  const handleReAutoLayout = async (overrideTheme?: LayoutThemeId) => {
     if (photos.length === 0) {
       showToast("Belum ada foto di Bank Foto untuk di-layout otomatis.");
       return;
     }
-    const nextTheme = overrideTheme ?? layout.theme;
-    setLayout((prev) => ({
-      ...generateAutoLayout(initialItem, photos, prev.cover, nextTheme),
-      paperMode: prev.paperMode,
-      showInnerFoldMarks: prev.showInnerFoldMarks,
-      showGlobalPageNumbers: prev.showGlobalPageNumbers,
-    }));
-    showToast("Auto-layout berhasil disusun ulang.");
+
+    setAutoLayoutRunning(true);
+    try {
+      let readyPhotos = photos;
+      if (photos.some((p) => !p.orientation)) {
+        setPhotoStatusText("Mendeteksi orientasi foto untuk Auto-Layout...");
+        readyPhotos = await enrichPhotosInBatches(photos, 6);
+        setPhotos(readyPhotos);
+        setPhotoStatusText(`${readyPhotos.length} foto siap.`);
+      }
+
+      const nextTheme = overrideTheme ?? layout.theme;
+      const generated = generateAutoLayout(
+        initialItem,
+        readyPhotos,
+        layout.cover,
+        nextTheme
+      );
+
+      const nextLayout: ZineLayoutConfig = {
+        ...generated,
+        cover: layout.cover,
+        paperMode: layout.paperMode,
+        showInnerFoldMarks: layout.showInnerFoldMarks,
+        showGlobalPageNumbers: layout.showGlobalPageNumbers,
+      };
+
+      setLayout(nextLayout);
+      setIsDirty(true);
+      setLoadedSavedDraft(false);
+
+      try {
+        window.localStorage.setItem(storageKey, JSON.stringify(nextLayout));
+      } catch {
+        // abaikan error kuota storage
+      }
+
+      // Langsung arahkan ke spread isi Hal 2-3 bila sedang di Cover atau Hal 1 pembuka agar hasil langsung terlihat
+      if (activeTab === "cover" || activeSpreadIndex === 0) {
+        setActiveTab("spread");
+        const firstInnerSpread = spreads[1] ?? spreads[0];
+        if (firstInnerSpread) {
+          setActiveSpreadIndex(firstInnerSpread.index);
+          const firstInnerPageNum =
+            firstInnerSpread.leftPage ?? firstInnerSpread.rightPage ?? 2;
+          setSelectedPageNumber(firstInnerPageNum);
+          const pageObj = nextLayout.pages.find(
+            (p) => p.pageNumber === firstInnerPageNum
+          );
+          setSelectedSlotIndex(pageObj && pageObj.slots.length > 0 ? 0 : null);
+        }
+      }
+
+      const twoPhotoPages = nextLayout.pages.filter(
+        (pg) => pg.slots.length === 2
+      ).length;
+      const onePhotoPages = nextLayout.pages.filter(
+        (pg) => pg.slots.length === 1
+      ).length;
+      showToast(
+        `Auto-layout selesai (${twoPhotoPages} hal 2-foto, ${onePhotoPages} hal 1-foto). Klik Simpan Draft untuk menyimpan.`
+      );
+    } finally {
+      setAutoLayoutRunning(false);
+    }
   };
 
   const updateCover = <K extends keyof ZineLayoutConfig["cover"]>(
     key: K,
     value: ZineLayoutConfig["cover"][K]
   ) => {
-    setLayout((prev) => ({
+    applyLayoutChange((prev) => ({
       ...prev,
       cover: {
         ...prev.cover,
@@ -429,7 +660,7 @@ export function AdminPrintStudioClient({
     pageNumber: number,
     updater: (page: PageLayoutConfig) => PageLayoutConfig
   ) => {
-    setLayout((prev) => ({
+    applyLayoutChange((prev) => ({
       ...prev,
       pages: prev.pages.map((pg) =>
         pg.pageNumber === pageNumber ? updater(pg) : pg
@@ -442,7 +673,27 @@ export function AdminPrintStudioClient({
     updatePage(pageNumber, (pg) => {
       const nextSlots: PhotoSlotConfig[] = [];
       for (let i = 0; i < needed; i++) {
-        nextSlots.push(pg.slots[i] ?? createDefaultSlot(null));
+        const existing = pg.slots[i];
+        if (existing) {
+          nextSlots.push({
+            ...existing,
+            fit:
+              nextTemplate === "landscape_editorial"
+                ? "contain"
+                : nextTemplate === "full_bleed" ||
+                    nextTemplate === "panorama_left" ||
+                    nextTemplate === "panorama_right"
+                  ? "cover"
+                  : existing.fit,
+          });
+        } else {
+          nextSlots.push(
+            createDefaultSlot(
+              null,
+              nextTemplate === "landscape_editorial" ? "contain" : "cover"
+            )
+          );
+        }
       }
       return {
         ...pg,
@@ -453,42 +704,154 @@ export function AdminPrintStudioClient({
     setSelectedSlotIndex(needed > 0 ? 0 : null);
   };
 
+  const getPairedPanoramaPageNumber = useCallback(
+    (pageNumber: number, template: PageTemplateId): number | null => {
+      if (template === "panorama_left" && pageNumber + 1 <= initialItem.page_count) {
+        return pageNumber + 1;
+      }
+      if (template === "panorama_right" && pageNumber - 1 >= 1) {
+        return pageNumber - 1;
+      }
+      return null;
+    },
+    [initialItem.page_count]
+  );
+
   const handleAssignPhotoToSlot = (
     pageNumber: number,
     slotIndex: number,
     photoId: string | null
   ) => {
-    updatePage(pageNumber, (pg) => {
-      const nextSlots = [...pg.slots];
-      const existing = nextSlots[slotIndex] ?? createDefaultSlot(null);
-      nextSlots[slotIndex] = {
-        ...existing,
-        photoId,
-        zoom: 100,
-        posX: 50,
-        posY: 50,
-        rotation: 0,
+    applyLayoutChange((prev) => {
+      const targetPage = prev.pages.find((p) => p.pageNumber === pageNumber);
+      const pairedNum = targetPage
+        ? getPairedPanoramaPageNumber(pageNumber, targetPage.template)
+        : null;
+
+      return {
+        ...prev,
+        pages: prev.pages.map((pg) => {
+          if (pg.pageNumber !== pageNumber && pg.pageNumber !== pairedNum) {
+            return pg;
+          }
+          if (
+            pg.pageNumber === pairedNum &&
+            pg.template !== "panorama_left" &&
+            pg.template !== "panorama_right"
+          ) {
+            return pg;
+          }
+          const idx = pg.pageNumber === pairedNum ? 0 : slotIndex;
+          const nextSlots = [...pg.slots];
+          const existing = nextSlots[idx] ?? createDefaultSlot(null);
+          nextSlots[idx] = {
+            ...existing,
+            photoId,
+            zoom: 100,
+            posX: 50,
+            posY: 50,
+            rotation: 0,
+            fit: pg.template === "landscape_editorial" ? "contain" : existing.fit,
+          };
+          return { ...pg, slots: nextSlots };
+        }),
       };
-      return { ...pg, slots: nextSlots };
     });
   };
 
   const handleUpdateSelectedSlot = (patch: Partial<PhotoSlotConfig>) => {
     if (selectedSlotIndex === null) return;
-    updatePage(selectedPageNumber, (pg) => {
-      const nextSlots = [...pg.slots];
-      const current = nextSlots[selectedSlotIndex];
-      if (!current) return pg;
-      nextSlots[selectedSlotIndex] = { ...current, ...patch };
-      return { ...pg, slots: nextSlots };
+    applyLayoutChange((prev) => {
+      const targetPage = prev.pages.find(
+        (p) => p.pageNumber === selectedPageNumber
+      );
+      const pairedNum = targetPage
+        ? getPairedPanoramaPageNumber(selectedPageNumber, targetPage.template)
+        : null;
+
+      return {
+        ...prev,
+        pages: prev.pages.map((pg) => {
+          const isMain = pg.pageNumber === selectedPageNumber;
+          const isPairedPanorama =
+            pg.pageNumber === pairedNum &&
+            (pg.template === "panorama_left" || pg.template === "panorama_right");
+
+          if (!isMain && !isPairedPanorama) return pg;
+
+          const idx = isMain ? selectedSlotIndex : 0;
+          const nextSlots = [...pg.slots];
+          const current = nextSlots[idx];
+          if (!current) return pg;
+          nextSlots[idx] = { ...current, ...patch };
+          return { ...pg, slots: nextSlots };
+        }),
+      };
     });
+  };
+
+  const handleApplyLandscapeEditorialFix = (
+    pageNumber: number,
+    slotIndex: number
+  ) => {
+    updatePage(pageNumber, (pg) => {
+      const keptPhotoId = pg.slots[slotIndex]?.photoId ?? pg.slots[0]?.photoId ?? null;
+      return {
+        ...pg,
+        template: "landscape_editorial",
+        slots: [
+          {
+            photoId: keptPhotoId,
+            zoom: 100,
+            posX: 50,
+            posY: 50,
+            rotation: 0,
+            filter: pg.slots[slotIndex]?.filter ?? "none",
+            fit: "contain",
+          },
+        ],
+      };
+    });
+    setSelectedSlotIndex(0);
+    showToast("Halaman diubah ke Editorial Lanskap (tampil utuh tanpa terpotong).");
+  };
+
+  const handleApplyPanoramaSpread = (
+    leftPageNum: number,
+    rightPageNum: number,
+    photoId: string
+  ) => {
+    applyLayoutChange((prev) => ({
+      ...prev,
+      pages: prev.pages.map((pg) => {
+        if (pg.pageNumber === leftPageNum) {
+          return {
+            ...pg,
+            template: "panorama_left",
+            slots: [createDefaultSlot(photoId, "cover")],
+          };
+        }
+        if (pg.pageNumber === rightPageNum) {
+          return {
+            ...pg,
+            template: "panorama_right",
+            slots: [createDefaultSlot(photoId, "cover")],
+          };
+        }
+        return pg;
+      }),
+    }));
+    setSelectedSlotIndex(0);
+    showToast(
+      `Foto dibentangkan sebagai Panorama pada Halaman ${leftPageNum}–${rightPageNum}.`
+    );
   };
 
   const handleSwapPages = (direction: -1 | 1) => {
     const targetNum = selectedPageNumber + direction;
     if (targetNum < 1 || targetNum > initialItem.page_count) return;
 
-    setLayout((prev) => {
+    applyLayoutChange((prev) => {
       const a = prev.pages.find((p) => p.pageNumber === selectedPageNumber);
       const b = prev.pages.find((p) => p.pageNumber === targetNum);
       if (!a || !b) return prev;
@@ -530,6 +893,7 @@ export function AdminPrintStudioClient({
       ...layout,
       updatedAt: new Date().toISOString(),
     };
+    setLayout(snapshot);
 
     try {
       window.localStorage.setItem(storageKey, JSON.stringify(snapshot));
@@ -555,6 +919,9 @@ export function AdminPrintStudioClient({
           "Draft tersimpan di browser. Jalankan migrasi SQL layout_config agar sinkron ke Supabase."
         );
       } else {
+        setIsDirty(false);
+        setLoadedSavedDraft(true);
+        router.refresh();
         showToast("Draft layout berhasil disimpan ke database & browser.");
       }
     } catch (err) {
@@ -591,15 +958,48 @@ export function AdminPrintStudioClient({
     }
   };
 
-  const handleTriggerPrint = (job: Exclude<ActivePrintJob, null>) => {
+  const handleTriggerPrint = async (job: Exclude<ActivePrintJob, null>) => {
+    setPreparingPrint(true);
     setActivePrintJob(job);
     setPrintModalKind(null);
-    // Tunggu DOM print root ter-render & style @page masuk sebelum memanggil window.print()
-    window.requestAnimationFrame(() => {
-      window.setTimeout(() => {
-        window.print();
-      }, 180);
-    });
+
+    try {
+      // Tunggu 2 frame agar #kalapaper-print-root ter-mount ke DOM
+      await new Promise<void>((resolve) =>
+        window.requestAnimationFrame(() =>
+          window.requestAnimationFrame(() => resolve())
+        )
+      );
+
+      const printImgs = Array.from(
+        document.querySelectorAll<HTMLImageElement>("#kalapaper-print-root img")
+      );
+
+      if (printImgs.length > 0) {
+        const waitAllImages = Promise.all(
+          printImgs.map((img) => {
+            if (img.complete && img.naturalWidth > 0) {
+              return typeof img.decode === "function"
+                ? img.decode().catch(() => {})
+                : Promise.resolve();
+            }
+            return new Promise<void>((resolve) => {
+              const done = () => resolve();
+              img.addEventListener("load", done, { once: true });
+              img.addEventListener("error", done, { once: true });
+            });
+          })
+        );
+
+        const timeoutPromise = new Promise<void>((resolve) =>
+          window.setTimeout(resolve, 8000)
+        );
+        await Promise.race([waitAllImages, timeoutPromise]);
+      }
+    } finally {
+      setPreparingPrint(false);
+      window.print();
+    }
   };
 
   const allowedPaperModes = useMemo(
@@ -694,14 +1094,18 @@ export function AdminPrintStudioClient({
                 type="button"
                 onClick={handleSaveDraft}
                 disabled={savingDraft}
-                className="editorial-btn-secondary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-sm cursor-pointer disabled:opacity-60"
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-sm cursor-pointer disabled:opacity-60 ${
+                  isDirty
+                    ? "bg-turmeric text-pine border border-pine font-bold hover:bg-turmeric-hover"
+                    : "editorial-btn-secondary"
+                }`}
               >
                 {savingDraft ? (
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
                 ) : (
                   <Save className="w-3.5 h-3.5" />
                 )}
-                Simpan Draft
+                {isDirty ? "Simpan Draft •" : "Simpan Draft"}
               </button>
 
               <button
@@ -741,7 +1145,13 @@ export function AdminPrintStudioClient({
           </div>
         </header>
 
-        {/* TOAST STATUS */}
+        {/* TOAST STATUS & PRINT PREP */}
+        {preparingPrint && (
+          <div className="bg-turmeric text-pine px-4 py-2 text-xs font-semibold text-center border-b border-pine/20 flex items-center justify-center gap-2">
+            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+            <span>Menyiapkan seluruh gambar resolusi penuh untuk dicetak...</span>
+          </div>
+        )}
         {toastMessage && (
           <div className="bg-pine text-ivory px-4 py-2 text-xs font-medium text-center border-b border-pine-dark">
             {toastMessage}
@@ -811,12 +1221,24 @@ export function AdminPrintStudioClient({
               <button
                 type="button"
                 onClick={() => handleReAutoLayout()}
-                disabled={photos.length === 0 || loadingPhotos}
+                disabled={photos.length === 0 || loadingPhotos || autoLayoutRunning}
                 className="editorial-btn-primary w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs rounded-sm cursor-pointer disabled:opacity-50"
               >
-                <RefreshCw className="w-3.5 h-3.5" />
-                Auto-Layout Semua Foto
+                {autoLayoutRunning ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <RefreshCw className="w-3.5 h-3.5" />
+                )}
+                {autoLayoutRunning ? "Menyusun Layout..." : "Auto-Layout Semua Foto"}
               </button>
+
+              {loadedSavedDraft && !isDirty && (
+                <p className="text-[10px] text-muted bg-ivory border border-pine/15 px-2 py-1.5 leading-snug">
+                  Memuat <strong>draft tersimpan</strong>. Klik tombol{" "}
+                  <strong>Auto-Layout Semua Foto</strong> di atas jika ingin menyusun ulang
+                  halaman.
+                </p>
+              )}
 
               {photoStatusText && (
                 <p className="text-[11px] text-pine/80 flex items-center gap-1.5">
@@ -873,14 +1295,11 @@ export function AdminPrintStudioClient({
                           isUsed ? "border-pine/50" : "border-pine/20 hover:border-pine"
                         }`}
                       >
-                        <div className="aspect-square bg-offwhite overflow-hidden">
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img
-                            src={photo.url}
-                            alt={photo.name}
-                            className="w-full h-full object-cover pointer-events-none"
-                          />
-                        </div>
+                        <PhotoTrayThumbnail
+                          key={photo.url}
+                          photo={photo}
+                          onDimensionsDetected={handleThumbnailDimensionsDetected}
+                        />
 
                         <div className="px-1.5 py-1 flex items-center justify-between gap-1 bg-offwhite border-t border-pine/10">
                           <span className="truncate text-[10px] font-mono text-charcoal/80">
@@ -894,6 +1313,23 @@ export function AdminPrintStudioClient({
                         {isUsed && (
                           <span className="absolute top-1 left-1 bg-pine text-ivory text-[9px] font-mono font-bold px-1.5 py-0.5">
                             Hal {pagesUsing.join(",")}
+                          </span>
+                        )}
+
+                        {photo.orientation && (
+                          <span
+                            title={`${photo.orientation === "landscape" ? "Horizontal (Landscape)" : photo.orientation === "portrait" ? "Vertikal (Portrait)" : "Persegi"}${photo.width && photo.height ? ` · ${photo.width}×${photo.height}` : ""}`}
+                            className={`absolute bottom-7 right-1 text-[9px] font-mono font-bold px-1 py-0.5 border ${
+                              photo.orientation === "landscape"
+                                ? "bg-turmeric text-pine border-pine/50"
+                                : "bg-ivory/90 text-charcoal border-pine/30"
+                            }`}
+                          >
+                            {photo.orientation === "landscape"
+                              ? "L"
+                              : photo.orientation === "portrait"
+                                ? "P"
+                                : "SQ"}
                           </span>
                         )}
 
@@ -1546,7 +1982,7 @@ export function AdminPrintStudioClient({
                     value={layout.theme}
                     onChange={(e) => {
                       const nextTheme = e.target.value as LayoutThemeId;
-                      setLayout((prev) => ({ ...prev, theme: nextTheme }));
+                      applyLayoutChange((prev) => ({ ...prev, theme: nextTheme }));
                     }}
                     className="w-full px-2.5 py-1.5 bg-ivory border border-pine/30 text-xs font-semibold text-pine"
                   >
@@ -1559,7 +1995,7 @@ export function AdminPrintStudioClient({
                   <button
                     type="button"
                     onClick={() => handleReAutoLayout(layout.theme)}
-                    disabled={photos.length === 0}
+                    disabled={photos.length === 0 || autoLayoutRunning}
                     className="editorial-btn-secondary w-full py-1.5 text-[11px] rounded-sm cursor-pointer disabled:opacity-50"
                   >
                     Terapkan Tema ke Semua Halaman
@@ -1571,7 +2007,7 @@ export function AdminPrintStudioClient({
                         type="checkbox"
                         checked={layout.showGlobalPageNumbers}
                         onChange={(e) =>
-                          setLayout((prev) => ({
+                          applyLayoutChange((prev) => ({
                             ...prev,
                             showGlobalPageNumbers: e.target.checked,
                           }))
@@ -1585,7 +2021,7 @@ export function AdminPrintStudioClient({
                         type="checkbox"
                         checked={layout.showInnerFoldMarks}
                         onChange={(e) =>
-                          setLayout((prev) => ({
+                          applyLayoutChange((prev) => ({
                             ...prev,
                             showInnerFoldMarks: e.target.checked,
                           }))
@@ -1724,10 +2160,149 @@ export function AdminPrintStudioClient({
 
                     {selectedSlot ? (
                       <>
+                        {(() => {
+                          const slotPhoto = selectedSlot.photoId
+                            ? photoMap[selectedSlot.photoId]
+                            : undefined;
+                          const effectiveFit: PhotoFitMode =
+                            selectedSlot.fit ??
+                            (activePage.template === "landscape_editorial"
+                              ? "contain"
+                              : "cover");
+                          const isHorizontalInVerticalCrop =
+                            slotPhoto?.orientation === "landscape" &&
+                            (selectedSlot.rotation === 0 ||
+                              selectedSlot.rotation === 180) &&
+                            effectiveFit === "cover" &&
+                            VERTICAL_CROP_TEMPLATES.has(activePage.template);
+
+                          if (!isHorizontalInVerticalCrop || !slotPhoto) return null;
+
+                          const canPanorama = Boolean(
+                            currentSpread.leftPage && currentSpread.rightPage
+                          );
+
+                          return (
+                            <div className="bg-turmeric/15 border border-turmeric p-2.5 space-y-2">
+                              <div className="flex items-start gap-2">
+                                <AlertTriangle className="w-4 h-4 text-pine shrink-0 mt-0.5" />
+                                <p className="text-[11px] font-semibold text-pine leading-snug">
+                                  Foto horizontal di bingkai vertikal — tepi kiri &amp;
+                                  kanan terpotong
+                                  {slotPhoto.width && slotPhoto.height
+                                    ? ` (${slotPhoto.width}×${slotPhoto.height})`
+                                    : ""}
+                                  .
+                                </p>
+                              </div>
+                              <div className="flex flex-col gap-1.5">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    handleChangeTemplate(
+                                      activePage.pageNumber,
+                                      "two_stack"
+                                    );
+                                    showToast(
+                                      "Halaman diubah ke 2 Foto Bertumpuk — tambahkan 1 foto horizontal lagi ke Slot 2."
+                                    );
+                                  }}
+                                  className="editorial-btn-primary w-full inline-flex items-center justify-center gap-1.5 py-1.5 px-2 text-[11px] rounded-sm cursor-pointer"
+                                >
+                                  <Layers className="w-3 h-3" />
+                                  Ubah ke 2 Foto Bertumpuk
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    handleApplyLandscapeEditorialFix(
+                                      activePage.pageNumber,
+                                      selectedSlotIndex!
+                                    )
+                                  }
+                                  className="editorial-btn-secondary w-full inline-flex items-center justify-center gap-1.5 py-1.5 px-2 text-[11px] rounded-sm cursor-pointer"
+                                >
+                                  <Maximize2 className="w-3 h-3" />
+                                  Tampilkan Utuh (Editorial Lanskap)
+                                </button>
+                                {canPanorama && (
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      handleApplyPanoramaSpread(
+                                        currentSpread.leftPage!,
+                                        currentSpread.rightPage!,
+                                        slotPhoto.id
+                                      )
+                                    }
+                                    className="editorial-btn-secondary w-full inline-flex items-center justify-center gap-1.5 py-1.5 px-2 text-[11px] rounded-sm cursor-pointer"
+                                  >
+                                    <Columns2 className="w-3 h-3" />
+                                    Bentangkan 2 Hal ({currentSpread.leftPage}–
+                                    {currentSpread.rightPage} Panorama)
+                                  </button>
+                                )}
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    handleUpdateSelectedSlot({
+                                      rotation: 90,
+                                      fit: "cover",
+                                      zoom: 100,
+                                      posX: 50,
+                                      posY: 50,
+                                    })
+                                  }
+                                  className="editorial-btn-secondary w-full inline-flex items-center justify-center gap-1.5 py-1.5 px-2 text-[11px] rounded-sm cursor-pointer"
+                                >
+                                  <RotateCw className="w-3 h-3" />
+                                  Putar 90° Isi Penuh
+                                </button>
+                              </div>
+                            </div>
+                          );
+                        })()}
+
                         <p className="text-[11px] text-muted bg-ivory border border-pine/15 p-2">
                           Klik atau tarik foto dari <strong>Bank Foto</strong> di sebelah kiri
                           untuk mengisi/mengganti slot ini.
                         </p>
+
+                        <div>
+                          <label className="block font-semibold text-pine mb-1">
+                            Mode Pas Foto (Fit)
+                          </label>
+                          <div className="grid grid-cols-2 gap-1">
+                            {(
+                              [
+                                { id: "contain", label: "Utuh (Tanpa Potong)" },
+                                { id: "cover", label: "Isi Penuh (Crop)" },
+                              ] as Array<{ id: PhotoFitMode; label: string }>
+                            ).map((modeOpt) => {
+                              const currentFit: PhotoFitMode =
+                                selectedSlot.fit ??
+                                (activePage.template === "landscape_editorial"
+                                  ? "contain"
+                                  : "cover");
+                              return (
+                                <button
+                                  key={modeOpt.id}
+                                  type="button"
+                                  onClick={() =>
+                                    handleUpdateSelectedSlot({ fit: modeOpt.id })
+                                  }
+                                  className={`py-1.5 px-1.5 border text-[11px] font-semibold cursor-pointer ${
+                                    currentFit === modeOpt.id
+                                      ? "bg-pine text-ivory border-pine"
+                                      : "bg-ivory text-charcoal border-pine/25"
+                                  }`}
+                                >
+                                  {modeOpt.label}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
 
                         <div>
                           <div className="flex justify-between text-[11px] mb-1">
@@ -1957,7 +2532,7 @@ export function AdminPrintStudioClient({
                               name="paperMode"
                               checked={layout.paperMode === pm.id}
                               onChange={() =>
-                                setLayout((prev) => ({
+                                applyLayoutChange((prev) => ({
                                   ...prev,
                                   paperMode: pm.id as PrintPaperMode,
                                 }))

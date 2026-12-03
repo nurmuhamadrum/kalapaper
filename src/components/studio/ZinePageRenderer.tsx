@@ -7,6 +7,7 @@ import type { StudioPhoto } from "@/lib/studio/imposition";
 import type {
   LayoutThemeId,
   PageLayoutConfig,
+  PhotoFitMode,
   PhotoSlotConfig,
   ZineSize,
 } from "@/types/database";
@@ -33,6 +34,48 @@ function getFilterStyle(filter: PhotoSlotConfig["filter"]): string | undefined {
   return undefined;
 }
 
+interface StudioSlotImageProps {
+  src: string;
+  alt: string;
+  isPrint: boolean;
+  className: string;
+  style?: React.CSSProperties;
+}
+
+function StudioSlotImage({
+  src,
+  alt,
+  isPrint,
+  className,
+  style,
+}: StudioSlotImageProps) {
+  const [loaded, setLoaded] = useState(isPrint);
+
+  return (
+    <>
+      {!isPrint && !loaded && (
+        <div className="absolute inset-0 bg-ivory/90 animate-pulse pointer-events-none" />
+      )}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={src}
+        alt={alt}
+        draggable={false}
+        loading={isPrint ? "eager" : "lazy"}
+        decoding={isPrint ? "sync" : "async"}
+        onLoad={() => setLoaded(true)}
+        onError={() => setLoaded(true)}
+        className={`${className} ${
+          isPrint
+            ? ""
+            : `transition-opacity duration-200 ${loaded ? "opacity-100" : "opacity-0"}`
+        }`}
+        style={style}
+      />
+    </>
+  );
+}
+
 export function ZinePageRenderer({
   page,
   theme,
@@ -56,17 +99,27 @@ export function ZinePageRenderer({
   const compactScale = size === "A6";
 
   // Gutter padding: sedikit lebih lega di sisi lipatan tengah (kanan untuk hal kiri, kiri untuk hal kanan)
-  const marginXStyle: React.CSSProperties =
-    page.template === "full_bleed" || page.template === "film_strip"
-      ? {}
-      : {
-          paddingLeft: side === "right" ? "7.5%" : "6%",
-          paddingRight: side === "left" ? "7.5%" : "6%",
-          paddingTop: "6.5%",
-          paddingBottom: "7%",
-        };
+  const isFullEdgeTemplate =
+    page.template === "full_bleed" ||
+    page.template === "film_strip" ||
+    page.template === "panorama_left" ||
+    page.template === "panorama_right";
 
-  const renderSlot = (slotIndex: number, frameClassName: string) => {
+  const marginXStyle: React.CSSProperties = isFullEdgeTemplate
+    ? {}
+    : {
+        paddingLeft: side === "right" ? "7.5%" : "6%",
+        paddingRight: side === "left" ? "7.5%" : "6%",
+        paddingTop: "6.5%",
+        paddingBottom: "7%",
+      };
+
+  const renderSlot = (
+    slotIndex: number,
+    frameClassName: string,
+    frameStyle?: React.CSSProperties,
+    isDarkFrame = false
+  ) => {
     const slot: PhotoSlotConfig = page.slots[slotIndex] ?? {
       photoId: null,
       zoom: 100,
@@ -80,11 +133,27 @@ export function ZinePageRenderer({
     const isSlotSelected = isInteractive && isPageSelected && selectedSlotIndex === slotIndex;
     const isDragTarget = isInteractive && dragOverSlot === slotIndex;
 
+    const fitMode: PhotoFitMode =
+      slot.fit ?? (page.template === "landscape_editorial" ? "contain" : "cover");
+    const isQuarterTurn = slot.rotation === 90 || slot.rotation === 270;
+    const fitClass = fitMode === "contain" ? "object-contain" : "object-cover";
+
+    const slotBgClass = !photo
+      ? ""
+      : fitMode === "contain"
+        ? isDarkFrame
+          ? "bg-neutral-900"
+          : "bg-transparent"
+        : isDarkFrame
+          ? "bg-neutral-900"
+          : "bg-neutral-100";
+
     return (
       <div
         key={slotIndex}
         role={isInteractive ? "button" : undefined}
         tabIndex={isInteractive ? 0 : undefined}
+        style={{ ...frameStyle, containerType: "size" }}
         onClick={(e) => {
           if (!isInteractive) return;
           e.stopPropagation();
@@ -119,7 +188,7 @@ export function ZinePageRenderer({
             onDropPhotoOnSlot?.(slotIndex, droppedPhotoId);
           }
         }}
-        className={`relative overflow-hidden transition-all ${frameClassName} ${
+        className={`relative overflow-hidden transition-all ${frameClassName} ${slotBgClass} ${
           isInteractive ? "cursor-pointer" : ""
         } ${
           isDragTarget
@@ -132,18 +201,40 @@ export function ZinePageRenderer({
         }`}
       >
         {photo ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={photo.url}
-            alt={photo.name}
-            draggable={false}
-            className="w-full h-full object-cover select-none pointer-events-none"
-            style={{
-              objectPosition: `${slot.posX}% ${slot.posY}%`,
-              transform: `scale(${slot.zoom / 100}) rotate(${slot.rotation}deg)`,
-              filter: getFilterStyle(slot.filter),
-            }}
-          />
+          isQuarterTurn ? (
+            <StudioSlotImage
+              key={photo.url}
+              src={photo.url}
+              alt={photo.name}
+              isPrint={isPrint}
+              className={`${fitClass} select-none pointer-events-none`}
+              style={{
+                position: "absolute",
+                top: "50%",
+                left: "50%",
+                width: "100cqh",
+                height: "100cqw",
+                maxWidth: "none",
+                maxHeight: "none",
+                objectPosition: `${slot.posX}% ${slot.posY}%`,
+                transform: `translate(-50%, -50%) rotate(${slot.rotation}deg) scale(${slot.zoom / 100})`,
+                filter: getFilterStyle(slot.filter),
+              }}
+            />
+          ) : (
+            <StudioSlotImage
+              key={photo.url}
+              src={photo.url}
+              alt={photo.name}
+              isPrint={isPrint}
+              className={`w-full h-full ${fitClass} select-none pointer-events-none`}
+              style={{
+                objectPosition: `${slot.posX}% ${slot.posY}%`,
+                transform: `scale(${slot.zoom / 100}) rotate(${slot.rotation}deg)`,
+                filter: getFilterStyle(slot.filter),
+              }}
+            />
+          )
         ) : (
           <div
             className={`w-full h-full flex flex-col items-center justify-center text-center p-2 ${
@@ -166,11 +257,137 @@ export function ZinePageRenderer({
     );
   };
 
+  const renderPanoramaHalf = (half: "left" | "right") => {
+    const slot: PhotoSlotConfig = page.slots[0] ?? {
+      photoId: null,
+      zoom: 100,
+      posX: 50,
+      posY: 50,
+      rotation: 0,
+      filter: "none",
+    };
+    const photo = slot.photoId ? photoMap[slot.photoId] : undefined;
+    const isSlotSelected = isInteractive && isPageSelected && selectedSlotIndex === 0;
+    const isDragTarget = isInteractive && dragOverSlot === 0;
+
+    return (
+      <div
+        role={isInteractive ? "button" : undefined}
+        tabIndex={isInteractive ? 0 : undefined}
+        onClick={(e) => {
+          if (!isInteractive) return;
+          e.stopPropagation();
+          onSelectPage?.();
+          onSelectSlot?.(0);
+        }}
+        onKeyDown={(e) => {
+          if (!isInteractive) return;
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            onSelectPage?.();
+            onSelectSlot?.(0);
+          }
+        }}
+        onDragOver={(e) => {
+          if (!isInteractive) return;
+          e.preventDefault();
+          setDragOverSlot(0);
+        }}
+        onDragLeave={() => {
+          if (!isInteractive) return;
+          setDragOverSlot((prev) => (prev === 0 ? null : prev));
+        }}
+        onDrop={(e) => {
+          if (!isInteractive) return;
+          e.preventDefault();
+          setDragOverSlot(null);
+          const droppedPhotoId = e.dataTransfer.getData("text/kalapaper-photo-id");
+          if (droppedPhotoId) {
+            onSelectPage?.();
+            onSelectSlot?.(0);
+            onDropPhotoOnSlot?.(0, droppedPhotoId);
+          }
+        }}
+        className={`relative w-full h-full overflow-hidden ${
+          isInteractive ? "cursor-pointer" : ""
+        } ${
+          isDragTarget
+            ? "ring-2 ring-inset ring-turmeric"
+            : isSlotSelected
+              ? "ring-2 ring-inset ring-pine"
+              : ""
+        }`}
+      >
+        {photo ? (
+          <div
+            style={{
+              position: "absolute",
+              top: 0,
+              bottom: 0,
+              left: half === "left" ? "0%" : "-100%",
+              width: "200%",
+              overflow: "hidden",
+            }}
+          >
+            <StudioSlotImage
+              key={photo.url}
+              src={photo.url}
+              alt={photo.name}
+              isPrint={isPrint}
+              className="w-full h-full object-cover select-none pointer-events-none"
+              style={{
+                objectPosition: `${slot.posX}% ${slot.posY}%`,
+                transform: `scale(${slot.zoom / 100})`,
+                filter: getFilterStyle(slot.filter),
+              }}
+            />
+          </div>
+        ) : (
+          <div
+            className={`w-full h-full flex flex-col items-center justify-center text-center p-3 ${
+              isPrint
+                ? "bg-transparent"
+                : "bg-ivory/80 border border-dashed border-pine/30 text-pine/65"
+            }`}
+          >
+            {!isPrint && !isThumb && (
+              <>
+                <ImagePlus className="w-5 h-5 mb-1 opacity-70" />
+                <span className="text-[10px] font-medium">
+                  Panorama ({half === "left" ? "Paruh Kiri" : "Paruh Kanan"}) — tarik
+                  foto horizontal ke sini
+                </span>
+              </>
+            )}
+          </div>
+        )}
+
+        {page.caption?.trim() && !isThumb && (
+          <div
+            className={`pointer-events-none absolute bottom-[4%] ${
+              half === "left" ? "left-[6%]" : "right-[6%]"
+            }`}
+          >
+            <span
+              className={`bg-white/90 text-[#1E4D36] px-2.5 py-1 font-serif italic shadow-xs ${
+                compactScale ? "text-[7px]" : "text-[8.5px]"
+              }`}
+            >
+              {page.caption}
+            </span>
+          </div>
+        )}
+      </div>
+    );
+  };
+
   const renderPageNumber = () => {
     if (
       !showGlobalPageNumbers ||
       !page.showPageNumber ||
       page.template === "full_bleed" ||
+      page.template === "panorama_left" ||
+      page.template === "panorama_right" ||
       page.template === "title_page" ||
       page.template === "closing_note" ||
       page.template === "blank" ||
@@ -293,7 +510,7 @@ export function ZinePageRenderer({
       case "full_bleed":
         return (
           <div className="relative w-full h-full">
-            {renderSlot(0, "w-full h-full bg-neutral-100")}
+            {renderSlot(0, "w-full h-full")}
             {page.caption?.trim() && !isThumb && (
               <div className="absolute bottom-[4%] left-[6%] right-[6%] pointer-events-none flex justify-center">
                 <span
@@ -311,7 +528,7 @@ export function ZinePageRenderer({
       case "single_editorial":
         return (
           <div className="w-full h-full flex flex-col justify-center gap-[3.5%]">
-            {renderSlot(0, "w-full flex-1 min-h-0 bg-neutral-100")}
+            {renderSlot(0, "w-full flex-1 min-h-0")}
             {theme === "photo_walk" && !page.caption?.trim() && !isThumb && (
               <div className="h-[1px] bg-[#1E4D36]/15 w-10 mx-auto" />
             )}
@@ -319,11 +536,67 @@ export function ZinePageRenderer({
           </div>
         );
 
-      case "polaroid_note":
+      case "landscape_editorial": {
+        const slot0 = page.slots[0];
+        const photo0 = slot0?.photoId ? photoMap[slot0.photoId] : undefined;
+        const landscapeRatio =
+          photo0?.aspectRatio && photo0.aspectRatio > 1.08
+            ? Math.min(1.85, Math.max(1.25, photo0.aspectRatio))
+            : 1.5;
+
+        return (
+          <div className="w-full h-full flex flex-col items-center justify-center gap-[4%]">
+            {renderSlot(0, "w-full shrink-0", {
+              aspectRatio: String(landscapeRatio),
+            })}
+            <div className="h-[1px] w-8 bg-[#1E4D36]/20 shrink-0" />
+            {renderCaption("shrink-0")}
+          </div>
+        );
+      }
+
+      case "panorama_left":
+        return renderPanoramaHalf("left");
+
+      case "panorama_right":
+        return renderPanoramaHalf("right");
+
+      case "polaroid_note": {
+        const slot0 = page.slots[0];
+        const photo0 = slot0?.photoId ? photoMap[slot0.photoId] : undefined;
+        const isLandscapePolaroid =
+          photo0?.orientation === "landscape" &&
+          (slot0?.rotation === 0 || slot0?.rotation === 180 || slot0?.rotation === undefined);
+
+        if (isLandscapePolaroid) {
+          const ratio =
+            photo0?.aspectRatio && photo0.aspectRatio > 1.08
+              ? Math.min(1.85, Math.max(1.25, photo0.aspectRatio))
+              : 1.5;
+          return (
+            <div className="w-full h-full flex flex-col items-center justify-center">
+              <div className="w-full bg-white border border-[#1E4D36]/15 p-[4.5%] pb-[9%] flex flex-col shadow-xs">
+                {renderSlot(0, "w-full shrink-0", {
+                  aspectRatio: String(ratio),
+                })}
+                <div className="pt-[8%] min-h-[14%] flex items-center justify-center">
+                  {page.caption?.trim() ? (
+                    renderCaption()
+                  ) : isInteractive && !isThumb ? (
+                    <span className="text-[9px] italic text-muted/45">
+                      Catatan momen...
+                    </span>
+                  ) : null}
+                </div>
+              </div>
+            </div>
+          );
+        }
+
         return (
           <div className="w-full h-full flex flex-col items-center justify-center">
             <div className="w-full h-[88%] bg-white border border-[#1E4D36]/15 p-[4.5%] pb-[14%] flex flex-col shadow-xs">
-              {renderSlot(0, "w-full flex-1 min-h-0 bg-neutral-100")}
+              {renderSlot(0, "w-full flex-1 min-h-0")}
               <div className="pt-[6%] min-h-[14%] flex items-center justify-center">
                 {page.caption?.trim() ? (
                   renderCaption()
@@ -336,12 +609,13 @@ export function ZinePageRenderer({
             </div>
           </div>
         );
+      }
 
       case "two_stack":
         return (
           <div className="w-full h-full flex flex-col gap-[3%]">
-            {renderSlot(0, "w-full flex-1 min-h-0 bg-neutral-100")}
-            {renderSlot(1, "w-full flex-1 min-h-0 bg-neutral-100")}
+            {renderSlot(0, "w-full flex-1 min-h-0")}
+            {renderSlot(1, "w-full flex-1 min-h-0")}
             {renderCaption("shrink-0")}
           </div>
         );
@@ -350,8 +624,8 @@ export function ZinePageRenderer({
         return (
           <div className="w-full h-full flex flex-col gap-[3%]">
             <div className="w-full flex-1 min-h-0 grid grid-cols-2 gap-[3%]">
-              {renderSlot(0, "w-full h-full bg-neutral-100")}
-              {renderSlot(1, "w-full h-full bg-neutral-100")}
+              {renderSlot(0, "w-full h-full")}
+              {renderSlot(1, "w-full h-full")}
             </div>
             {renderCaption("shrink-0")}
           </div>
@@ -379,14 +653,14 @@ export function ZinePageRenderer({
               <span>{frameA}</span>
             </div>
 
-            {renderSlot(0, "w-full flex-1 min-h-0 bg-neutral-900 my-[3%]")}
+            {renderSlot(0, "w-full flex-1 min-h-0 my-[3%]", undefined, true)}
 
             <div className="flex items-center justify-between text-[#E5A91A] font-mono text-[6.5px] tracking-widest opacity-85">
               <span>KALAPAPER 35MM</span>
               <span>{frameB}</span>
             </div>
 
-            {renderSlot(1, "w-full flex-1 min-h-0 bg-neutral-900 my-[3%]")}
+            {renderSlot(1, "w-full flex-1 min-h-0 my-[3%]", undefined, true)}
 
             {page.caption?.trim() && !isThumb ? (
               <p className="font-serif italic text-white/85 text-[7.5px] text-center truncate">
