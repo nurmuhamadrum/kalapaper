@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { ImagePlus } from "lucide-react";
-import { BrandEmblem } from "@/components/BrandLogo";
+import { BrandEmblem, BrandLogo } from "@/components/BrandLogo";
 import type { StudioPhoto } from "@/lib/studio/imposition";
 import type {
   LayoutThemeId,
@@ -428,31 +428,42 @@ export function ZinePageRenderer({
     switch (page.template) {
       case "title_page":
         return (
-          <div className="w-full h-full flex flex-col items-center justify-center text-center px-[8%]">
-            <p
-              className={`uppercase tracking-[0.26em] font-semibold text-[#1E4D36]/65 ${
-                compactScale ? "text-[6.5px] mb-2" : "text-[8px] mb-3"
-              }`}
-            >
-              Kalapaper Photo Zine
-            </p>
-            <h2
-              className={`font-serif font-bold text-[#1E4D36] leading-tight break-words ${
-                compactScale ? "text-[14px]" : "text-[19px]"
-              }`}
-            >
-              {page.heading || "Untitled Edition"}
-            </h2>
-            <div className="w-8 h-px bg-[#1E4D36]/35 my-3" />
-            {page.caption && (
-              <p
-                className={`font-serif italic text-[#2B2B2B]/75 max-w-[85%] leading-relaxed ${
-                  compactScale ? "text-[8px]" : "text-[10px]"
+          <div className="w-full h-full flex flex-col justify-between items-center text-center px-[8%] py-[10%]">
+            <div className="flex-1" />
+            <div className="space-y-2.5 max-w-[90%]">
+              <h2
+                className={`font-serif font-bold text-[#1E4D36] leading-tight break-words ${
+                  compactScale ? "text-[14px]" : "text-[19px]"
                 }`}
               >
-                {page.caption}
-              </p>
-            )}
+                {page.heading || "Untitled Edition"}
+              </h2>
+              {page.caption?.trim() && (
+                <>
+                  <div className="w-8 h-px bg-[#1E4D36]/30 mx-auto" />
+                  <p
+                    className={`font-serif italic text-[#2B2B2B]/75 max-w-[90%] mx-auto leading-relaxed ${
+                      compactScale ? "text-[8px]" : "text-[10px]"
+                    }`}
+                  >
+                    {page.caption}
+                  </p>
+                </>
+              )}
+            </div>
+            <div className="flex-1 flex flex-col justify-end items-center pb-[2%]">
+              {!isThumb && (
+                <div
+                  className={
+                    compactScale
+                      ? "scale-[0.5] origin-bottom opacity-90"
+                      : "scale-[0.6] origin-bottom opacity-90"
+                  }
+                >
+                  <BrandLogo variant="horizontal" showSubtext={false} size="sm" />
+                </div>
+              )}
+            </div>
           </div>
         );
 

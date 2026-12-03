@@ -16,7 +16,6 @@ export function ZineCoverRenderer({
   cover,
   size,
   mode,
-  orderCode,
 }: ZineCoverRendererProps) {
   const colorMeta = getCoverColorMeta(cover.coverColor);
   const isPrint = mode === "print";
@@ -49,17 +48,9 @@ export function ZineCoverRenderer({
     >
       {/* SISI KIRI: COVER BELAKANG (BACK COVER) */}
       <div className="relative h-full flex flex-col justify-between px-[10%] py-[10%] text-center">
-        <div className="flex justify-center">
-          <span
-            className={`font-mono uppercase tracking-[0.22em] opacity-55 ${
-              isA6 ? "text-[6px]" : "text-[7px]"
-            }`}
-          >
-            {orderCode ? `Edisi · ${orderCode}` : "Kalapaper Pocket Press"}
-          </span>
-        </div>
+        <div className="flex-1" />
 
-        <div className="my-auto px-2">
+        <div className="px-2">
           {cover.colophon?.trim() && (
             <p
               className={`font-serif italic leading-relaxed opacity-85 whitespace-pre-line ${colophonSizeClass}`}
@@ -69,15 +60,18 @@ export function ZineCoverRenderer({
           )}
         </div>
 
-        <div className="space-y-1">
-          <div className="w-8 h-px mx-auto bg-current opacity-30" />
-          <p
-            className={`font-mono uppercase tracking-[0.2em] opacity-60 ${
-              isA6 ? "text-[5.5px]" : "text-[6.5px]"
-            }`}
-          >
-            Hand-Stitched · Concorde 220 gsm
-          </p>
+        <div className="flex-1 flex flex-col justify-end items-center pb-[2%]">
+          {cover.showLogo && (
+            <div
+              className={
+                isA6
+                  ? "scale-[0.5] origin-bottom opacity-90"
+                  : "scale-[0.6] origin-bottom opacity-90"
+              }
+            >
+              <BrandLogo variant="horizontal" showSubtext={false} size="sm" />
+            </div>
+          )}
         </div>
       </div>
 
@@ -125,14 +119,14 @@ export function ZineCoverRenderer({
           )}
         </div>
 
-        {/* Spacer bawah + Logo Horizontal Kalapaper di bawah tengah */}
+        {/* Spacer bawah + Logo Horizontal Kalapaper kecil di bawah tengah */}
         <div className="flex-1 flex flex-col justify-end items-center pb-[2%]">
           {cover.showLogo && (
             <div
               className={
                 isA6
-                  ? "scale-[0.58] origin-bottom opacity-90"
-                  : "scale-[0.7] origin-bottom opacity-90"
+                  ? "scale-[0.52] origin-bottom opacity-90"
+                  : "scale-[0.62] origin-bottom opacity-90"
               }
             >
               <BrandLogo variant="horizontal" showSubtext={false} size="sm" />

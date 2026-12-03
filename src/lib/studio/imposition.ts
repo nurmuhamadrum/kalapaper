@@ -672,13 +672,8 @@ export function generateAutoLayout(
 
   const cover: CoverLayoutConfig = {
     title: existingCover?.title ?? item.cover_title ?? "Untitled Story",
-    subtitle:
-      existingCover?.subtitle ??
-      (item.size === "A6" ? "Pocket Photo Zine" : "A5 Editorial Photo Zine"),
-    colophon:
-      existingCover?.colophon ??
-      item.colophon_text ??
-      "Dicetak dan dijilid benang secara manual di Bengkel Kalapaper.",
+    subtitle: existingCover?.subtitle ?? "",
+    colophon: existingCover?.colophon ?? item.colophon_text ?? "",
     coverColor: existingCover?.coverColor ?? item.cover_color,
     titleSize: existingCover?.titleSize ?? "md",
     titleAlign: existingCover?.titleAlign ?? "center",
