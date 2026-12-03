@@ -11,6 +11,27 @@ export function isSupabaseServerConfigured(): boolean {
 }
 
 /**
+ * Memeriksa apakah user Supabase Auth termasuk daftar admin yang diizinkan.
+ * Jika env `ADMIN_EMAILS` diset (dipisahkan koma), hanya email tersebut yang dianggap admin.
+ * Jika `ADMIN_EMAILS` belum diset, semua user terautentikasi dianggap admin (kompatibel mundur).
+ */
+export function isAdminUser(
+  user: { email?: string | null } | null | undefined
+): boolean {
+  if (!user) return false;
+  const raw = process.env.ADMIN_EMAILS?.trim();
+  if (!raw) return true;
+
+  const allowed = raw
+    .split(",")
+    .map((e) => e.trim().toLowerCase())
+    .filter(Boolean);
+
+  if (allowed.length === 0) return true;
+  return Boolean(user.email && allowed.includes(user.email.trim().toLowerCase()));
+}
+
+/**
  * Supabase client untuk Server Components & Server Actions menggunakan @supabase/ssr.
  * Membaca & memperbarui cookie sesi Auth secara aman.
  */

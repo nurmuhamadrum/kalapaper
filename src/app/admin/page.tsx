@@ -9,6 +9,7 @@ import { AdminDashboardClient } from "@/components/AdminDashboardClient";
 import {
   createAdminSupabaseClient,
   createServerSupabaseClient,
+  isAdminUser,
   isSupabaseServerConfigured,
 } from "@/lib/supabase/server";
 import type { Order, Product } from "@/types/database";
@@ -98,7 +99,7 @@ export default async function AdminDashboardPage({
     data: { user },
   } = await supabase.auth.getUser();
 
-  if (!user) {
+  if (!user || !isAdminUser(user)) {
     redirect("/admin/login");
   }
 

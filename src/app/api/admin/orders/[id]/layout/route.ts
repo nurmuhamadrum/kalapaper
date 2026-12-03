@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import {
   createAdminSupabaseClient,
   createServerSupabaseClient,
+  isAdminUser,
   isSupabaseServerConfigured,
 } from "@/lib/supabase/server";
 import type { ZineLayoutConfig } from "@/types/database";
@@ -28,7 +29,7 @@ export async function PATCH(
       error: authError,
     } = await supabase.auth.getUser();
 
-    if (authError || !user) {
+    if (authError || !user || !isAdminUser(user)) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 

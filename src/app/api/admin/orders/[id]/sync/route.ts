@@ -3,6 +3,7 @@ import { syncOrderPaymentWithMidtrans } from "@/lib/midtrans-sync";
 import {
   createAdminSupabaseClient,
   createServerSupabaseClient,
+  isAdminUser,
   isSupabaseServerConfigured,
 } from "@/lib/supabase/server";
 
@@ -29,7 +30,7 @@ export async function POST(
       error: authError,
     } = await supabase.auth.getUser();
 
-    if (authError || !user) {
+    if (authError || !user || !isAdminUser(user)) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 

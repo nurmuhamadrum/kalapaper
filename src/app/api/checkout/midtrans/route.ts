@@ -130,7 +130,7 @@ export async function POST(request: NextRequest) {
     const totalAmount = unitPrice * quantity; // Gratis ongkir seluruh Indonesia (Rp 0)
 
     const appUrl =
-      process.env.NEXT_PUBLIC_APP_URL ||
+      process.env.NEXT_APP_URL ||
       request.nextUrl.origin ||
       "http://localhost:3000";
 

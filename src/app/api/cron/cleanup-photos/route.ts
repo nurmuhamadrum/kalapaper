@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import {
   createAdminSupabaseClient,
   createServerSupabaseClient,
+  isAdminUser,
   isSupabaseServerConfigured,
 } from "@/lib/supabase/server";
 
@@ -28,7 +29,7 @@ async function isAuthorizedCleanupRequest(request: NextRequest): Promise<boolean
       const {
         data: { user },
       } = await supabase.auth.getUser();
-      if (user) return true;
+      if (isAdminUser(user)) return true;
     } catch {
       return false;
     }

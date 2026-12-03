@@ -142,7 +142,7 @@ cp .env.example .env.local
 
 | Variabel | Wajib | Keterangan |
 | :--- | :---: | :--- |
-| `NEXT_PUBLIC_APP_URL` | Ya | Base URL aplikasi untuk redirect finish Midtrans & pelacakan (default lokal: `http://localhost:3000`) |
+| `NEXT_APP_URL` | Ya | Base URL aplikasi untuk redirect finish Midtrans & pelacakan (default lokal: `http://localhost:3000`) |
 | `NEXT_PUBLIC_SUPABASE_URL` | Ya | Project URL dari **Supabase Dashboard → Project Settings → API** |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Ya | Public anon key Supabase |
 | `SUPABASE_SERVICE_ROLE_KEY` | Ya | Service role key untuk API server (`/api/checkout/midtrans` & `/api/webhooks/midtrans`) |

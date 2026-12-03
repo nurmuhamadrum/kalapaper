@@ -83,7 +83,7 @@ export async function POST(request: NextRequest) {
     const supabaseAdmin = createAdminSupabaseClient();
     const { data: existingOrder, error: fetchError } = await supabaseAdmin
       .from("orders")
-      .select("id, order_code, payment_status, order_status")
+      .select("id, order_code, total_amount, payment_status, order_status")
       .eq("order_code", orderCode)
       .maybeSingle();
 
@@ -99,6 +99,23 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(
         { error: "Pesanan tidak ditemukan.", order_code: orderCode },
         { status: 404 }
+      );
+    }
+
+    const reportedAmount = Math.round(Number(grossAmount));
+    if (
+      paymentStatus === "paid" &&
+      (!Number.isFinite(reportedAmount) ||
+        reportedAmount !== existingOrder.total_amount)
+    ) {
+      console.error("[Midtrans Webhook] Amount mismatch:", {
+        orderCode,
+        reportedAmount,
+        expectedAmount: existingOrder.total_amount,
+      });
+      return NextResponse.json(
+        { error: "Nominal pembayaran tidak sesuai dengan total pesanan." },
+        { status: 400 }
       );
     }
 

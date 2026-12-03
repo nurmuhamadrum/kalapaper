@@ -7,6 +7,7 @@ import { AdminPrintStudioClient } from "@/components/studio/AdminPrintStudioClie
 import {
   createAdminSupabaseClient,
   createServerSupabaseClient,
+  isAdminUser,
   isSupabaseServerConfigured,
 } from "@/lib/supabase/server";
 import type { Order } from "@/types/database";
@@ -64,7 +65,7 @@ export default async function AdminPrintStudioPage({
     data: { user },
   } = await supabase.auth.getUser();
 
-  if (!user) {
+  if (!user || !isAdminUser(user)) {
     redirect("/admin/login");
   }
 
