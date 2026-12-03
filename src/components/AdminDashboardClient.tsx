@@ -7,6 +7,7 @@ import {
   CheckCircle2,
   Download,
   ExternalLink,
+  FileArchive,
   Image as ImageIcon,
   Loader2,
   LogOut,
@@ -783,37 +784,52 @@ export function AdminDashboardClient({
 
                             {loadedPhotos && loadedPhotos.length > 0 && (
                               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                                {loadedPhotos.map((file) => (
-                                  <div
-                                    key={file.path}
-                                    className="border border-pine/35 bg-ivory p-2 space-y-1.5"
-                                  >
-                                    {file.signedUrl ? (
-                                      <>
-                                        <div className="aspect-square bg-offwhite overflow-hidden border border-pine/20">
-                                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                                          <img
-                                            src={file.signedUrl}
-                                            alt={file.filename}
-                                            className="w-full h-full object-cover"
-                                          />
-                                        </div>
-                                        <a
-                                          href={file.downloadUrl || file.signedUrl}
-                                          download={file.filename}
-                                          className="flex items-center justify-center gap-1 w-full py-1 text-[11px] font-bold bg-pine text-ivory hover:bg-pine-dark truncate px-1"
-                                        >
-                                          <Download className="w-3 h-3 shrink-0" />
-                                          Unduh
-                                        </a>
-                                      </>
-                                    ) : (
-                                      <p className="text-[11px] text-red-700">
-                                        Gagal memuat {file.filename}
-                                      </p>
-                                    )}
-                                  </div>
-                                ))}
+                                {loadedPhotos.map((file) => {
+                                  const isZip = /\.zip$/i.test(file.filename);
+                                  return (
+                                    <div
+                                      key={file.path}
+                                      className="border border-pine/35 bg-ivory p-2 space-y-1.5"
+                                    >
+                                      {file.signedUrl ? (
+                                        <>
+                                          {isZip ? (
+                                            <div className="aspect-square bg-offwhite border border-pine/20 flex flex-col items-center justify-center p-3 text-center gap-1.5">
+                                              <FileArchive className="w-8 h-8 text-pine" />
+                                              <span className="text-[11px] font-bold uppercase tracking-wider text-pine">
+                                                Arsip ZIP
+                                              </span>
+                                              <span className="truncate w-full text-[10px] font-mono text-muted">
+                                                {file.filename}
+                                              </span>
+                                            </div>
+                                          ) : (
+                                            <div className="aspect-square bg-offwhite overflow-hidden border border-pine/20">
+                                              {/* eslint-disable-next-line @next/next/no-img-element */}
+                                              <img
+                                                src={file.signedUrl}
+                                                alt={file.filename}
+                                                className="w-full h-full object-cover"
+                                              />
+                                            </div>
+                                          )}
+                                          <a
+                                            href={file.downloadUrl || file.signedUrl}
+                                            download={file.filename}
+                                            className="flex items-center justify-center gap-1 w-full py-1 text-[11px] font-bold bg-pine text-ivory hover:bg-pine-dark truncate px-1"
+                                          >
+                                            <Download className="w-3 h-3 shrink-0" />
+                                            {isZip ? "Unduh ZIP" : "Unduh"}
+                                          </a>
+                                        </>
+                                      ) : (
+                                        <p className="text-[11px] text-red-700">
+                                          Gagal memuat {file.filename}
+                                        </p>
+                                      )}
+                                    </div>
+                                  );
+                                })}
                               </div>
                             )}
                           </>

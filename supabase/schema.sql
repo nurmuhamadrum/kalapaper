@@ -253,8 +253,16 @@ VALUES (
   'customer-photos',
   'customer-photos',
   false,
-  10485760, -- Maks 10 MB per foto
-  ARRAY['image/jpeg', 'image/png', 'image/webp', 'image/heic']
+  52428800, -- Maks 50 MB (untuk arsip ZIP; foto satuan dibatasi 10 MB di aplikasi)
+  ARRAY[
+    'image/jpeg',
+    'image/png',
+    'image/webp',
+    'image/heic',
+    'image/heif',
+    'application/zip',
+    'application/x-zip-compressed'
+  ]
 )
 ON CONFLICT (id) DO UPDATE SET
   file_size_limit = EXCLUDED.file_size_limit,

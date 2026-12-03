@@ -9,6 +9,7 @@ import {
   Check,
   CloudUpload,
   ExternalLink,
+  FileArchive,
   ImagePlus,
   Link2,
   Loader2,
@@ -118,14 +119,25 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
 
   const supabaseReady = isSupabaseConfigured();
 
+  const isZipFile = (file: File): boolean => {
+    const mime = file.type.toLowerCase();
+    return (
+      /\.zip$/i.test(file.name) ||
+      mime === "application/zip" ||
+      mime === "application/x-zip-compressed"
+    );
+  };
+
   const handlePhotoFilesSelected = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
     if (!files || files.length === 0) return;
 
     setPhotoSelectionWarning(null);
     const maxAllowed = 40;
-    const maxBytes = 10 * 1024 * 1024; // 10 MB sesuai batas bucket Supabase
-    const allowedTypes = new Set([
+    const maxZipCount = 1;
+    const maxImageBytes = 10 * 1024 * 1024; // Foto satuan tetap maks. 10 MB
+    const maxZipBytes = 50 * 1024 * 1024; // Arsip ZIP maks. 50 MB
+    const allowedImageTypes = new Set([
       "image/jpeg",
       "image/png",
       "image/webp",
@@ -133,17 +145,36 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
       "image/heif",
     ]);
 
+    let currentZipCount = localPhotos.filter((p) => isZipFile(p.file)).length;
     const rejected: string[] = [];
     const validFiles: File[] = [];
 
     for (const file of Array.from(files)) {
+      const zip = isZipFile(file);
+      if (zip) {
+        if (currentZipCount >= maxZipCount) {
+          rejected.push(`${file.name} (maksimal 1 file arsip ZIP per pesanan)`);
+          continue;
+        }
+        if (file.size > maxZipBytes) {
+          rejected.push(`${file.name} (${formatFileSize(file.size)} > 50 MB)`);
+          continue;
+        }
+        currentZipCount += 1;
+        validFiles.push(file);
+        continue;
+      }
+
       const extOk = /\.(jpe?g|png|webp|heic|heif)$/i.test(file.name);
-      const typeOk = !file.type || allowedTypes.has(file.type.toLowerCase()) || extOk;
+      const typeOk =
+        allowedImageTypes.has(file.type.toLowerCase()) ||
+        (!file.type && extOk) ||
+        extOk;
       if (!typeOk) {
         rejected.push(`${file.name} (format tidak didukung)`);
         continue;
       }
-      if (file.size > maxBytes) {
+      if (file.size > maxImageBytes) {
         rejected.push(`${file.name} (${formatFileSize(file.size)} > 10 MB)`);
         continue;
       }
@@ -153,7 +184,7 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
     const remainingSlots = Math.max(0, maxAllowed - localPhotos.length);
     const accepted = validFiles.slice(0, remainingSlots);
     if (validFiles.length > remainingSlots) {
-      rejected.push(`${validFiles.length - remainingSlots} file melebihi batas maksimal 40 foto`);
+      rejected.push(`${validFiles.length - remainingSlots} file melebihi batas maksimal 40 file`);
     }
 
     if (rejected.length > 0) {
@@ -189,7 +220,7 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
     for (let i = 0; i < localPhotos.length; i++) {
       const item = localPhotos[i];
       setUploadProgressText(
-        `Mengunggah foto ${i + 1} dari ${localPhotos.length} ke penyimpanan aman...`
+        `Mengunggah file ${i + 1} dari ${localPhotos.length} ke penyimpanan aman...`
       );
       setUploadProgressPercent(Math.round((i / localPhotos.length) * 100));
       const safeName = item.file.name
@@ -202,6 +233,9 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
         .upload(storagePath, item.file, {
           cacheControl: "3600",
           upsert: false,
+          contentType: isZipFile(item.file)
+            ? "application/zip"
+            : item.file.type || undefined,
         });
 
       if (error) {
@@ -806,21 +840,21 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
               <label className="block border border-dashed border-pine/40 bg-ivory hover:bg-offwhite transition-colors p-6 sm:p-8 text-center cursor-pointer">
                 <input
                   type="file"
-                  accept="image/jpeg,image/png,image/webp,image/heic"
+                  accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.zip,application/zip,application/x-zip-compressed"
                   multiple
                   onChange={handlePhotoFilesSelected}
                   className="sr-only"
                 />
                 <ImagePlus className="w-9 h-9 text-pine mx-auto mb-3" />
                 <p className="font-serif text-base font-bold text-pine">
-                  Klik untuk memilih beberapa foto sekaligus
+                  Klik untuk memilih beberapa foto atau 1 arsip ZIP
                 </p>
                 <p className="text-xs text-muted mt-1">
-                  Format JPG, PNG, WebP (maks. 10 MB per foto). Disarankan{" "}
+                  Format JPG, PNG, WebP, HEIC (maks. 10 MB/foto) atau maksimal 1 file ZIP (maks. 50 MB). Disarankan{" "}
                   <strong>{activeVariant.photoRange}</strong>.
                 </p>
                 <p className="text-[11px] font-mono text-pine/75 mt-2">
-                  Foto disimpan aman di Supabase Storage &amp; otomatis terhapus setelah 7 hari
+                  File disimpan aman di Supabase Storage &amp; otomatis terhapus setelah 7 hari
                 </p>
               </label>
 
@@ -838,7 +872,7 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
                 <div className="space-y-2.5">
                   <div className="flex items-center justify-between text-xs">
                     <span className="font-bold text-pine">
-                      {localPhotos.length} file foto siap diunggah
+                      {localPhotos.length} file siap diunggah
                     </span>
                     <button
                       type="button"
@@ -850,19 +884,27 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
                   </div>
 
                   <ul className="divide-y divide-pine/15 border border-pine/30 bg-ivory max-h-60 overflow-y-auto">
-                    {localPhotos.map((photo, idx) => (
-                      <li
-                        key={photo.id}
-                        className="flex items-center justify-between gap-3 px-3 py-2 text-xs"
-                      >
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          <span className="font-mono text-[10px] font-bold bg-pine text-ivory px-1.5 py-0.5 shrink-0">
-                            {String(idx + 1).padStart(2, "0")}
-                          </span>
-                          <span className="truncate font-medium text-charcoal">
-                            {photo.file.name}
-                          </span>
-                        </div>
+                    {localPhotos.map((photo, idx) => {
+                      const zip = isZipFile(photo.file);
+                      return (
+                        <li
+                          key={photo.id}
+                          className="flex items-center justify-between gap-3 px-3 py-2 text-xs"
+                        >
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <span className="font-mono text-[10px] font-bold bg-pine text-ivory px-1.5 py-0.5 shrink-0">
+                              {String(idx + 1).padStart(2, "0")}
+                            </span>
+                            {zip && (
+                              <span className="inline-flex items-center gap-1 font-mono text-[10px] font-bold bg-turmeric/30 text-pine border border-pine/30 px-1.5 py-0.5 shrink-0">
+                                <FileArchive className="w-3 h-3" />
+                                ZIP
+                              </span>
+                            )}
+                            <span className="truncate font-medium text-charcoal">
+                              {photo.file.name}
+                            </span>
+                          </div>
                         <div className="flex items-center gap-3 shrink-0">
                           <span className="font-mono text-[11px] text-muted">
                             {formatFileSize(photo.file.size)}
@@ -877,7 +919,8 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
                           </button>
                         </div>
                       </li>
-                    ))}
+                      );
+                    })}
                   </ul>
                 </div>
               )}
