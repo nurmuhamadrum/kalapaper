@@ -205,7 +205,7 @@ export const ORDER_STATUS_STEPS: Array<{
     key: "printing_stitching",
     label: "Proses Cetak & Jahit Tangan",
     shortLabel: "Cetak & Jahit",
-    description: "Dicetak pada kertas matte 120 gsm, dilipat, dan dijahit benang manual (PO 3–5 hari).",
+    description: "Dicetak pada kertas matte 120 gsm, dilipat, dan dijahit benang manual (PO 2–3 hari).",
   },
   {
     key: "shipped",

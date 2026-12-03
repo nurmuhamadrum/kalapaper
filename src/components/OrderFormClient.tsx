@@ -1347,7 +1347,7 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
             Pembayaran diproses aman melalui{" "}
             <strong className="text-pine">Midtrans</strong> (QRIS, VA, E-Wallet) &amp;{" "}
             <strong className="text-pine">gratis ongkir seluruh Indonesia</strong>. Estimasi cetak
-            &amp; jahit tangan 3–5 hari kerja.
+            &amp; jahit tangan 2–3 hari kerja.
           </p>
         </div>
 

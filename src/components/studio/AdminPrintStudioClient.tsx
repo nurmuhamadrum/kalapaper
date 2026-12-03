@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import {
   AlertTriangle,
   ArrowLeft,
+  ArrowLeftRight,
   ArrowRight,
   BookOpen,
   CheckCircle2,
@@ -314,6 +315,27 @@ export function AdminPrintStudioClient({
     });
   }, []);
 
+  const spreads = useMemo(
+    () => buildEditorSpreads(initialItem.page_count),
+    [initialItem.page_count]
+  );
+
+  const handleSelectSpread = useCallback(
+    (spreadIdx: number) => {
+      const target = spreads[spreadIdx];
+      if (!target) return;
+      setActiveSpreadIndex(spreadIdx);
+      const defaultPage = target.leftPage ?? target.rightPage ?? 1;
+      setSelectedPageNumber(defaultPage);
+      const pageObj = layoutRef.current.pages.find(
+        (p) => p.pageNumber === defaultPage
+      );
+      setSelectedSlotIndex(pageObj && pageObj.slots.length > 0 ? 0 : null);
+      setActiveTab("spread");
+    },
+    [spreads]
+  );
+
   // Peringatan sebelum menutup/refresh tab bila masih ada perubahan belum disimpan
   useEffect(() => {
     const handleBeforeUnload = (e: BeforeUnloadEvent) => {
@@ -325,27 +347,56 @@ export function AdminPrintStudioClient({
     return () => window.removeEventListener("beforeunload", handleBeforeUnload);
   }, [isDirty]);
 
-  // Shortcut keyboard Ctrl/Cmd+Z dan Ctrl/Cmd+Shift+Z / Ctrl+Y untuk Undo/Redo
+  // Shortcut keyboard Ctrl/Cmd+Z untuk Undo/Redo dan Panah Kiri/Kanan untuk pindah spread
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (!(e.metaKey || e.ctrlKey)) return;
       const target = e.target as HTMLElement | null;
       const tag = target?.tagName;
-      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") {
+      if (
+        tag === "INPUT" ||
+        tag === "TEXTAREA" ||
+        tag === "SELECT" ||
+        target?.isContentEditable
+      ) {
         return;
       }
-      const key = e.key.toLowerCase();
-      if (key === "z" && !e.shiftKey) {
-        e.preventDefault();
-        handleUndo();
-      } else if ((key === "z" && e.shiftKey) || key === "y") {
-        e.preventDefault();
-        handleRedo();
+
+      if (e.metaKey || e.ctrlKey) {
+        const key = e.key.toLowerCase();
+        if (key === "z" && !e.shiftKey) {
+          e.preventDefault();
+          handleUndo();
+        } else if ((key === "z" && e.shiftKey) || key === "y") {
+          e.preventDefault();
+          handleRedo();
+        }
+        return;
+      }
+
+      if (!e.altKey && activeTab === "spread" && !printModalKind) {
+        if (e.key === "ArrowLeft" && activeSpreadIndex > 0) {
+          e.preventDefault();
+          handleSelectSpread(activeSpreadIndex - 1);
+        } else if (
+          e.key === "ArrowRight" &&
+          activeSpreadIndex < spreads.length - 1
+        ) {
+          e.preventDefault();
+          handleSelectSpread(activeSpreadIndex + 1);
+        }
       }
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [handleRedo, handleUndo]);
+  }, [
+    activeSpreadIndex,
+    activeTab,
+    handleRedo,
+    handleSelectSpread,
+    handleUndo,
+    printModalKind,
+    spreads.length,
+  ]);
 
   const photoMap = useMemo(() => {
     const map: Record<string, StudioPhoto> = {};
@@ -368,10 +419,57 @@ export function AdminPrintStudioClient({
     return map;
   }, [layout.pages]);
 
-  const spreads = useMemo(
-    () => buildEditorSpreads(initialItem.page_count),
-    [initialItem.page_count]
-  );
+  const uniformSlotFilter = useMemo<PhotoFilterId | null>(() => {
+    const allFilters = layout.pages.flatMap((pg) =>
+      pg.slots.map((sl) => sl.filter)
+    );
+    if (allFilters.length === 0) return null;
+    const first = allFilters[0];
+    return allFilters.every((f) => f === first) ? first : null;
+  }, [layout.pages]);
+
+  const printPreflight = useMemo(() => {
+    const emptySlotPages: number[] = [];
+    let emptySlotsCount = 0;
+    const lowResPages: number[] = [];
+    let lowResSlotsCount = 0;
+
+    for (const pg of layout.pages) {
+      const isPanorama =
+        pg.template === "panorama_left" || pg.template === "panorama_right";
+      let hasEmpty = false;
+      let hasLowRes = false;
+
+      for (const sl of pg.slots) {
+        if (!sl.photoId) {
+          hasEmpty = true;
+          emptySlotsCount += 1;
+          continue;
+        }
+        const photo = photoMap[sl.photoId];
+        if (photo) {
+          const check = checkPhotoPrintResolution(photo, initialItem.size, {
+            isPanorama,
+            zoom: sl.zoom,
+          });
+          if (check.isLowRes) {
+            hasLowRes = true;
+            lowResSlotsCount += 1;
+          }
+        }
+      }
+
+      if (hasEmpty) emptySlotPages.push(pg.pageNumber);
+      if (hasLowRes) lowResPages.push(pg.pageNumber);
+    }
+
+    return {
+      emptySlotPages,
+      emptySlotsCount,
+      lowResPages,
+      lowResSlotsCount,
+    };
+  }, [initialItem.size, layout.pages, photoMap]);
 
   const currentSpread = spreads[activeSpreadIndex] ?? spreads[0];
 
@@ -988,6 +1086,32 @@ export function AdminPrintStudioClient({
     });
   };
 
+  const handleApplyFilterToAllSlots = (filter: PhotoFilterId) => {
+    applyLayoutChange((prev) => ({
+      ...prev,
+      pages: prev.pages.map((pg) => ({
+        ...pg,
+        slots: pg.slots.map((sl) => ({ ...sl, filter })),
+      })),
+    }));
+    const labelMap: Record<PhotoFilterId, string> = {
+      none: "Normal",
+      bw: "Hitam Putih (B&W)",
+      warm: "Warm",
+    };
+    showToast(`Filter "${labelMap[filter]}" diterapkan ke semua foto.`);
+  };
+
+  const handleSwapSlotsInActivePage = () => {
+    if (!activePage || activePage.slots.length !== 2) return;
+    updatePage(activePage.pageNumber, (pg) =>
+      pg.slots.length === 2
+        ? { ...pg, slots: [pg.slots[1], pg.slots[0]] }
+        : pg
+    );
+    showToast("Posisi Slot 1 dan Slot 2 berhasil ditukar.");
+  };
+
   const handleApplyLandscapeEditorialFix = (
     pageNumber: number,
     slotIndex: number
@@ -1072,17 +1196,6 @@ export function AdminPrintStudioClient({
     if (spreadForTarget) {
       setActiveSpreadIndex(spreadForTarget.index);
     }
-  };
-
-  const handleSelectSpread = (spreadIdx: number) => {
-    const target = spreads[spreadIdx];
-    if (!target) return;
-    setActiveSpreadIndex(spreadIdx);
-    const defaultPage = target.leftPage ?? target.rightPage ?? 1;
-    setSelectedPageNumber(defaultPage);
-    const pageObj = layout.pages.find((p) => p.pageNumber === defaultPage);
-    setSelectedSlotIndex(pageObj && pageObj.slots.length > 0 ? 0 : null);
-    setActiveTab("spread");
   };
 
   const handleSaveDraft = async () => {
@@ -2287,6 +2400,34 @@ export function AdminPrintStudioClient({
                       : "Terapkan Tema ke Semua Halaman"}
                   </button>
 
+                  <div>
+                    <p className="font-semibold text-pine mb-1">
+                      Filter Warna Semua Foto
+                    </p>
+                    <div className="grid grid-cols-3 gap-1">
+                      {(
+                        [
+                          { id: "none", label: "Normal" },
+                          { id: "bw", label: "B&W" },
+                          { id: "warm", label: "Warm" },
+                        ] as Array<{ id: PhotoFilterId; label: string }>
+                      ).map((flt) => (
+                        <button
+                          key={flt.id}
+                          type="button"
+                          onClick={() => handleApplyFilterToAllSlots(flt.id)}
+                          className={`py-1.5 border text-[11px] font-semibold cursor-pointer ${
+                            uniformSlotFilter === flt.id
+                              ? "bg-pine text-ivory border-pine"
+                              : "bg-ivory text-charcoal border-pine/25 hover:border-pine"
+                          }`}
+                        >
+                          {flt.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
                   <div className="flex flex-col gap-1.5 pt-1">
                     <label className="inline-flex items-center gap-2 cursor-pointer">
                       <input
@@ -2470,26 +2611,39 @@ export function AdminPrintStudioClient({
                 {/* Inspektor Slot Foto Terpilih */}
                 {activePage && activePage.slots.length > 0 && (
                   <div className="space-y-3">
-                    <div className="flex items-center justify-between">
+                    <div className="flex items-center justify-between gap-2">
                       <h3 className="font-serif text-sm font-bold text-pine">
                         Edit Slot Foto{" "}
                         {selectedSlotIndex !== null ? `#${selectedSlotIndex + 1}` : ""}
                       </h3>
-                      {selectedSlot?.photoId && (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            handleAssignPhotoToSlot(
-                              activePage.pageNumber,
-                              selectedSlotIndex!,
-                              null
-                            )
-                          }
-                          className="text-[11px] font-semibold text-red-700 hover:underline cursor-pointer"
-                        >
-                          Kosongkan Slot
-                        </button>
-                      )}
+                      <div className="flex items-center gap-2.5">
+                        {activePage.slots.length === 2 && (
+                          <button
+                            type="button"
+                            onClick={handleSwapSlotsInActivePage}
+                            className="inline-flex items-center gap-1 text-[11px] font-semibold text-pine hover:underline cursor-pointer"
+                            title="Tukar foto antara Slot 1 dan Slot 2 pada halaman ini"
+                          >
+                            <ArrowLeftRight className="w-3 h-3" />
+                            Tukar 1 ↔ 2
+                          </button>
+                        )}
+                        {selectedSlot?.photoId && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              handleAssignPhotoToSlot(
+                                activePage.pageNumber,
+                                selectedSlotIndex!,
+                                null
+                              )
+                            }
+                            className="text-[11px] font-semibold text-red-700 hover:underline cursor-pointer"
+                          >
+                            Kosongkan Slot
+                          </button>
+                        )}
+                      </div>
                     </div>
 
                     {selectedSlot ? (
@@ -3020,6 +3174,50 @@ export function AdminPrintStudioClient({
                       })}
                     </div>
                   </div>
+
+                  {/* Pre-Flight Check Summary */}
+                  {printPreflight.emptySlotsCount === 0 &&
+                  printPreflight.lowResSlotsCount === 0 &&
+                  !isDirty ? (
+                    <div className="bg-pine/10 border border-pine/30 p-3 text-[11px] text-pine flex items-start gap-2">
+                      <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
+                      <div>
+                        <p className="font-bold">Siap Cetak (Pre-Flight Aman)</p>
+                        <p className="text-pine/85 mt-0.5">
+                          Seluruh slot foto terisi, resolusi cetak aman, dan draft sudah
+                          tersimpan.
+                        </p>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="bg-turmeric/15 border border-turmeric/80 p-3 text-[11px] text-charcoal flex items-start gap-2">
+                      <AlertTriangle className="w-4 h-4 text-pine shrink-0 mt-0.5" />
+                      <div className="space-y-1">
+                        <p className="font-bold text-pine">
+                          Pemeriksaan Pracetak (Pre-Flight Check)
+                        </p>
+                        <ul className="space-y-0.5 leading-snug">
+                          {printPreflight.emptySlotsCount > 0 && (
+                            <li>
+                              • {printPreflight.emptySlotsCount} slot foto masih kosong (Hal{" "}
+                              {printPreflight.emptySlotPages.join(", ")}).
+                            </li>
+                          )}
+                          {printPreflight.lowResSlotsCount > 0 && (
+                            <li>
+                              • {printPreflight.lowResSlotsCount} foto beresolusi rendah /
+                              berisiko pecah (Hal {printPreflight.lowResPages.join(", ")}).
+                            </li>
+                          )}
+                          {isDirty && (
+                            <li>
+                              • Ada perubahan layout yang belum disimpan ke database.
+                            </li>
+                          )}
+                        </ul>
+                      </div>
+                    </div>
+                  )}
 
                   <div className="bg-ivory border border-pine/25 p-3 space-y-1.5 text-[11px]">
                     <p className="font-bold text-pine uppercase tracking-wider">

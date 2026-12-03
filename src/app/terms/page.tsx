@@ -7,7 +7,7 @@ import { Footer } from "@/components/Footer";
 export const metadata: Metadata = {
   title: "Syarat & Ketentuan",
   description:
-    "Syarat dan ketentuan pemesanan custom photo zine, pembayaran Midtrans, estimasi pre-order 3–5 hari kerja, hak cipta foto, dan garansi produksi Kalapaper.",
+    "Syarat dan ketentuan pemesanan custom photo zine, pembayaran Midtrans, estimasi pre-order 2–3 hari kerja, hak cipta foto, dan garansi produksi Kalapaper.",
   alternates: {
     canonical: "/terms",
   },
@@ -81,7 +81,7 @@ export default function TermsPage() {
               <p>
                 Setiap eksemplar Kalapaper dikerjakan secara manual (penataan layout, pencetakan
                 matte dua sisi, pelipatan, pemotongan, dan jahit benang tangan) dengan estimasi{" "}
-                <strong>Pre-Order 3–5 hari kerja</strong> setelah pembayaran terkonfirmasi, tidak
+                <strong>Pre-Order 2–3 hari kerja</strong> setelah pembayaran terkonfirmasi, tidak
                 termasuk hari libur nasional dan waktu transit jasa ekspedisi. Nomor resi atau
                 status pengerjaan dapat dipantau melalui halaman{" "}
                 <Link href="/track" className="text-pine font-semibold underline">

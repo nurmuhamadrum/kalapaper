@@ -302,7 +302,7 @@ export function CatalogSection({ products }: CatalogSectionProps) {
             </p>
           </div>
           <p className="text-xs font-mono text-muted shrink-0">
-            Gratis ongkir · Pre-Order 3–5 hari kerja
+            Gratis ongkir · Pre-Order 2–3 hari kerja
           </p>
         </div>
 

@@ -5,7 +5,7 @@ import { Footer } from "@/components/Footer";
 import { CatalogSection } from "@/components/CatalogSection";
 import { HeroProcessVideo } from "@/components/HeroProcessVideo";
 import { NavButton } from "@/components/NavButton";
-import { BlurImage } from "@/components/BlurImage";
+import { GalleryLightboxGrid } from "@/components/GalleryLightboxGrid";
 import { HashScrollHandler } from "@/components/HashScrollHandler";
 import { AnchorLink } from "@/components/AnchorLink";
 import { getActiveProducts } from "@/lib/products";
@@ -43,7 +43,7 @@ const GALLERY_ITEMS = [
 const FAQ_ITEMS = [
   {
     q: "Berapa lama proses cetak dan jahit tangan?",
-    a: "Estimasi pengerjaan Pre-Order adalah 3–5 hari kerja setelah pembayaran Midtrans terverifikasi, karena setiap eksemplar ditata, dicetak matte dua sisi, dilipat, dan dijahit benang manual satu per satu.",
+    a: "Estimasi pengerjaan Pre-Order adalah 2–3 hari kerja setelah pembayaran Midtrans terverifikasi, karena setiap eksemplar ditata, dicetak matte dua sisi, dilipat, dan dijahit benang manual satu per satu.",
   },
   {
     q: "Berapa jumlah foto yang disarankan?",
@@ -56,6 +56,10 @@ const FAQ_ITEMS = [
   {
     q: "Bagaimana keamanan foto yang saya unggah?",
     a: "Foto disimpan di penyimpanan privat khusus tim bengkel untuk keperluan cetak, dan akan terhapus secara otomatis dari server setelah 7 hari.",
+  },
+  {
+    q: "Apakah bisa cetak Hitam Putih (Black & White) dan unggah file ZIP?",
+    a: "Bisa. Di halaman pemesanan kamu dapat memilih mode cetak Berwarna (Full Color) atau Hitam Putih (Black & White) tanpa tambahan biaya. Foto juga dapat diunggah langsung, dalam 1 file arsip .zip (maks. 50 MB), atau melalui link Google Drive.",
   },
 ];
 
@@ -141,7 +145,7 @@ export default async function HomePage() {
                 </div>
 
                 <p className="text-xs text-muted pt-1">
-                  Gratis ongkir seluruh Indonesia · Pre-Order 3–5 hari kerja · Pembayaran via Midtrans
+                  Gratis ongkir seluruh Indonesia · Pre-Order 2–3 hari kerja · Pembayaran via Midtrans
                 </p>
               </div>
 
@@ -181,15 +185,20 @@ export default async function HomePage() {
               <ol className="grid grid-cols-1 md:grid-cols-3 gap-4 lg:gap-8 text-sm text-charcoal/85 flex-1 lg:max-w-4xl">
                 <li className="flex items-baseline gap-2.5">
                   <span className="font-mono text-xs text-pine font-bold">01</span>
-                  <span>Pilih ukuran, jumlah halaman, warna cover, dan tema layout.</span>
+                  <span>
+                    Pilih ukuran, jumlah halaman, warna cover, pilihan cetak berwarna atau hitam
+                    putih, dan tema layout.
+                  </span>
                 </li>
                 <li className="flex items-baseline gap-2.5">
                   <span className="font-mono text-xs text-pine font-bold">02</span>
-                  <span>Unggah 20–36 foto langsung atau tempel link Google Drive.</span>
+                  <span>
+                    Unggah 20–36 foto, file arsip .zip (maks. 50 MB), atau tempel link Google Drive.
+                  </span>
                 </li>
                 <li className="flex items-baseline gap-2.5">
                   <span className="font-mono text-xs text-pine font-bold">03</span>
-                  <span>Bayar lewat Midtrans, lalu kami cetak, jahit, dan kirim 3–5 hari kerja.</span>
+                  <span>Bayar lewat Midtrans, lalu kami cetak, jahit, dan kirim 2–3 hari kerja.</span>
                 </li>
               </ol>
             </div>
@@ -220,26 +229,7 @@ export default async function HomePage() {
               </a>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-              {GALLERY_ITEMS.map((item) => (
-                <figure key={item.src} className="space-y-3">
-                  <div
-                    className={`relative w-full ${item.aspect} overflow-hidden border border-pine/20 bg-offwhite`}
-                  >
-                    <BlurImage
-                      src={item.src}
-                      alt={item.alt}
-                      fill
-                      sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
-                      className="object-cover"
-                    />
-                  </div>
-                  <figcaption className="text-xs sm:text-sm text-muted leading-relaxed">
-                    {item.caption}
-                  </figcaption>
-                </figure>
-              ))}
-            </div>
+            <GalleryLightboxGrid items={GALLERY_ITEMS} />
           </div>
         </section>
 

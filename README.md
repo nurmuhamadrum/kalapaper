@@ -55,7 +55,7 @@ Akses ke dashboard operasional bengkel (`/admin`) dilindungi autentikasi **Supab
 | **A5 Pocket Zine 24 Hal** | 14,8 × 21 cm (½ A4) | 22–28 Foto | Rp129.000 |
 | **A5 Pocket Zine 32 Hal** | 14,8 × 21 cm (½ A4) | 28–36 Foto | Rp159.000 |
 
-> Spesifikasi standar seluruh varian: Cover **Concorde / Linen Pastel 220 gsm** (*Kuning*, *Biru*, *Hijau*, *Merah Muda*), kertas isi **Matte Double Side 120 gsm**, jilid **Jahit Benang Manual (Saddle-Stitched)**, **Gratis Ongkir ke Seluruh Indonesia**, estimasi **PO 3–5 hari kerja**. Seluruh ukuran dicetak dari lembar **A4** (`A5` = 1 lembar A4 dilipat dua; `A6` = A4 dipotong dua lalu dilipat).
+> Spesifikasi standar seluruh varian: Cover **Concorde / Linen Pastel 220 gsm** (*Kuning*, *Biru*, *Hijau*, *Merah Muda*), kertas isi **Matte Double Side 120 gsm**, jilid **Jahit Benang Manual (Saddle-Stitched)**, **Gratis Ongkir ke Seluruh Indonesia**, estimasi **PO 2–3 hari kerja**. Seluruh ukuran dicetak dari lembar **A4** (`A5` = 1 lembar A4 dilipat dua; `A6` = A4 dipotong dua lalu dilipat).
 
 ---
 

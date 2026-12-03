@@ -106,7 +106,7 @@ export function Footer() {
                 </div>
                 <div className="flex justify-between gap-2">
                   <dt className="text-ivory/60">Pre-Order:</dt>
-                  <dd className="text-right">3–5 Hari Kerja</dd>
+                  <dd className="text-right">2–3 Hari Kerja</dd>
                 </div>
               </dl>
               <div className="pt-2 border-t border-ivory/15 flex items-center gap-1.5 text-xs text-ivory/90 font-medium">

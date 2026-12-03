@@ -1,10 +1,12 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
+  Check,
   CheckCircle2,
+  Copy,
   Download,
   ExternalLink,
   FileArchive,
@@ -75,6 +77,7 @@ export function AdminDashboardClient({
     initialOrders[0]?.id ?? null
   );
   const [statusFilter, setStatusFilter] = useState<string>("all");
+  const [kpiFilter, setKpiFilter] = useState<"all" | "paid" | "in_production">("all");
   const [searchQuery, setSearchQuery] = useState("");
 
   // State form edit pesanan terpilih
@@ -98,14 +101,24 @@ export function AdminDashboardClient({
   const [saving, setSaving] = useState(false);
   const [saveFeedback, setSaveFeedback] = useState<string | null>(null);
 
-  // State signed URL foto pelanggan (cache per order_id)
+  // State signed URL foto pelanggan (cache per item.id agar pesanan multi-item tidak tertimpa)
   const [signedPhotosMap, setSignedPhotosMap] = useState<
     Record<string, SignedPhotoFile[]>
   >({});
-  const [loadingPhotos, setLoadingPhotos] = useState(false);
+  const [loadingPhotosItemId, setLoadingPhotosItemId] = useState<string | null>(null);
   const [photoError, setPhotoError] = useState<string | null>(null);
   const [cleaningPhotos, setCleaningPhotos] = useState(false);
   const [cleanupNotice, setCleanupNotice] = useState<string | null>(null);
+  const [copiedAddressOrderId, setCopiedAddressOrderId] = useState<string | null>(null);
+  const [printLabelOrder, setPrintLabelOrder] = useState<Order | null>(null);
+
+  useEffect(() => {
+    const handleAfterPrint = () => {
+      setPrintLabelOrder(null);
+    };
+    window.addEventListener("afterprint", handleAfterPrint);
+    return () => window.removeEventListener("afterprint", handleAfterPrint);
+  }, []);
 
   const selectOrder = (order: Order) => {
     setSelectedOrderId(order.id);
@@ -119,6 +132,17 @@ export function AdminDashboardClient({
 
   const filteredOrders = useMemo(() => {
     return orders.filter((order) => {
+      if (kpiFilter === "paid" && order.payment_status !== "paid") {
+        return false;
+      }
+      if (
+        kpiFilter === "in_production" &&
+        !["payment_received", "layout_design", "printing_stitching"].includes(
+          order.order_status
+        )
+      ) {
+        return false;
+      }
       if (statusFilter !== "all" && order.order_status !== statusFilter) {
         return false;
       }
@@ -133,7 +157,7 @@ export function AdminDashboardClient({
       }
       return true;
     });
-  }, [orders, statusFilter, searchQuery]);
+  }, [orders, kpiFilter, statusFilter, searchQuery]);
 
   const metrics = useMemo(() => {
     const totalOrders = orders.length;
@@ -266,9 +290,9 @@ export function AdminDashboardClient({
     }
   };
 
-  const handleLoadCustomerPhotos = async (orderId: string, paths: string[]) => {
+  const handleLoadCustomerPhotos = async (itemId: string, paths: string[]) => {
     if (paths.length === 0) return;
-    setLoadingPhotos(true);
+    setLoadingPhotosItemId(itemId);
     setPhotoError(null);
 
     try {
@@ -285,14 +309,14 @@ export function AdminDashboardClient({
 
       setSignedPhotosMap((prev) => ({
         ...prev,
-        [orderId]: data.files as SignedPhotoFile[],
+        [itemId]: data.files as SignedPhotoFile[],
       }));
     } catch (err) {
       setPhotoError(
         err instanceof Error ? err.message : "Gagal memuat foto dari Supabase Storage."
       );
     } finally {
-      setLoadingPhotos(false);
+      setLoadingPhotosItemId(null);
     }
   };
 
@@ -349,10 +373,65 @@ export function AdminDashboardClient({
     return digits;
   };
 
+  const buildWhatsAppMessage = (order: Order) => {
+    const origin =
+      typeof window !== "undefined" ? window.location.origin : "https://kalapaper.id";
+    const trackUrl = `${origin}/track?code=${encodeURIComponent(order.order_code)}`;
+
+    switch (order.order_status) {
+      case "pending_payment":
+        return `Halo ${order.customer_name}, ini tim Kalapaper. Pesanan ${order.order_code} sedang menunggu konfirmasi pembayaran Midtrans. Cek statusnya di ${trackUrl} atau kabari kami jika butuh bantuan ya.`;
+      case "payment_received":
+        return `Halo ${order.customer_name}, pembayaran pesanan ${order.order_code} sudah kami terima. Pesananmu masuk antrean bengkel Kalapaper (estimasi 2–3 hari kerja).`;
+      case "layout_design":
+        return `Halo ${order.customer_name}, foto untuk pesanan ${order.order_code} sedang kami tata letak (layout) di studio Kalapaper sebelum masuk tahap cetak.`;
+      case "printing_stitching":
+        return `Halo ${order.customer_name}, buku saku zine untuk pesanan ${order.order_code} sedang dalam proses cetak matte 120 gsm dan jahit benang manual di bengkel Kalapaper.`;
+      case "shipped":
+        return `Halo ${order.customer_name}, kabar baik! Pesanan Kalapaper ${order.order_code} sudah dikirim. Nomor resi: ${order.tracking_number || "(segera menyusul)"}. Lacak pengiriman di ${trackUrl}.`;
+      case "completed":
+        return `Halo ${order.customer_name}, terima kasih sudah mencetak kenangan bersama Kalapaper (${order.order_code}). Semoga buku saku zine-nya sudah diterima dengan baik ya!`;
+      default:
+        return `Halo ${order.customer_name}, ini tim Kalapaper terkait pesanan ${order.order_code}.`;
+    }
+  };
+
+  const handleCopyShippingAddress = async (order: Order) => {
+    const itemSummary = (order.order_items ?? [])
+      .map((it) => `${it.product_name} x${it.quantity}`)
+      .join(", ");
+    const formatted = [
+      `Penerima: ${order.customer_name}`,
+      `No. WA: ${order.customer_whatsapp}`,
+      `Alamat: ${order.shipping_address}`,
+      `Pesanan: ${order.order_code}${itemSummary ? ` (${itemSummary})` : ""}`,
+    ].join("\n");
+
+    try {
+      await navigator.clipboard.writeText(formatted);
+      setCopiedAddressOrderId(order.id);
+      window.setTimeout(() => {
+        setCopiedAddressOrderId((prev) => (prev === order.id ? null : prev));
+      }, 2000);
+    } catch {
+      setSaveFeedback("Gagal menyalin alamat ke clipboard.");
+    }
+  };
+
+  const handlePrintShippingLabel = (order: Order) => {
+    setPrintLabelOrder(order);
+    window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => {
+        window.print();
+      });
+    });
+  };
+
   return (
-    <div className="min-h-screen flex flex-col bg-ivory">
-      {/* Top Admin Navbar */}
-      <header className="sticky top-0 z-40 bg-offwhite border-b-2 border-pine">
+    <>
+      <div className="min-h-screen flex flex-col bg-ivory print:hidden">
+        {/* Top Admin Navbar */}
+        <header className="sticky top-0 z-40 bg-offwhite border-b border-pine/20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-18 py-3 flex items-center justify-between gap-4">
           <div className="flex items-center gap-4">
             <Link href="/">
@@ -417,7 +496,7 @@ export function AdminDashboardClient({
         )}
 
         {/* Tab Switcher: Pesanan vs Produk & Harga */}
-        <div className="flex items-center gap-2 border-b-2 border-pine/25 pb-3">
+        <div className="flex items-center gap-2 border-b border-pine/20 pb-3">
           <button
             type="button"
             onClick={() => setActiveTab("orders")}
@@ -448,34 +527,80 @@ export function AdminDashboardClient({
           <>
             {/* KPI Metric Cards */}
         <section className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          {[
-            { label: "Total Pesanan", value: String(metrics.totalOrders), note: "Semua status" },
-            {
-              label: "Lunas (Midtrans)",
-              value: String(metrics.paidCount),
-              note: "Terverifikasi bayar",
-            },
-            {
-              label: "Antrean Produksi",
-              value: String(metrics.inProduction),
-              note: "Layout / Cetak / Jahit",
-            },
-            {
-              label: "Omzet Terbayar",
-              value: formatIDR(metrics.totalRevenue),
-              note: "Akumulasi lunas",
-            },
-          ].map((stat) => (
-            <div key={stat.label} className="paper-card p-5 space-y-1">
-              <p className="text-[11px] font-mono uppercase tracking-[0.16em] text-muted">
-                {stat.label}
-              </p>
-              <p className="font-serif text-2xl sm:text-3xl font-extrabold text-pine">
-                {stat.value}
-              </p>
-              <p className="text-[11px] text-muted">{stat.note}</p>
-            </div>
-          ))}
+          {(
+            [
+              {
+                id: "all",
+                label: "Total Pesanan",
+                value: String(metrics.totalOrders),
+                note: "Semua status",
+                filterKey: "all",
+              },
+              {
+                id: "paid",
+                label: "Lunas (Midtrans)",
+                value: String(metrics.paidCount),
+                note: "Klik untuk filter lunas",
+                filterKey: "paid",
+              },
+              {
+                id: "in_production",
+                label: "Antrean Produksi",
+                value: String(metrics.inProduction),
+                note: "Layout / Cetak / Jahit",
+                filterKey: "in_production",
+              },
+              {
+                id: "revenue",
+                label: "Omzet Terbayar",
+                value: formatIDR(metrics.totalRevenue),
+                note: "Akumulasi lunas",
+                filterKey: "paid",
+              },
+            ] as const
+          ).map((stat) => {
+            const isActive =
+              stat.id === "all"
+                ? kpiFilter === "all" && statusFilter === "all"
+                : stat.id !== "revenue" && kpiFilter === stat.filterKey;
+
+            return (
+              <button
+                key={stat.label}
+                type="button"
+                onClick={() => {
+                  setStatusFilter("all");
+                  setKpiFilter((prev) =>
+                    stat.filterKey === "all"
+                      ? "all"
+                      : prev === stat.filterKey
+                        ? "all"
+                        : stat.filterKey
+                  );
+                }}
+                className={`paper-card p-5 space-y-1 text-left transition-colors cursor-pointer ${
+                  isActive
+                    ? "border-pine bg-turmeric/15 ring-1 ring-pine"
+                    : "hover:border-pine/50"
+                }`}
+              >
+                <p className="text-[11px] font-mono uppercase tracking-[0.16em] text-muted">
+                  {stat.label}
+                </p>
+                <p className="font-serif text-2xl sm:text-3xl font-extrabold text-pine">
+                  {stat.value}
+                </p>
+                <p className="text-[11px] text-muted flex items-center justify-between gap-2">
+                  <span>{stat.note}</span>
+                  {isActive && stat.filterKey !== "all" && (
+                    <span className="font-mono font-bold text-pine uppercase text-[10px]">
+                      Aktif
+                    </span>
+                  )}
+                </p>
+              </button>
+            );
+          })}
         </section>
 
         {/* Filter & Search Bar */}
@@ -492,9 +617,12 @@ export function AdminDashboardClient({
               <button
                 key={tab.id}
                 type="button"
-                onClick={() => setStatusFilter(tab.id)}
+                onClick={() => {
+                  setStatusFilter(tab.id);
+                  setKpiFilter("all");
+                }}
                 className={`px-3.5 py-1.5 text-xs font-semibold border transition-colors ${
-                  statusFilter === tab.id
+                  statusFilter === tab.id && kpiFilter === "all"
                     ? "bg-pine text-turmeric border-pine"
                     : "bg-offwhite text-pine border-pine/35 hover:border-pine"
                 }`}
@@ -639,17 +767,44 @@ export function AdminDashboardClient({
                     <h3 className="font-bold uppercase tracking-wider text-pine">
                       Data Pemesan &amp; Pengiriman
                     </h3>
-                    <a
-                      href={`https://wa.me/${normalizeWaNumber(selectedOrder.customer_whatsapp)}?text=${encodeURIComponent(
-                        `Halo ${selectedOrder.customer_name}, ini tim Kalapaper terkait pesanan ${selectedOrder.order_code}.`
-                      )}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 text-xs font-bold text-pine bg-turmeric/30 border border-pine px-2.5 py-1 hover:bg-turmeric/50"
-                    >
-                      <MessageCircle className="w-3.5 h-3.5" />
-                      Chat WhatsApp
-                    </a>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => handleCopyShippingAddress(selectedOrder)}
+                        className="editorial-btn-secondary inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-sm cursor-pointer"
+                      >
+                        {copiedAddressOrderId === selectedOrder.id ? (
+                          <>
+                            <Check className="w-3.5 h-3.5 text-pine" />
+                            <span>Tersalin</span>
+                          </>
+                        ) : (
+                          <>
+                            <Copy className="w-3.5 h-3.5" />
+                            <span>Salin Alamat</span>
+                          </>
+                        )}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handlePrintShippingLabel(selectedOrder)}
+                        className="editorial-btn-secondary inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-sm cursor-pointer"
+                      >
+                        <Printer className="w-3.5 h-3.5" />
+                        <span>Cetak Label</span>
+                      </button>
+                      <a
+                        href={`https://wa.me/${normalizeWaNumber(selectedOrder.customer_whatsapp)}?text=${encodeURIComponent(
+                          buildWhatsAppMessage(selectedOrder)
+                        )}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 text-xs font-bold text-pine bg-turmeric/30 border border-pine px-2.5 py-1 hover:bg-turmeric/50"
+                      >
+                        <MessageCircle className="w-3.5 h-3.5" />
+                        Chat WhatsApp
+                      </a>
+                    </div>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
                     <p>
@@ -675,7 +830,8 @@ export function AdminDashboardClient({
                 {(selectedOrder.order_items ?? []).map((item) => {
                   const coverMeta = getCoverColorMeta(item.cover_color);
                   const themeMeta = getLayoutThemeMeta(item.layout_theme);
-                  const loadedPhotos = signedPhotosMap[selectedOrder.id];
+                  const loadedPhotos = signedPhotosMap[item.id];
+                  const isItemLoading = loadingPhotosItemId === item.id;
 
                   return (
                     <div
@@ -779,12 +935,12 @@ export function AdminDashboardClient({
                               <button
                                 type="button"
                                 onClick={() =>
-                                  handleLoadCustomerPhotos(selectedOrder.id, item.photo_urls)
+                                  handleLoadCustomerPhotos(item.id, item.photo_urls)
                                 }
-                                disabled={loadingPhotos}
+                                disabled={isItemLoading}
                                 className="editorial-btn-secondary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-sm disabled:opacity-60 cursor-pointer"
                               >
-                                {loadingPhotos ? (
+                                {isItemLoading ? (
                                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
                                 ) : (
                                   <Download className="w-3.5 h-3.5" />
@@ -994,5 +1150,96 @@ export function AdminDashboardClient({
         )}
       </main>
     </div>
+
+      {printLabelOrder && (
+        <div
+          id="kalapaper-shipping-label-print"
+          className="hidden print:flex flex-col justify-between bg-white text-charcoal mx-auto"
+          style={{
+            width: "105mm",
+            height: "148mm",
+            padding: "8mm",
+            boxSizing: "border-box",
+            border: "1px solid #1E4D36",
+          }}
+        >
+          <style media="print">{`@page { size: 105mm 148mm; margin: 0; }`}</style>
+
+          {/* Header Brand + Kode Pesanan */}
+          <div className="space-y-3">
+            <div className="flex items-start justify-between gap-2 pb-3 border-b border-pine/30">
+              <BrandLogo variant="horizontal" size="sm" showSubtext={false} />
+              <div className="text-right">
+                <span className="inline-block bg-pine text-ivory font-mono text-xs font-bold px-2 py-0.5">
+                  {printLabelOrder.order_code}
+                </span>
+                <p className="text-[9px] font-mono uppercase tracking-wider text-muted mt-1">
+                  Gratis Ongkir · Label Kirim
+                </p>
+              </div>
+            </div>
+
+            {/* Penerima */}
+            <div className="space-y-1.5 py-2 border-b border-dashed border-pine/35">
+              <p className="text-[10px] font-mono uppercase tracking-[0.18em] text-muted">
+                Kepada / Penerima
+              </p>
+              <p className="font-serif text-lg font-bold text-pine leading-tight">
+                {printLabelOrder.customer_name}
+              </p>
+              <p className="font-mono text-xs font-semibold text-charcoal">
+                WA: {printLabelOrder.customer_whatsapp}
+              </p>
+              <p className="text-xs text-charcoal leading-relaxed pt-1 whitespace-pre-line">
+                {printLabelOrder.shipping_address}
+              </p>
+            </div>
+
+            {/* Detail Isi Paket */}
+            <div className="space-y-1.5 pt-1">
+              <p className="text-[10px] font-mono uppercase tracking-[0.18em] text-muted">
+                Isi Paket
+              </p>
+              <ul className="space-y-1 text-[11px] text-charcoal">
+                {(printLabelOrder.order_items ?? []).map((it) => {
+                  const cover = getCoverColorMeta(it.cover_color);
+                  return (
+                    <li key={it.id} className="leading-snug">
+                      <strong>
+                        {it.product_name} × {it.quantity}
+                      </strong>{" "}
+                      · Cover {cover.name} ·{" "}
+                      {it.print_color_mode === "bw" ? "Hitam Putih" : "Berwarna"}
+                    </li>
+                  );
+                })}
+              </ul>
+              <div className="mt-2 border border-pine bg-ivory px-2.5 py-1.5 text-[10px] font-mono font-bold uppercase tracking-wider text-pine text-center">
+                Fragile — Produk Kertas / Jangan Dilipat
+              </div>
+            </div>
+          </div>
+
+          {/* Pengirim */}
+          <div className="pt-3 border-t border-pine/30 flex items-end justify-between gap-2 text-[10px]">
+            <div>
+              <p className="font-mono uppercase tracking-[0.15em] text-muted">Pengirim</p>
+              <p className="font-serif font-bold text-pine text-xs">
+                Kalapaper — Bengkel Jilid Buku Saku
+              </p>
+              <p className="text-muted">@kalapaperid · kalapaper.id</p>
+            </div>
+            {printLabelOrder.tracking_number && (
+              <div className="text-right">
+                <p className="font-mono uppercase text-[9px] text-muted">Resi</p>
+                <p className="font-mono font-bold text-charcoal">
+                  {printLabelOrder.tracking_number}
+                </p>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+    </>
   );
 }

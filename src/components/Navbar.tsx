@@ -10,6 +10,7 @@ import { NavButton } from "./NavButton";
 const NAV_LINKS = [
   { href: "/#katalog", label: "Katalog" },
   { href: "/#galeri", label: "Galeri" },
+  { href: "/blog", label: "Jurnal" },
   { href: "/track", label: "Lacak Pesanan" },
 ];
 
