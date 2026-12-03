@@ -16,7 +16,7 @@ import {
 export async function POST(request: NextRequest) {
   if (!isSupabaseServerConfigured()) {
     return NextResponse.json(
-      { error: "Supabase belum dikonfigurasi." },
+      { error: "Layanan penyimpanan data belum aktif." },
       { status: 503 }
     );
   }
@@ -29,7 +29,10 @@ export async function POST(request: NextRequest) {
     } = await supabase.auth.getUser();
 
     if (authError || !user || !isAdminUser(user)) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return NextResponse.json(
+        { error: "Sesi login habis atau akun tidak memiliki akses admin. Silakan masuk kembali." },
+        { status: 401 }
+      );
     }
 
     const body = await request.json();
@@ -56,8 +59,9 @@ export async function POST(request: NextRequest) {
     );
 
     if (previewError || !previewList) {
+      console.error("[Admin Signed URL] Preview error:", previewError);
       return NextResponse.json(
-        { error: "Gagal membuat tautan unduhan foto.", detail: previewError?.message },
+        { error: "Gagal menyiapkan tautan unduhan foto pelanggan." },
         { status: 500 }
       );
     }

@@ -184,7 +184,7 @@ export function AdminProductsManager({ initialProducts }: AdminProductsManagerPr
   };
 
   const handleDeleteProduct = async (p: Product) => {
-    if (!window.confirm(`Hapus produk "${p.name}" dari database?`)) return;
+    if (!window.confirm(`Hapus produk "${p.name}" dari daftar katalog?`)) return;
     setSaving(true);
     setFeedback(null);
     try {

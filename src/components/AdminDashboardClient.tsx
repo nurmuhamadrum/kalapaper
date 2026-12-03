@@ -365,7 +365,7 @@ export function AdminDashboardClient({
       setSaveFeedback(
         data.synced
           ? "Status berhasil disinkronkan dari Midtrans."
-          : "Status di Midtrans masih menunggu pembayaran (belum settlement)."
+          : "Status di Midtrans masih menunggu pembayaran pelanggan."
       );
     } catch (err) {
       setSaveFeedback(
@@ -390,7 +390,7 @@ export function AdminDashboardClient({
 
       const data = await res.json();
       if (!res.ok) {
-        throw new Error(data.error || "Gagal mengambil signed URL foto.");
+        throw new Error(data.error || "Gagal menyiapkan tautan foto pelanggan.");
       }
 
       setSignedPhotosMap((prev) => ({
@@ -399,7 +399,9 @@ export function AdminDashboardClient({
       }));
     } catch (err) {
       setPhotoError(
-        err instanceof Error ? err.message : "Gagal memuat foto dari Supabase Storage."
+        err instanceof Error
+          ? err.message
+          : "Gagal memuat foto pelanggan. Silakan coba lagi."
       );
     } finally {
       setLoadingPhotosItemId(null);
@@ -431,7 +433,7 @@ export function AdminDashboardClient({
       }
       setCleanupNotice(
         data.deletedFilesCount > 0
-          ? `Berhasil menghapus ${data.deletedFilesCount} file foto (> 7 hari) dari Supabase Storage.`
+          ? `Berhasil menghapus ${data.deletedFilesCount} file foto (> 7 hari) dari penyimpanan server.`
           : "Tidak ada foto kedaluwarsa (> 7 hari) yang perlu dihapus."
       );
       if (data.deletedFilesCount > 0) {
@@ -500,7 +502,7 @@ export function AdminDashboardClient({
         setCopiedAddressOrderId((prev) => (prev === order.id ? null : prev));
       }, 2000);
     } catch {
-      setSaveFeedback("Gagal menyalin alamat ke clipboard.");
+      setSaveFeedback("Gagal menyalin alamat. Silakan salin secara manual.");
     }
   };
 
@@ -538,7 +540,7 @@ export function AdminDashboardClient({
                 onClick={handleCleanupExpiredPhotos}
                 disabled={cleaningPhotos}
                 className="editorial-btn-secondary inline-flex items-center gap-1.5 px-3 py-2 text-xs rounded-sm disabled:opacity-60 cursor-pointer"
-                title="Hapus foto pelanggan yang berusia lebih dari 7 hari di Supabase Storage"
+                title="Hapus foto pelanggan yang berusia lebih dari 7 hari di penyimpanan server"
               >
                 {cleaningPhotos ? (
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -825,7 +827,7 @@ export function AdminDashboardClient({
                             {selectedOrder.order_code}
                           </h2>
                           <p className="text-xs text-muted mt-0.5">
-                            Midtrans Ref:{" "}
+                            Ref. Pembayaran:{" "}
                             <span className="font-mono text-charcoal">
                               {selectedOrder.payment_reference_id || "—"}
                             </span>
@@ -998,7 +1000,7 @@ export function AdminDashboardClient({
                                   {item.photo_source === "gdrive"
                                     ? "Google Drive"
                                     : item.photo_urls.length > 0
-                                      ? `${item.photo_urls.length} File di Storage`
+                                      ? `${item.photo_urls.length} File Terunggah`
                                       : "Sudah Dibersihkan (> 7 Hari)"}
                                   )
                                 </span>

@@ -18,7 +18,7 @@ export async function POST(
 ) {
   if (!isSupabaseServerConfigured()) {
     return NextResponse.json(
-      { error: "Supabase belum dikonfigurasi." },
+      { error: "Layanan penyimpanan data belum aktif." },
       { status: 503 }
     );
   }
@@ -31,7 +31,10 @@ export async function POST(
     } = await supabase.auth.getUser();
 
     if (authError || !user || !isAdminUser(user)) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return NextResponse.json(
+        { error: "Sesi login habis atau akun tidak memiliki akses admin. Silakan masuk kembali." },
+        { status: 401 }
+      );
     }
 
     const { id } = await context.params;

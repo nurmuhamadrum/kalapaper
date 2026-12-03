@@ -78,7 +78,7 @@ export function OrderTrackerClient() {
       setOrder(data.order as OrderTrackingPayload);
     } catch {
       setOrder(null);
-      setErrorMsg("Gagal menghubungi server pelacakan. Coba beberapa saat lagi.");
+      setErrorMsg("Tidak dapat memuat status pesanan saat ini. Periksa koneksi internetmu lalu coba lagi.");
     } finally {
       setLoading(false);
     }
@@ -107,7 +107,7 @@ export function OrderTrackerClient() {
       } catch {
         if (active) {
           setOrder(null);
-          setErrorMsg("Gagal menghubungi server pelacakan. Coba beberapa saat lagi.");
+          setErrorMsg("Tidak dapat memuat status pesanan saat ini. Periksa koneksi internetmu lalu coba lagi.");
         }
       } finally {
         if (active) setLoading(false);

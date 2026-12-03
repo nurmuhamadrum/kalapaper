@@ -18,7 +18,7 @@ export default function NotFound() {
           </div>
           <p className="text-sm sm:text-base text-[var(--muted)] leading-relaxed">
             Tautan mungkin sudah berubah atau alamat yang dimasukkan keliru. Kamu
-            bisa kembali ke beranda untuk memesan buku tulis kustom atau melacak
+            bisa kembali ke beranda untuk memesan photo zine kustom atau melacak
             pesananmu.
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">

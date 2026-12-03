@@ -175,9 +175,7 @@ export async function POST(request: NextRequest) {
         console.error("[Checkout] Failed to insert order:", orderError);
         return NextResponse.json(
           {
-            error:
-              "Gagal menyimpan pesanan ke database. Pastikan skema SQL Supabase sudah dijalankan.",
-            detail: orderError?.message,
+            error: "Pesanan belum berhasil disimpan saat ini. Silakan coba beberapa saat lagi.",
           },
           { status: 500 }
         );
@@ -242,8 +240,7 @@ export async function POST(request: NextRequest) {
         await supabaseAdmin.from("orders").delete().eq("id", createdOrder.id);
         return NextResponse.json(
           {
-            error: "Gagal menyimpan detail item pesanan. Silakan coba kembali.",
-            detail: finalItemError.message,
+            error: "Gagal menyimpan detail pesanan. Silakan coba beberapa saat lagi.",
           },
           { status: 500 }
         );
@@ -328,9 +325,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(
       {
         error:
-          error instanceof Error
-            ? error.message
-            : "Terjadi kesalahan saat memproses checkout Midtrans. Silakan coba lagi.",
+          "Layanan pembayaran sedang mengalami gangguan sementara. Silakan coba beberapa saat lagi.",
       },
       { status: 500 }
     );

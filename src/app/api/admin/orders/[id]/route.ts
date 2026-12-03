@@ -35,7 +35,7 @@ export async function PATCH(
 ) {
   if (!isSupabaseServerConfigured()) {
     return NextResponse.json(
-      { error: "Supabase belum dikonfigurasi." },
+      { error: "Layanan penyimpanan data belum aktif." },
       { status: 503 }
     );
   }
@@ -48,7 +48,10 @@ export async function PATCH(
     } = await supabase.auth.getUser();
 
     if (authError || !user || !isAdminUser(user)) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return NextResponse.json(
+        { error: "Sesi login habis atau akun tidak memiliki akses admin. Silakan masuk kembali." },
+        { status: 401 }
+      );
     }
 
     const { id } = await context.params;
@@ -59,7 +62,7 @@ export async function PATCH(
     if (body.order_status !== undefined) {
       if (!VALID_ORDER_STATUSES.includes(body.order_status)) {
         return NextResponse.json(
-          { error: "order_status tidak valid." },
+          { error: "Status pengerjaan tidak valid." },
           { status: 400 }
         );
       }
@@ -69,7 +72,7 @@ export async function PATCH(
     if (body.payment_status !== undefined) {
       if (!VALID_PAYMENT_STATUSES.includes(body.payment_status)) {
         return NextResponse.json(
-          { error: "payment_status tidak valid." },
+          { error: "Status pembayaran tidak valid." },
           { status: 400 }
         );
       }
@@ -112,8 +115,9 @@ export async function PATCH(
       .single();
 
     if (updateError) {
+      console.error("[Admin Update Order] DB error:", updateError);
       return NextResponse.json(
-        { error: "Gagal memperbarui pesanan.", detail: updateError.message },
+        { error: "Gagal memperbarui pesanan. Silakan coba lagi." },
         { status: 500 }
       );
     }

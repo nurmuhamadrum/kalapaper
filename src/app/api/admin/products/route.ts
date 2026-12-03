@@ -13,7 +13,7 @@ import {
  */
 export async function GET() {
   if (!isSupabaseServerConfigured()) {
-    return NextResponse.json({ error: "Supabase belum dikonfigurasi." }, { status: 503 });
+    return NextResponse.json({ error: "Layanan penyimpanan data belum aktif." }, { status: 503 });
   }
 
   try {
@@ -24,7 +24,10 @@ export async function GET() {
     } = await supabase.auth.getUser();
 
     if (authError || !user || !isAdminUser(user)) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return NextResponse.json(
+        { error: "Sesi login habis atau akun tidak memiliki akses admin. Silakan masuk kembali." },
+        { status: 401 }
+      );
     }
 
     const dbClient = process.env.SUPABASE_SERVICE_ROLE_KEY
@@ -37,8 +40,9 @@ export async function GET() {
       .order("sort_order", { ascending: true });
 
     if (error) {
+      console.error("[Admin Products GET] DB error:", error);
       return NextResponse.json(
-        { error: "Gagal mengambil daftar produk.", detail: error.message },
+        { error: "Gagal memuat daftar produk." },
         { status: 500 }
       );
     }
@@ -56,7 +60,7 @@ export async function GET() {
  */
 export async function POST(request: NextRequest) {
   if (!isSupabaseServerConfigured()) {
-    return NextResponse.json({ error: "Supabase belum dikonfigurasi." }, { status: 503 });
+    return NextResponse.json({ error: "Layanan penyimpanan data belum aktif." }, { status: 503 });
   }
 
   try {
@@ -67,7 +71,10 @@ export async function POST(request: NextRequest) {
     } = await supabase.auth.getUser();
 
     if (authError || !user || !isAdminUser(user)) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return NextResponse.json(
+        { error: "Sesi login habis atau akun tidak memiliki akses admin. Silakan masuk kembali." },
+        { status: 401 }
+      );
     }
 
     const body = await request.json();
@@ -116,8 +123,9 @@ export async function POST(request: NextRequest) {
       .single();
 
     if (insertError) {
+      console.error("[Admin Products POST] DB error:", insertError);
       return NextResponse.json(
-        { error: "Gagal menambah produk.", detail: insertError.message },
+        { error: "Gagal menambahkan produk baru. Silakan coba lagi." },
         { status: 500 }
       );
     }

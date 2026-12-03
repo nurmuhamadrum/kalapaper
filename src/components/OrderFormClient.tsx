@@ -242,8 +242,9 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
         });
 
       if (error) {
+        console.error("[Upload Foto]", error);
         throw new Error(
-          `Gagal mengunggah "${item.file.name}": ${error.message}. Pastikan bucket "customer-photos" sudah dibuat di Supabase Storage.`
+          `Gagal mengunggah "${item.file.name}". Periksa koneksi internetmu atau pastikan ukuran & format file sesuai, lalu coba lagi.`
         );
       }
 
@@ -432,25 +433,16 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
             <dd className="font-semibold text-pine">Gratis (Seluruh Indonesia)</dd>
           </div>
           <div>
-            <dt className="text-xs text-muted">Provider Pembayaran</dt>
-            <dd className="font-medium text-charcoal">Midtrans Snap</dd>
+            <dt className="text-xs text-muted">Metode Pembayaran</dt>
+            <dd className="font-medium text-charcoal">Midtrans</dd>
           </div>
         </dl>
 
         <div className="bg-turmeric/15 border border-turmeric p-4 text-xs text-charcoal leading-relaxed">
-          <strong className="text-pine">Mode Preview Lokal:</strong>{" "}
-          {checkoutHandoff.demo_mode ? (
-            <>
-              <code className="font-mono bg-ivory px-1">SUPABASE_SERVICE_ROLE_KEY</code> atau{" "}
-              <code className="font-mono bg-ivory px-1">MIDTRANS_SERVER_KEY</code> belum diisi pada{" "}
-              <code className="font-mono bg-ivory px-1">.env.local</code>, sehingga pembayaran Midtrans Snap belum aktif.
-            </>
-          ) : (
-            <>
-              <code className="font-mono bg-ivory px-1">MIDTRANS_SERVER_KEY</code> belum diisi pada{" "}
-              <code className="font-mono bg-ivory px-1">.env.local</code>. Pesanan sudah tersimpan di Supabase; lengkapi kunci Midtrans untuk mengaktifkan halaman pembayaran otomatis.
-            </>
-          )}
+          <strong className="text-pine">Mode Uji Pratinjau:</strong>{" "}
+          {checkoutHandoff.demo_mode
+            ? "Pesanan sedang dijalankan dalam mode simulasi lokal karena layanan pembayaran belum diaktifkan."
+            : "Pesananmu sudah tercatat, namun halaman pembayaran otomatis sedang dalam mode uji lokal."}
         </div>
 
         <div className="flex flex-col sm:flex-row gap-3 pt-2">
@@ -933,7 +925,7 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
                   <strong>{activeVariant.photoRange}</strong>.
                 </p>
                 <p className="text-[11px] font-mono text-pine/75 mt-2">
-                  File disimpan aman di Supabase Storage &amp; otomatis terhapus setelah 7 hari
+                  File disimpan aman di penyimpanan privat kami &amp; otomatis terhapus setelah 7 hari
                 </p>
               </label>
 

@@ -48,7 +48,7 @@ const CLEANUP_ELIGIBLE_STATUSES = [
 async function runCustomerPhotoCleanup() {
   if (!isSupabaseServerConfigured() || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
     return NextResponse.json(
-      { error: "Supabase service role belum dikonfigurasi." },
+      { error: "Layanan penyimpanan data belum aktif." },
       { status: 503 }
     );
   }
@@ -71,7 +71,7 @@ async function runCustomerPhotoCleanup() {
   if (queryError) {
     console.error("[Photo Cleanup] Query error:", queryError);
     return NextResponse.json(
-      { error: "Gagal membaca daftar foto kedaluwarsa.", detail: queryError.message },
+      { error: "Gagal membaca daftar foto kedaluwarsa. Silakan coba lagi." },
       { status: 500 }
     );
   }
@@ -135,7 +135,10 @@ async function runCustomerPhotoCleanup() {
  */
 export async function GET(request: NextRequest) {
   if (!(await isAuthorizedCleanupRequest(request))) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return NextResponse.json(
+      { error: "Sesi login habis atau akun tidak memiliki akses admin. Silakan masuk kembali." },
+      { status: 401 }
+    );
   }
   return runCustomerPhotoCleanup();
 }
@@ -145,7 +148,10 @@ export async function GET(request: NextRequest) {
  */
 export async function POST(request: NextRequest) {
   if (!(await isAuthorizedCleanupRequest(request))) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return NextResponse.json(
+      { error: "Sesi login habis atau akun tidak memiliki akses admin. Silakan masuk kembali." },
+      { status: 401 }
+    );
   }
   return runCustomerPhotoCleanup();
 }

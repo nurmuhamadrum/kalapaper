@@ -21,9 +21,7 @@ export function AdminLoginClient() {
     setErrorMsg(null);
 
     if (!supabaseConfigured) {
-      setErrorMsg(
-        "Supabase belum dikonfigurasi. Lengkapi NEXT_PUBLIC_SUPABASE_URL dan NEXT_PUBLIC_SUPABASE_ANON_KEY pada file .env.local terlebih dahulu."
-      );
+      setErrorMsg("Layanan login admin belum aktif. Hubungi pengelola sistem.");
       return;
     }
 
@@ -38,8 +36,8 @@ export function AdminLoginClient() {
       if (error) {
         setErrorMsg(
           error.message === "Invalid login credentials"
-            ? "Email atau kata sandi salah. Periksa kembali akun admin Anda di Supabase Auth."
-            : error.message
+            ? "Email atau kata sandi salah. Silakan periksa kembali."
+            : "Gagal memverifikasi akun. Periksa email, kata sandi, atau koneksi Anda."
         );
         return;
       }
@@ -68,7 +66,7 @@ export function AdminLoginClient() {
           <div className="space-y-1 text-center border-b border-dashed border-pine/30 pb-4">
             <span className="inline-flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-[0.2em] font-bold text-pine">
               <Lock className="w-3.5 h-3.5 text-turmeric" />
-              Supabase Auth
+              Akses Bengkel
             </span>
             <h1 className="font-serif text-2xl font-bold text-pine">
               Masuk Admin Bengkel
@@ -80,13 +78,10 @@ export function AdminLoginClient() {
 
           {!supabaseConfigured && (
             <div className="bg-turmeric/20 border border-pine/40 p-4 text-xs text-charcoal space-y-1.5 leading-relaxed">
-              <p className="font-bold text-pine">Konfigurasi Supabase Diperlukan</p>
+              <p className="font-bold text-pine">Layanan Login Belum Aktif</p>
               <p>
-                Salin <code className="font-mono bg-ivory px-1">.env.example</code> menjadi{" "}
-                <code className="font-mono bg-ivory px-1">.env.local</code>, jalankan{" "}
-                <code className="font-mono bg-ivory px-1">supabase/schema.sql</code>, lalu buat
-                user admin pada menu <strong>Authentication &gt; Users</strong> di Supabase
-                Dashboard.
+                Sistem autentikasi admin belum terhubung. Hubungi pengelola sistem untuk
+                mengaktifkan akses.
               </p>
             </div>
           )}

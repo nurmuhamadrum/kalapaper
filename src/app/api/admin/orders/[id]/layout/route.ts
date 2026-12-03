@@ -17,7 +17,7 @@ export async function PATCH(
 ) {
   if (!isSupabaseServerConfigured()) {
     return NextResponse.json(
-      { error: "Supabase belum dikonfigurasi." },
+      { error: "Layanan penyimpanan data belum aktif." },
       { status: 503 }
     );
   }
@@ -30,7 +30,10 @@ export async function PATCH(
     } = await supabase.auth.getUser();
 
     if (authError || !user || !isAdminUser(user)) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return NextResponse.json(
+        { error: "Sesi login habis atau akun tidak memiliki akses admin. Silakan masuk kembali." },
+        { status: 401 }
+      );
     }
 
     const { id: orderId } = await context.params;
@@ -41,7 +44,7 @@ export async function PATCH(
 
     if (!body.orderItemId || !body.layoutConfig) {
       return NextResponse.json(
-        { error: "orderItemId dan layoutConfig wajib dikirim." },
+        { error: "Data layout yang dikirim belum lengkap." },
         { status: 400 }
       );
     }
@@ -73,14 +76,14 @@ export async function PATCH(
           savedToDb: false,
           migrationRequired: true,
           message:
-            "Kolom layout_config belum ada di database. Draft tetap tersimpan di browser — jalankan migrasi SQL 20261203_add_layout_config.sql agar tersinkron ke Supabase.",
+            "Draft tersimpan sementara di browser (penyimpanan server belum siap).",
         });
       }
 
+      console.error("[Admin Save Layout] DB error:", updateError);
       return NextResponse.json(
         {
-          error: "Gagal menyimpan draft layout ke database.",
-          detail: updateError.message,
+          error: "Gagal menyimpan draft layout. Silakan coba lagi.",
         },
         { status: 500 }
       );

@@ -26,7 +26,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json(
       {
         error:
-          "Database Supabase belum terhubung. Lengkapi .env.local untuk melacak pesanan secara live.",
+          "Layanan pelacakan sedang dalam pemeliharaan sementara. Silakan coba beberapa saat lagi.",
         demo_hint: true,
       },
       { status: 503 }
@@ -151,8 +151,9 @@ export async function GET(request: NextRequest) {
       }
 
       if (orderErr) {
+        console.error("[Track API] Order lookup error:", orderErr);
         return NextResponse.json(
-          { error: "Gagal mencari pesanan.", detail: orderErr.message },
+          { error: "Gagal memuat status pesanan saat ini. Silakan coba beberapa saat lagi." },
           { status: 500 }
         );
       }
@@ -201,7 +202,7 @@ export async function GET(request: NextRequest) {
   } catch (error) {
     console.error("[Track API] Unexpected error:", error);
     return NextResponse.json(
-      { error: "Terjadi kesalahan saat memeriksa status pesanan." },
+      { error: "Gagal memuat status pesanan saat ini. Silakan coba beberapa saat lagi." },
       { status: 500 }
     );
   }

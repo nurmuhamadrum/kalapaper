@@ -1227,7 +1227,7 @@ export function AdminPrintStudioClient({
       }
       if (data.migrationRequired) {
         showToast(
-          "Draft tersimpan di browser. Jalankan migrasi SQL layout_config agar sinkron ke Supabase."
+          "Draft tersimpan sementara di browser ini (penyimpanan server belum siap)."
         );
       } else {
         setIsDirty(false);
@@ -1253,8 +1253,8 @@ export function AdminPrintStudioClient({
         router.refresh();
         showToast(
           movedToLayout
-            ? "Draft layout tersimpan ke database & status pesanan naik ke Desain Layout."
-            : "Draft layout berhasil disimpan ke database & browser."
+            ? "Draft layout berhasil disimpan & status pesanan naik ke Desain Layout."
+            : "Draft layout berhasil disimpan."
         );
       }
     } catch (err) {
@@ -1816,7 +1816,7 @@ export function AdminPrintStudioClient({
                   }`}
                 >
                   <Grid className="w-3.5 h-3.5" />
-                  Preview Imposisi ({initialItem.page_count} Hal)
+                  Preview Lembar Cetak ({initialItem.page_count} Hal)
                 </button>
               </div>
 
@@ -3215,7 +3215,7 @@ export function AdminPrintStudioClient({
                     <div className="bg-pine/10 border border-pine/30 p-3 text-[11px] text-pine flex items-start gap-2">
                       <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
                       <div>
-                        <p className="font-bold">Siap Cetak (Pre-Flight Aman)</p>
+                        <p className="font-bold">Siap Cetak</p>
                         <p className="text-pine/85 mt-0.5">
                           Seluruh slot foto terisi, resolusi cetak aman, dan draft sudah
                           tersimpan.
@@ -3227,7 +3227,7 @@ export function AdminPrintStudioClient({
                       <AlertTriangle className="w-4 h-4 text-pine shrink-0 mt-0.5" />
                       <div className="space-y-1">
                         <p className="font-bold text-pine">
-                          Pemeriksaan Pracetak (Pre-Flight Check)
+                          Pemeriksaan Sebelum Cetak
                         </p>
                         <ul className="space-y-0.5 leading-snug">
                           {printPreflight.emptySlotsCount > 0 && (
@@ -3244,7 +3244,7 @@ export function AdminPrintStudioClient({
                           )}
                           {isDirty && (
                             <li>
-                              • Ada perubahan layout yang belum disimpan ke database.
+                              • Ada perubahan layout yang belum disimpan.
                             </li>
                           )}
                         </ul>

@@ -139,7 +139,7 @@ export function OrderSuccessClient() {
         <p className="text-sm text-charcoal/85 leading-relaxed">
           {isPaid
             ? "Pembayaran Anda melalui Midtrans telah kami terima. Tim bengkel Kalapaper segera menata layout foto Anda dan memulai proses cetak serta jahit benang manual (PO 2–3 hari kerja)."
-            : "Jika Anda baru saja menyelesaikan pembayaran di Midtrans, status akan diperbarui secara otomatis dalam beberapa detik melalui webhook. Simpan kode pesanan di bawah ini untuk memantau progres pengerjaan."}
+            : "Jika Anda baru saja menyelesaikan pembayaran di Midtrans, status pembayaran akan diperbarui secara otomatis dalam beberapa detik. Simpan kode pesanan di bawah ini untuk memantau progres pengerjaan."}
         </p>
 
         {/* Order Code Card */}

@@ -16,7 +16,7 @@ export async function PATCH(
   context: { params: Promise<{ id: string }> }
 ) {
   if (!isSupabaseServerConfigured()) {
-    return NextResponse.json({ error: "Supabase belum dikonfigurasi." }, { status: 503 });
+    return NextResponse.json({ error: "Layanan penyimpanan data belum aktif." }, { status: 503 });
   }
 
   try {
@@ -27,7 +27,10 @@ export async function PATCH(
     } = await supabase.auth.getUser();
 
     if (authError || !user || !isAdminUser(user)) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return NextResponse.json(
+        { error: "Sesi login habis atau akun tidak memiliki akses admin. Silakan masuk kembali." },
+        { status: 401 }
+      );
     }
 
     const { id } = await context.params;
@@ -107,8 +110,9 @@ export async function PATCH(
       .single();
 
     if (updateError) {
+      console.error("[Admin Products PATCH] DB error:", updateError);
       return NextResponse.json(
-        { error: "Gagal memperbarui produk.", detail: updateError.message },
+        { error: "Gagal memperbarui produk. Silakan coba lagi." },
         { status: 500 }
       );
     }
@@ -132,7 +136,7 @@ export async function DELETE(
   context: { params: Promise<{ id: string }> }
 ) {
   if (!isSupabaseServerConfigured()) {
-    return NextResponse.json({ error: "Supabase belum dikonfigurasi." }, { status: 503 });
+    return NextResponse.json({ error: "Layanan penyimpanan data belum aktif." }, { status: 503 });
   }
 
   try {
@@ -143,7 +147,10 @@ export async function DELETE(
     } = await supabase.auth.getUser();
 
     if (authError || !user || !isAdminUser(user)) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return NextResponse.json(
+        { error: "Sesi login habis atau akun tidak memiliki akses admin. Silakan masuk kembali." },
+        { status: 401 }
+      );
     }
 
     const { id } = await context.params;
@@ -157,8 +164,9 @@ export async function DELETE(
       .eq("id", id);
 
     if (deleteError) {
+      console.error("[Admin Products DELETE] DB error:", deleteError);
       return NextResponse.json(
-        { error: "Gagal menghapus produk.", detail: deleteError.message },
+        { error: "Gagal menghapus produk. Silakan coba lagi." },
         { status: 500 }
       );
     }

@@ -84,9 +84,9 @@ export default function PrivacyPage() {
                 3. Penyimpanan Aman &amp; Penghapusan Otomatis Foto (7 Hari)
               </h2>
               <p>
-                Foto yang Anda unggah langsung melalui formulir pemesanan disimpan di bucket
-                penyimpanan privat terenkripsi dan hanya dapat diakses sementara oleh tim produksi
-                melalui tautan bertanda tangan (signed URL). Demi menjaga privasi kenangan pribadi
+                Foto yang Anda unggah langsung melalui formulir pemesanan disimpan di penyimpanan
+                privat terenkripsi dan hanya dapat diakses sementara oleh tim produksi melalui
+                tautan akses khusus berbatas waktu. Demi menjaga privasi kenangan pribadi
                 Anda, sistem kami menjalankan pembersihan otomatis untuk{" "}
                 <strong>menghapus seluruh file foto yang berumur lebih dari 7 hari</strong> setelah
                 pesanan selesai atau kadaluwarsa.
@@ -100,7 +100,8 @@ export default function PrivacyPage() {
               <p>Dalam operasionalnya, Kalapaper bekerja sama dengan mitra tepercaya berikut:</p>
               <ul className="list-disc pl-5 space-y-1.5 text-charcoal/90">
                 <li>
-                  <strong>Supabase</strong>: infrastruktur database dan penyimpanan file foto privat.
+                  <strong>Supabase</strong>: layanan penyimpanan data pesanan dan file foto privat
+                  terenkripsi.
                 </li>
                 <li>
                   <strong>Midtrans</strong>: pemrosesan pembayaran digital (QRIS, Virtual Account,
