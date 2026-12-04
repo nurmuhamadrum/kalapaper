@@ -24,7 +24,7 @@ export const MARKETPLACE_STORES: MarketplaceStoreLink[] = [
     name: "Shopee",
     tagline: "Voucher & ShopeePay",
     url:
-      process.env.NEXT_PUBLIC_SHOPEE_URL?.trim() ||
+      process.env.NEXT_SHOPEE_URL?.trim() ||
       "https://shopee.co.id/kalapaperid",
     analyticsSource: "marketplace_shopee",
     accentDotClass: "bg-[#EE4D2D]",
@@ -35,7 +35,7 @@ export const MARKETPLACE_STORES: MarketplaceStoreLink[] = [
     name: "Tokopedia",
     tagline: "GoPay & Bebas Ongkir Plus",
     url:
-      process.env.NEXT_PUBLIC_TOKOPEDIA_URL?.trim() ||
+      process.env.NEXT_TOKOPEDIA_URL?.trim() ||
       "https://www.tokopedia.com/kalapaperid",
     analyticsSource: "marketplace_tokopedia",
     accentDotClass: "bg-[#03AC0E]",
@@ -46,7 +46,7 @@ export const MARKETPLACE_STORES: MarketplaceStoreLink[] = [
     name: "TikTok Shop",
     tagline: "Promo Live & Video",
     url:
-      process.env.NEXT_PUBLIC_TIKTOK_SHOP_URL?.trim() ||
+      process.env.NEXT_TIKTOK_SHOP_URL?.trim() ||
       "https://www.tiktok.com/@kalapaperid",
     analyticsSource: "marketplace_tiktok_shop",
     accentDotClass: "bg-[#2B2B2B]",
