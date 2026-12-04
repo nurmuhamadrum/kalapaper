@@ -10,19 +10,25 @@ export interface AdminDropdownOption<T extends string | number> {
 }
 
 interface AdminDropdownProps<T extends string | number> {
-  label: string;
+  label?: string;
+  ariaLabel?: string;
   value: T;
   options: AdminDropdownOption<T>[];
   onChange: (next: T) => void;
   bgClass?: string;
+  size?: "default" | "compact";
+  className?: string;
 }
 
 export function AdminDropdown<T extends string | number>({
   label,
+  ariaLabel,
   value,
   options,
   onChange,
   bgClass = "bg-offwhite",
+  size = "default",
+  className = "",
 }: AdminDropdownProps<T>) {
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -48,16 +54,21 @@ export function AdminDropdown<T extends string | number>({
   const activeOption = options.find((opt) => opt.value === value);
 
   return (
-    <div ref={containerRef} className="relative">
-      <label className="block text-[11px] font-bold uppercase tracking-wider text-pine mb-1">
-        {label}
-      </label>
+    <div ref={containerRef} className={`relative ${className}`}>
+      {label && (
+        <label className="block text-[11px] font-bold uppercase tracking-wider text-pine mb-1">
+          {label}
+        </label>
+      )}
       <button
         type="button"
         aria-haspopup="listbox"
         aria-expanded={open}
+        aria-label={ariaLabel || label}
         onClick={() => setOpen((prev) => !prev)}
-        className={`w-full min-h-[44px] px-3.5 py-2.5 ${bgClass} border border-pine/25 focus:border-pine focus:outline-none flex items-center justify-between gap-2 text-left text-sm sm:text-xs font-semibold text-charcoal cursor-pointer`}
+        className={`w-full ${
+          size === "compact" ? "min-h-[38px] px-3 py-2" : "min-h-[44px] px-3.5 py-2.5"
+        } ${bgClass} border border-pine/25 focus:border-pine focus:outline-none flex items-center justify-between gap-2 text-left text-sm sm:text-xs font-semibold text-charcoal cursor-pointer`}
       >
         <span className="truncate">{activeOption?.label ?? String(value)}</span>
         <ChevronDown
@@ -70,7 +81,7 @@ export function AdminDropdown<T extends string | number>({
       {open && (
         <ul
           role="listbox"
-          className="absolute left-0 right-0 mt-1 z-30 max-h-64 overflow-y-auto bg-offwhite border border-pine/25 shadow-lg divide-y divide-pine/10"
+          className="absolute left-0 right-0 mt-1 z-50 max-h-64 overflow-y-auto bg-offwhite border border-pine/25 shadow-lg divide-y divide-pine/10"
         >
           {options.map((opt) => {
             const isSelected = opt.value === value;

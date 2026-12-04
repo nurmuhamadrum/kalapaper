@@ -13,6 +13,7 @@ import {
   Upload,
   X,
 } from "lucide-react";
+import { AdminDropdown } from "@/components/AdminDropdown";
 import {
   COVER_COLORS,
   COVER_IMAGE_STYLES,
@@ -453,42 +454,37 @@ export function AdminManualOrderModal({
               </div>
 
               <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <label className="block text-[11px] font-bold uppercase tracking-wider text-pine mb-1">
-                    Pembayaran
-                  </label>
-                  <select
-                    value={paymentStatus}
-                    onChange={(e) => {
-                      const next = e.target.value as PaymentStatus;
-                      setPaymentStatus(next);
-                      if (next === "paid" && orderStatus === "pending_payment") {
-                        setOrderStatus("payment_received");
-                      } else if (next === "pending_payment" && orderStatus === "payment_received") {
-                        setOrderStatus("pending_payment");
-                      }
-                    }}
-                    className="w-full px-2.5 py-2 bg-ivory border border-pine/25 text-xs focus:border-pine focus:outline-none"
-                  >
-                    <option value="paid">Lunas</option>
-                    <option value="pending_payment">Menunggu Bayar</option>
-                  </select>
-                </div>
+                <AdminDropdown<PaymentStatus>
+                  label="Pembayaran"
+                  bgClass="bg-ivory"
+                  size="compact"
+                  value={paymentStatus}
+                  onChange={(next) => {
+                    setPaymentStatus(next);
+                    if (next === "paid" && orderStatus === "pending_payment") {
+                      setOrderStatus("payment_received");
+                    } else if (next === "pending_payment" && orderStatus === "payment_received") {
+                      setOrderStatus("pending_payment");
+                    }
+                  }}
+                  options={[
+                    { value: "paid", label: "Lunas" },
+                    { value: "pending_payment", label: "Menunggu Bayar" },
+                  ]}
+                />
 
-                <div>
-                  <label className="block text-[11px] font-bold uppercase tracking-wider text-pine mb-1">
-                    Status Awal
-                  </label>
-                  <select
-                    value={orderStatus}
-                    onChange={(e) => setOrderStatus(e.target.value as OrderStatus)}
-                    className="w-full px-2.5 py-2 bg-ivory border border-pine/25 text-xs focus:border-pine focus:outline-none"
-                  >
-                    <option value="payment_received">Dibayar</option>
-                    <option value="layout_design">Desain Layout</option>
-                    <option value="pending_payment">Menunggu Bayar</option>
-                  </select>
-                </div>
+                <AdminDropdown<OrderStatus>
+                  label="Status Awal"
+                  bgClass="bg-ivory"
+                  size="compact"
+                  value={orderStatus}
+                  onChange={setOrderStatus}
+                  options={[
+                    { value: "payment_received", label: "Dibayar" },
+                    { value: "layout_design", label: "Desain Layout" },
+                    { value: "pending_payment", label: "Menunggu Bayar" },
+                  ]}
+                />
               </div>
 
               <div className="sm:col-span-2">
@@ -515,20 +511,18 @@ export function AdminManualOrderModal({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               {zineProducts.length > 0 && (
                 <div className="sm:col-span-2">
-                  <label className="block text-[11px] font-bold uppercase tracking-wider text-pine mb-1">
-                    Paket Produk Katalog
-                  </label>
-                  <select
+                  <AdminDropdown<string>
+                    label="Paket Produk Katalog"
+                    bgClass="bg-ivory"
+                    size="compact"
                     value={selectedProductId}
-                    onChange={(e) => handleSelectProductPreset(e.target.value)}
-                    className="w-full px-3 py-2 bg-ivory border border-pine/25 text-xs focus:border-pine focus:outline-none"
-                  >
-                    {zineProducts.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.name} ({p.size} · {p.page_count} Hal) — {formatIDR(p.price_idr)}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={handleSelectProductPreset}
+                    options={zineProducts.map((p) => ({
+                      value: p.id,
+                      label: `${p.name} — ${formatIDR(p.price_idr)}`,
+                      description: `${p.size} · ${p.page_count} Halaman`,
+                    }))}
+                  />
                 </div>
               )}
 
@@ -685,22 +679,18 @@ export function AdminManualOrderModal({
                 </div>
               </div>
 
-              <div>
-                <label className="block text-[11px] font-bold uppercase tracking-wider text-pine mb-1">
-                  Tema Layout
-                </label>
-                <select
-                  value={layoutTheme}
-                  onChange={(e) => setLayoutTheme(e.target.value as LayoutThemeId)}
-                  className="w-full px-3 py-2 bg-ivory border border-pine/25 text-xs focus:border-pine focus:outline-none"
-                >
-                  {LAYOUT_THEMES.map((t) => (
-                    <option key={t.id} value={t.id}>
-                      {t.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
+              <AdminDropdown<LayoutThemeId>
+                label="Tema Layout"
+                bgClass="bg-ivory"
+                size="compact"
+                value={layoutTheme}
+                onChange={setLayoutTheme}
+                options={LAYOUT_THEMES.map((t) => ({
+                  value: t.id,
+                  label: t.name,
+                  description: t.description,
+                }))}
+              />
 
               <div>
                 <label className="block text-[11px] font-bold uppercase tracking-wider text-pine mb-1">

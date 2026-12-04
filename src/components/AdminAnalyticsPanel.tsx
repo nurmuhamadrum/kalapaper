@@ -12,6 +12,7 @@ import {
   ShoppingBag,
   Wallet,
 } from "lucide-react";
+import { AdminDropdown } from "@/components/AdminDropdown";
 import { buildMonthlyAnalyticsReport } from "@/lib/analytics";
 import { formatIDR } from "@/lib/catalog";
 import type { AnalyticsEventRow, Order } from "@/types/database";
@@ -156,22 +157,28 @@ export function AdminAnalyticsPanel({
           </h2>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex items-center gap-2">
           <Calendar className="w-4 h-4 text-pine shrink-0" />
-          <select
+          <AdminDropdown<string>
+            ariaLabel="Pilih bulan laporan analitik"
+            size="compact"
+            className="min-w-[220px]"
             value={selectedMonthKey}
-            onChange={(e) => setSelectedMonthKey(e.target.value)}
-            aria-label="Pilih bulan laporan analitik"
-            className="px-3 py-2 bg-offwhite border border-pine/35 text-xs font-semibold text-pine focus:border-pine focus:outline-none cursor-pointer"
-          >
-            {report.months.map((m) => (
-              <option key={m.monthKey} value={m.monthKey}>
-                {m.label}
-                {m.monthKey === report.currentMonthKey ? " (Bulan Ini)" : ""}
-              </option>
-            ))}
-            <option value="all">Semua Waktu (Akumulasi)</option>
-          </select>
+            onChange={setSelectedMonthKey}
+            options={[
+              ...report.months.map((m) => ({
+                value: m.monthKey,
+                label:
+                  m.monthKey === report.currentMonthKey
+                    ? `${m.label} (Bulan Ini)`
+                    : m.label,
+              })),
+              {
+                value: "all",
+                label: "Semua Waktu (Akumulasi)",
+              },
+            ]}
+          />
         </div>
       </section>
 
