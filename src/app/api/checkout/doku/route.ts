@@ -7,6 +7,7 @@ import {
   resolveProductKind,
 } from "@/lib/catalog";
 import {
+  DokuApiError,
   buildDokuCheckoutPayload,
   createDokuCheckoutSession,
 } from "@/lib/doku";
@@ -196,10 +197,19 @@ export async function POST(request: NextRequest) {
     const unitPrice = matchedCatalogProduct?.price_idr ?? variant?.price ?? 0;
     const totalAmount = unitPrice * quantity; // Gratis ongkir seluruh Indonesia khusus website
 
+    const envAppUrl = process.env.NEXT_APP_URL?.trim() || "";
+    const envIsLocal = /localhost|127\.0\.0\.1/i.test(envAppUrl);
+    const requestOrigin = request.nextUrl.origin || "";
+    const vercelUrl = process.env.VERCEL_URL?.trim()
+      ? `https://${process.env.VERCEL_URL.trim().replace(/^https?:\/\//i, "")}`
+      : "";
+
     const appUrl =
-      process.env.NEXT_APP_URL ||
-      request.nextUrl.origin ||
-      "http://localhost:3000";
+      envAppUrl && !envIsLocal
+        ? envAppUrl
+        : requestOrigin && !/localhost|127\.0\.0\.1/i.test(requestOrigin)
+          ? requestOrigin
+          : vercelUrl || envAppUrl || requestOrigin || "http://localhost:3000";
 
     const coverColorMeta = getCoverColorMeta(coverColor);
 
@@ -336,7 +346,7 @@ export async function POST(request: NextRequest) {
         productName:
           resolvedKind === "standard_goods"
             ? resolvedProductName
-            : `${resolvedProductName} (${coverColorMeta.name})`,
+            : `${resolvedProductName} - ${coverColorMeta.name}`,
         quantity,
         unitPrice: resolvedUnitPrice,
         totalAmount: resolvedTotal,
@@ -347,7 +357,14 @@ export async function POST(request: NextRequest) {
         appUrl,
       });
 
-      const dokuSession = await createDokuCheckoutSession(dokuPayload, appUrl);
+      let dokuSession;
+      try {
+        dokuSession = await createDokuCheckoutSession(dokuPayload, appUrl);
+      } catch (dokuErr) {
+        console.error("[DOKU Checkout] Payment session failed, rolling back order:", dokuErr);
+        await supabaseAdmin.from("orders").delete().eq("id", createdOrder.id);
+        throw dokuErr;
+      }
 
       // 3. Simpan payment_reference_id & payment_url ke orders
       await supabaseAdmin
@@ -380,7 +397,7 @@ export async function POST(request: NextRequest) {
       productName:
         resolvedKind === "standard_goods"
           ? fallbackProductName
-          : `${fallbackProductName} (${coverColorMeta.name})`,
+          : `${fallbackProductName} - ${coverColorMeta.name}`,
       quantity,
       unitPrice,
       totalAmount,
@@ -407,6 +424,14 @@ export async function POST(request: NextRequest) {
     });
   } catch (error) {
     console.error("[DOKU Checkout] Unexpected error:", error);
+    if (error instanceof DokuApiError) {
+      return NextResponse.json(
+        {
+          error: `Pembayaran DOKU belum dapat diproses (${error.status}): ${error.dokuMessage}`,
+        },
+        { status: 502 }
+      );
+    }
     return NextResponse.json(
       {
         error:

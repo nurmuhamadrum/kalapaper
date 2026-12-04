@@ -13,9 +13,9 @@ export interface DokuCheckoutPayload {
     amount: number;
     invoice_number: string;
     currency: "IDR";
-    callback_url: string;
-    callback_url_cancel: string;
-    auto_redirect: boolean;
+    callback_url?: string;
+    callback_url_cancel?: string;
+    auto_redirect?: boolean;
     line_items: DokuLineItem[];
   };
   payment: {
@@ -29,6 +29,18 @@ export interface DokuCheckoutPayload {
     address: string;
     country: "ID";
   };
+}
+
+export class DokuApiError extends Error {
+  status: number;
+  dokuMessage: string;
+
+  constructor(status: number, dokuMessage: string) {
+    super(`DOKU Checkout API error (${status}): ${dokuMessage}`);
+    this.name = "DokuApiError";
+    this.status = status;
+    this.dokuMessage = dokuMessage;
+  }
 }
 
 export interface DokuCheckoutResult {
@@ -100,6 +112,32 @@ function normalizePhoneForDoku(raw: string): string {
 }
 
 /**
+ * Membersihkan teks agar aman terhadap validasi regex karakter DOKU Checkout.
+ */
+function sanitizeDokuText(value: string, maxLen: number, fallback = "Pelanggan"): string {
+  const cleaned = value
+    .replace(/[\r\n\t]+/g, " ")
+    .replace(/[^a-zA-Z0-9\s.,-]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  return (cleaned || fallback).slice(0, maxLen);
+}
+
+function isPublicHttpsUrl(url: string): boolean {
+  try {
+    const parsed = new URL(url);
+    if (parsed.protocol !== "https:") return false;
+    const host = parsed.hostname.toLowerCase();
+    if (host === "localhost" || host === "127.0.0.1" || host.endsWith(".local")) {
+      return false;
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
  * Menghasilkan header Signature resmi DOKU (HMAC-SHA256 Base64).
  * - Untuk POST (dengan rawBody): menyertakan baris `Digest:<Base64(SHA256(rawBody))>`
  * - Untuk GET (tanpa rawBody): tanpa baris `Digest`
@@ -151,34 +189,40 @@ export function buildDokuCheckoutPayload(params: {
 }): DokuCheckoutPayload {
   const cleanUrl = params.appUrl.replace(/\/+$/, "");
   const encodedCode = encodeURIComponent(params.orderCode);
+  const canUseCallback = isPublicHttpsUrl(cleanUrl);
+
+  const orderBlock: DokuCheckoutPayload["order"] = {
+    amount: Math.round(params.totalAmount),
+    invoice_number: params.orderCode,
+    currency: "IDR",
+    line_items: [
+      {
+        id: sanitizeDokuText(params.productSlug, 50, "kalapaper-item"),
+        name: sanitizeDokuText(params.productName, 64, "Kalapaper Photo Zine"),
+        quantity: Math.max(1, Math.round(params.quantity)),
+        price: Math.round(params.unitPrice),
+      },
+    ],
+  };
+
+  if (canUseCallback) {
+    orderBlock.callback_url = `${cleanUrl}/order/success?order_id=${encodedCode}`;
+    orderBlock.callback_url_cancel = `${cleanUrl}/track?code=${encodedCode}`;
+    orderBlock.auto_redirect = true;
+  }
 
   return {
-    order: {
-      amount: params.totalAmount,
-      invoice_number: params.orderCode,
-      currency: "IDR",
-      callback_url: `${cleanUrl}/order/success?order_id=${encodedCode}`,
-      callback_url_cancel: `${cleanUrl}/track?code=${encodedCode}`,
-      auto_redirect: true,
-      line_items: [
-        {
-          id: params.productSlug.slice(0, 50),
-          name: params.productName.slice(0, 64),
-          quantity: params.quantity,
-          price: params.unitPrice,
-        },
-      ],
-    },
+    order: orderBlock,
     payment: {
       // Batas waktu pembayaran 24 jam (1440 menit)
       payment_due_date: 1440,
     },
     customer: {
       id: params.orderCode.slice(0, 64),
-      name: params.customerName.trim().slice(0, 100),
+      name: sanitizeDokuText(params.customerName, 100, "Pelanggan Kalapaper"),
       email: params.customerEmail.trim().slice(0, 100),
       phone: normalizePhoneForDoku(params.customerWhatsapp).slice(0, 20),
-      address: params.shippingAddress.trim().slice(0, 200),
+      address: sanitizeDokuText(params.shippingAddress, 200, "Indonesia"),
       country: "ID",
     },
   };
@@ -235,7 +279,25 @@ export async function createDokuCheckoutSession(
 
   if (!response.ok) {
     const errorText = await response.text().catch(() => "Unknown DOKU error");
-    throw new Error(`DOKU Checkout API error (${response.status}): ${errorText}`);
+    let parsedMessage = errorText;
+    try {
+      const parsed = JSON.parse(errorText) as {
+        error?: { message?: string; code?: string };
+        message?: string | string[];
+      };
+      if (parsed.error?.message) {
+        parsedMessage = parsed.error.code
+          ? `${parsed.error.code}: ${parsed.error.message}`
+          : parsed.error.message;
+      } else if (Array.isArray(parsed.message)) {
+        parsedMessage = parsed.message.join("; ");
+      } else if (typeof parsed.message === "string") {
+        parsedMessage = parsed.message;
+      }
+    } catch {
+      // gunakan errorText mentah bila bukan JSON
+    }
+    throw new DokuApiError(response.status, parsedMessage.slice(0, 240));
   }
 
   const data = (await response.json()) as {
