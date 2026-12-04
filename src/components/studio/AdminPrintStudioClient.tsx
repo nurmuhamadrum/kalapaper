@@ -43,6 +43,7 @@ import {
   ORDER_STATUS_META,
   getCoverImageStyleMeta,
   getLayoutThemeMeta,
+  getOrderChannelMeta,
 } from "@/lib/catalog";
 import {
   PAGE_TEMPLATES,
@@ -1416,6 +1417,8 @@ export function AdminPrintStudioClient({
   }, [photoFilter, photos, usedPhotoPagesMap]);
 
   const orderStatusMeta = ORDER_STATUS_META[orderStatus];
+  const orderChannelMeta = getOrderChannelMeta(order.payment_provider);
+  const isExternalChannel = (order.payment_provider || "midtrans") !== "midtrans";
 
   return (
     <>
@@ -1436,6 +1439,21 @@ export function AdminPrintStudioClient({
                 <span className="font-mono text-xs font-bold bg-pine text-ivory px-2 py-1">
                   {order.order_code}
                 </span>
+                {isExternalChannel && (
+                  <span
+                    className={`text-[11px] font-mono font-bold px-2 py-0.5 border ${orderChannelMeta.badgeClass}`}
+                    title={
+                      order.payment_reference_id
+                        ? `No. Pesanan ${orderChannelMeta.label}: ${order.payment_reference_id}`
+                        : orderChannelMeta.label
+                    }
+                  >
+                    {orderChannelMeta.shortLabel}
+                    {order.payment_reference_id
+                      ? ` · ${order.payment_reference_id}`
+                      : ""}
+                  </span>
+                )}
                 <span className="text-xs font-semibold text-pine">
                   {initialItem.product_name} ({initialItem.size} · {initialItem.page_count}{" "}
                   Hal · {initialItem.quantity} eks)
@@ -1709,11 +1727,20 @@ export function AdminPrintStudioClient({
                   <span>Memuat &amp; mengekstrak foto...</span>
                 </div>
               ) : photos.length === 0 ? (
-                <div className="py-10 text-center space-y-2 px-3">
-                  <ImagePlus className="w-7 h-7 mx-auto text-pine/40" />
+                <div className="py-8 text-center space-y-3 px-3 border border-dashed border-pine/25 bg-offwhite/60">
+                  <ImagePlus className="w-7 h-7 mx-auto text-pine/50" />
                   <p className="text-xs text-muted leading-relaxed">
-                    Belum ada foto dimuat. Tambahkan foto atau file .zip lewat tombol di atas.
+                    Belum ada foto dimuat. Muat foto pelanggan (JPG/PNG/WebP) atau file{" "}
+                    <strong>.zip</strong> langsung dari komputer untuk mulai auto-layout.
                   </p>
+                  <button
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    className="editorial-btn-primary inline-flex items-center gap-1.5 px-3 py-1.5 text-[11px] rounded-sm cursor-pointer"
+                  >
+                    <Upload className="w-3.5 h-3.5" />
+                    Pilih Foto / ZIP dari Komputer
+                  </button>
                 </div>
               ) : filteredPhotos.length === 0 ? (
                 <div className="py-8 text-center text-xs text-muted px-3">

@@ -12,7 +12,7 @@ import {
   isAdminUser,
   isSupabaseServerConfigured,
 } from "@/lib/supabase/server";
-import type { Order, Product } from "@/types/database";
+import type { AnalyticsEventRow, Order, Product } from "@/types/database";
 
 export const metadata: Metadata = {
   title: "Admin Dashboard Bengkel",
@@ -107,7 +107,15 @@ export default async function AdminDashboardPage({
     ? createAdminSupabaseClient()
     : supabase;
 
-  const [resolvedSearch, { data: ordersData }, { data: productsData }] = await Promise.all([
+  const twelveMonthsAgo = new Date();
+  twelveMonthsAgo.setMonth(twelveMonthsAgo.getMonth() - 12);
+
+  const [
+    resolvedSearch,
+    { data: ordersData },
+    { data: productsData },
+    { data: analyticsData, error: analyticsError },
+  ] = await Promise.all([
     searchParams,
     dbClient
       .from("orders")
@@ -117,12 +125,26 @@ export default async function AdminDashboardPage({
       .from("products")
       .select("*")
       .order("sort_order", { ascending: true }),
+    dbClient
+      .from("analytics_events")
+      .select("event_type, path, source, visitor_id, created_at")
+      .gte("created_at", twelveMonthsAgo.toISOString())
+      .order("created_at", { ascending: false })
+      .limit(20000),
   ]);
+
+  const analyticsTableReady = !analyticsError;
 
   return (
     <AdminDashboardClient
       initialOrders={(ordersData as Order[]) ?? []}
       initialProducts={(productsData as Product[]) ?? []}
+      initialAnalyticsEvents={
+        analyticsTableReady
+          ? ((analyticsData as AnalyticsEventRow[]) ?? [])
+          : []
+      }
+      analyticsTableReady={analyticsTableReady}
       adminEmail={user.email ?? "admin@kalapaper.id"}
       initialSelectedOrderId={resolvedSearch.order ?? null}
     />

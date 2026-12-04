@@ -4,11 +4,13 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Loader2 } from "lucide-react";
+import { sendAnalyticsEvent } from "@/lib/analytics";
 
 interface NavButtonProps extends Omit<React.ComponentProps<typeof Link>, "href"> {
   href: string;
   children: React.ReactNode;
   loadingLabel?: string;
+  trackSource?: string;
   className?: string;
   spinnerClassName?: string;
   onClick?: (e: React.MouseEvent<HTMLAnchorElement>) => void;
@@ -23,6 +25,7 @@ export function NavButton({
   href,
   children,
   loadingLabel,
+  trackSource,
   className = "",
   spinnerClassName = "w-4 h-4 animate-spin shrink-0",
   onClick,
@@ -46,9 +49,25 @@ export function NavButton({
       return;
     }
 
+    // Catat klik CTA "Pesan Sekarang" / menuju /order untuk analitik admin
+    const targetPath = extractPath(href);
+    if (targetPath === "/order") {
+      const inferredSource =
+        trackSource ||
+        (pathname?.startsWith("/blog")
+          ? "blog"
+          : pathname === "/katalog"
+            ? "catalog_card"
+            : "other");
+      sendAnalyticsEvent({
+        event_type: "order_cta_click",
+        path: pathname || "/",
+        source: inferredSource,
+      });
+    }
+
     // Skip loading state for same-page hash navigation
     if (href.startsWith("#")) return;
-    const targetPath = extractPath(href);
     if (targetPath === pathname && href.includes("#")) return;
 
     setNavigatingFromPath(pathname);

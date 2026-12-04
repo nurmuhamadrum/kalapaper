@@ -189,6 +189,7 @@ function CatalogProductCard({
         >
           <NavButton
             href={orderHref}
+            trackSource="catalog_card"
             loadingLabel="Membuka..."
             className="inline-flex items-center justify-center gap-2 rounded-full bg-turmeric hover:bg-ivory text-pine px-6 py-2.5 text-xs font-bold uppercase tracking-[0.14em] shadow-md transition-colors"
           >
@@ -268,6 +269,7 @@ function CatalogProductCard({
         <h3 className="text-sm sm:text-[15px] font-semibold uppercase tracking-[0.06em] text-charcoal leading-snug">
           <NavButton
             href={orderHref}
+            trackSource="catalog_card"
             loadingLabel="Membuka..."
             className="inline-flex items-center justify-center gap-1.5 hover:text-pine transition-colors"
           >

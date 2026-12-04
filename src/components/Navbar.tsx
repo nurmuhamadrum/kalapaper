@@ -72,6 +72,7 @@ export function Navbar() {
           <div className="hidden md:flex items-center gap-3">
             <NavButton
               href="/order"
+              trackSource="navbar"
               loadingLabel="Membuka..."
               className="editorial-btn-primary inline-flex items-center gap-2 px-5 py-2.5 text-sm rounded-sm"
             >
@@ -110,6 +111,7 @@ export function Navbar() {
             <div className="pt-3">
               <NavButton
                 href="/order"
+                trackSource="navbar"
                 loadingLabel="Membuka..."
                 onClick={() => setMobileOpen(false)}
                 className="editorial-btn-primary w-full inline-flex items-center justify-center gap-2 px-5 py-3 text-sm rounded-sm"

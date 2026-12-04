@@ -24,6 +24,14 @@ export type LayoutThemeId =
 
 export type PaymentStatus = "pending_payment" | "paid" | "expired" | "failed";
 
+export type OrderChannelId =
+  | "midtrans"
+  | "shopee"
+  | "tokopedia"
+  | "tiktok_shop"
+  | "whatsapp"
+  | "offline";
+
 export type OrderStatus =
   | "pending_payment"
   | "payment_received"
@@ -209,4 +217,14 @@ export interface OrderTrackingPayload {
     photo_count: number;
     photo_source: PhotoSource;
   }>;
+}
+
+export type AnalyticsEventType = "page_view" | "order_cta_click";
+
+export interface AnalyticsEventRow {
+  event_type: AnalyticsEventType;
+  path: string;
+  source: string | null;
+  visitor_id: string | null;
+  created_at: string;
 }

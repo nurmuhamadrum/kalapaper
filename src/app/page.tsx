@@ -136,6 +136,7 @@ export default async function HomePage() {
                 <div className="flex flex-wrap items-center gap-4 pt-1">
                   <NavButton
                     href="/order"
+                    trackSource="hero"
                     loadingLabel="Membuka form..."
                     className="editorial-btn-primary inline-flex items-center justify-center gap-2.5 px-7 py-3.5 text-sm sm:text-base rounded-sm"
                   >
@@ -256,6 +257,7 @@ export default async function HomePage() {
                 <div className="pt-2 flex flex-wrap items-center gap-3">
                   <NavButton
                     href="/order"
+                    trackSource="bottom_cta"
                     loadingLabel="Membuka form..."
                     className="editorial-btn-primary inline-flex items-center gap-2 px-5 py-2.5 text-sm rounded-sm"
                   >

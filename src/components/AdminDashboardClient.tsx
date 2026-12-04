@@ -15,6 +15,7 @@ import {
   LogOut,
   MessageCircle,
   Package,
+  Plus,
   Printer,
   RefreshCw,
   Save,
@@ -23,7 +24,9 @@ import {
   Truck,
 } from "lucide-react";
 import { BrandLogo } from "@/components/BrandLogo";
+import { AdminAnalyticsPanel } from "@/components/AdminAnalyticsPanel";
 import { AdminDropdown } from "@/components/AdminDropdown";
+import { AdminManualOrderModal } from "@/components/AdminManualOrderModal";
 import { AdminProductsManager } from "@/components/AdminProductsManager";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import {
@@ -33,9 +36,17 @@ import {
   getCoverColorMeta,
   getCoverImageStyleMeta,
   getLayoutThemeMeta,
+  getOrderChannelMeta,
 } from "@/lib/catalog";
+import { getJakartaMonthKey } from "@/lib/analytics";
 import { createClient } from "@/lib/supabase/client";
-import type { Order, OrderStatus, PaymentStatus, Product } from "@/types/database";
+import type {
+  AnalyticsEventRow,
+  Order,
+  OrderStatus,
+  PaymentStatus,
+  Product,
+} from "@/types/database";
 
 interface SignedPhotoFile {
   path: string;
@@ -48,6 +59,8 @@ interface SignedPhotoFile {
 interface AdminDashboardClientProps {
   initialOrders: Order[];
   initialProducts: Product[];
+  initialAnalyticsEvents?: AnalyticsEventRow[];
+  analyticsTableReady?: boolean;
   adminEmail: string;
   initialSelectedOrderId?: string | null;
 }
@@ -72,11 +85,13 @@ const ALL_PAYMENT_STATUSES: PaymentStatus[] = [
 export function AdminDashboardClient({
   initialOrders,
   initialProducts,
+  initialAnalyticsEvents = [],
+  analyticsTableReady = true,
   adminEmail,
   initialSelectedOrderId,
 }: AdminDashboardClientProps) {
   const router = useRouter();
-  const [activeTab, setActiveTab] = useState<"orders" | "products">("orders");
+  const [activeTab, setActiveTab] = useState<"orders" | "analytics" | "products">("orders");
   const [orders, setOrders] = useState<Order[]>(initialOrders);
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(() => {
     if (
@@ -88,8 +103,10 @@ export function AdminDashboardClient({
     return initialOrders[0]?.id ?? null;
   });
   const [statusFilter, setStatusFilter] = useState<string>("all");
+  const [channelFilter, setChannelFilter] = useState<string>("all");
   const [kpiFilter, setKpiFilter] = useState<"all" | "paid" | "in_production">("all");
   const [searchQuery, setSearchQuery] = useState("");
+  const [manualOrderOpen, setManualOrderOpen] = useState(false);
 
   // State form edit pesanan terpilih
   const selectedOrder = useMemo(
@@ -144,6 +161,37 @@ export function AdminDashboardClient({
     setPhotoError(null);
   };
 
+  const handleManualOrderCreated = (newOrder: Order, openStudio: boolean) => {
+    setOrders((prev) => [newOrder, ...prev]);
+    setManualOrderOpen(false);
+    setActiveTab("orders");
+    setStatusFilter("all");
+    setChannelFilter("all");
+    setKpiFilter("all");
+    selectOrder(newOrder);
+    if (openStudio) {
+      const firstItemId = newOrder.order_items?.[0]?.id;
+      router.push(
+        firstItemId
+          ? `/admin/studio/${newOrder.id}?item=${encodeURIComponent(firstItemId)}`
+          : `/admin/studio/${newOrder.id}`
+      );
+    }
+  };
+
+  const availableChannels = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const o of orders) {
+      const key = (o.payment_provider || "midtrans").trim().toLowerCase();
+      counts.set(key, (counts.get(key) ?? 0) + 1);
+    }
+    return Array.from(counts.entries()).map(([id, count]) => ({
+      id,
+      meta: getOrderChannelMeta(id),
+      count,
+    }));
+  }, [orders]);
+
   const filteredOrders = useMemo(() => {
     return orders.filter((order) => {
       if (kpiFilter === "paid" && order.payment_status !== "paid") {
@@ -160,20 +208,36 @@ export function AdminDashboardClient({
       if (statusFilter !== "all" && order.order_status !== statusFilter) {
         return false;
       }
+      if (channelFilter !== "all") {
+        const provider = (order.payment_provider || "midtrans").trim().toLowerCase();
+        if (provider !== channelFilter) return false;
+      }
       if (searchQuery.trim()) {
         const q = searchQuery.trim().toLowerCase();
         const matchesCode = order.order_code.toLowerCase().includes(q);
         const matchesName = order.customer_name.toLowerCase().includes(q);
         const matchesWa = order.customer_whatsapp.toLowerCase().includes(q);
         const matchesTracking = (order.tracking_number ?? "").toLowerCase().includes(q);
+        const matchesRef = (order.payment_reference_id ?? "").toLowerCase().includes(q);
+        const matchesChannel = getOrderChannelMeta(order.payment_provider)
+          .label.toLowerCase()
+          .includes(q);
         const matchesTitle = (order.order_items ?? []).some((i) =>
           i.cover_title.toLowerCase().includes(q)
         );
-        return matchesCode || matchesName || matchesWa || matchesTracking || matchesTitle;
+        return (
+          matchesCode ||
+          matchesName ||
+          matchesWa ||
+          matchesTracking ||
+          matchesRef ||
+          matchesChannel ||
+          matchesTitle
+        );
       }
       return true;
     });
-  }, [orders, kpiFilter, statusFilter, searchQuery]);
+  }, [orders, kpiFilter, statusFilter, channelFilter, searchQuery]);
 
   const metrics = useMemo(() => {
     const totalOrders = orders.length;
@@ -184,11 +248,16 @@ export function AdminDashboardClient({
       )
     ).length;
     const totalRevenue = paidOrders.reduce((sum, o) => sum + o.total_amount, 0);
+    const currentMonthKey = getJakartaMonthKey(new Date());
+    const currentMonthRevenue = paidOrders
+      .filter((o) => getJakartaMonthKey(o.paid_at || o.created_at) === currentMonthKey)
+      .reduce((sum, o) => sum + o.total_amount, 0);
     return {
       totalOrders,
       paidCount: paidOrders.length,
       inProduction,
       totalRevenue,
+      currentMonthRevenue,
     };
   }, [orders]);
 
@@ -591,31 +660,60 @@ export function AdminDashboardClient({
           )}
 
           {/* Tab Switcher: Pesanan vs Produk & Harga */}
-          <div className="flex items-center gap-2 border-b border-pine/20 pb-3">
-            <button
-              type="button"
-              onClick={() => setActiveTab("orders")}
-              className={`px-4 py-2 text-xs font-semibold uppercase tracking-wider border transition-colors cursor-pointer ${activeTab === "orders"
-                  ? "bg-pine text-ivory border-pine"
-                  : "bg-offwhite text-pine border-pine/35 hover:border-pine"
-                }`}
-            >
-              Pesanan ({orders.length})
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab("products")}
-              className={`px-4 py-2 text-xs font-semibold uppercase tracking-wider border transition-colors cursor-pointer ${activeTab === "products"
-                  ? "bg-pine text-ivory border-pine"
-                  : "bg-offwhite text-pine border-pine/35 hover:border-pine"
-                }`}
-            >
-              Produk &amp; Harga ({initialProducts.length})
-            </button>
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-pine/20 pb-3">
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setActiveTab("orders")}
+                className={`px-4 py-2 text-xs font-semibold uppercase tracking-wider border transition-colors cursor-pointer ${activeTab === "orders"
+                    ? "bg-pine text-ivory border-pine"
+                    : "bg-offwhite text-pine border-pine/35 hover:border-pine"
+                  }`}
+              >
+                Pesanan ({orders.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab("analytics")}
+                className={`px-4 py-2 text-xs font-semibold uppercase tracking-wider border transition-colors cursor-pointer ${activeTab === "analytics"
+                    ? "bg-pine text-ivory border-pine"
+                    : "bg-offwhite text-pine border-pine/35 hover:border-pine"
+                  }`}
+              >
+                Analitik &amp; Omzet
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab("products")}
+                className={`px-4 py-2 text-xs font-semibold uppercase tracking-wider border transition-colors cursor-pointer ${activeTab === "products"
+                    ? "bg-pine text-ivory border-pine"
+                    : "bg-offwhite text-pine border-pine/35 hover:border-pine"
+                  }`}
+              >
+                Produk &amp; Harga ({initialProducts.length})
+              </button>
+            </div>
+
+            {activeTab === "orders" && (
+              <button
+                type="button"
+                onClick={() => setManualOrderOpen(true)}
+                className="editorial-btn-primary inline-flex items-center gap-1.5 px-4 py-2 text-xs rounded-sm cursor-pointer"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                Pesanan Marketplace / Manual
+              </button>
+            )}
           </div>
 
           {activeTab === "products" ? (
             <AdminProductsManager initialProducts={initialProducts} />
+          ) : activeTab === "analytics" ? (
+            <AdminAnalyticsPanel
+              orders={orders}
+              analyticsEvents={initialAnalyticsEvents}
+              analyticsTableReady={analyticsTableReady}
+            />
           ) : (
             <>
               {/* KPI Metric Cards */}
@@ -631,7 +729,7 @@ export function AdminDashboardClient({
                     },
                     {
                       id: "paid",
-                      label: "Lunas (Midtrans)",
+                      label: "Lunas",
                       value: String(metrics.paidCount),
                       note: "Klik untuk filter lunas",
                       filterKey: "paid",
@@ -645,10 +743,10 @@ export function AdminDashboardClient({
                     },
                     {
                       id: "revenue",
-                      label: "Omzet Terbayar",
-                      value: formatIDR(metrics.totalRevenue),
-                      note: "Akumulasi lunas",
-                      filterKey: "paid",
+                      label: "Omzet Bulan Ini",
+                      value: formatIDR(metrics.currentMonthRevenue),
+                      note: `Total semua: ${formatIDR(metrics.totalRevenue)}`,
+                      filterKey: "revenue",
                     },
                   ] as const
                 ).map((stat) => {
@@ -662,6 +760,10 @@ export function AdminDashboardClient({
                       key={stat.label}
                       type="button"
                       onClick={() => {
+                        if (stat.id === "revenue") {
+                          setActiveTab("analytics");
+                          return;
+                        }
                         setStatusFilter("all");
                         setKpiFilter((prev) =>
                           stat.filterKey === "all"
@@ -734,11 +836,45 @@ export function AdminDashboardClient({
                     type="text"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Cari kode, nama, WA, atau resi"
+                    placeholder="Cari kode, nama, WA, resi, atau no. marketplace"
                     className="w-full pl-9 pr-3 py-2 bg-offwhite border border-pine/25 focus:border-pine focus:outline-none text-xs"
                   />
                 </div>
               </section>
+
+              {/* Filter Saluran Pesanan (muncul otomatis jika sudah ada > 1 saluran) */}
+              {availableChannels.length > 1 && (
+                <section className="flex flex-wrap items-center gap-2 -mt-4">
+                  <span className="text-[11px] font-mono uppercase tracking-wider text-muted mr-1">
+                    Saluran:
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setChannelFilter("all")}
+                    className={`px-2.5 py-1 text-[11px] font-semibold border transition-colors cursor-pointer ${
+                      channelFilter === "all"
+                        ? "bg-pine text-ivory border-pine"
+                        : "bg-offwhite text-pine border-pine/30 hover:border-pine"
+                    }`}
+                  >
+                    Semua ({orders.length})
+                  </button>
+                  {availableChannels.map((ch) => (
+                    <button
+                      key={ch.id}
+                      type="button"
+                      onClick={() => setChannelFilter(ch.id)}
+                      className={`px-2.5 py-1 text-[11px] font-semibold border transition-colors cursor-pointer ${
+                        channelFilter === ch.id
+                          ? "bg-pine text-turmeric border-pine"
+                          : "bg-offwhite text-pine border-pine/30 hover:border-pine"
+                      }`}
+                    >
+                      {ch.meta.shortLabel} ({ch.count})
+                    </button>
+                  ))}
+                </section>
+              )}
 
               {/* Main Master-Detail Layout */}
               <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
@@ -774,6 +910,15 @@ export function AdminDashboardClient({
                               <span className="font-mono text-sm font-extrabold text-pine">
                                 {order.order_code}
                               </span>
+                              {(order.payment_provider || "midtrans") !== "midtrans" && (
+                                <span
+                                  className={`text-[9px] font-mono font-bold px-1.5 py-0.5 border shrink-0 ${
+                                    getOrderChannelMeta(order.payment_provider).badgeClass
+                                  }`}
+                                >
+                                  {getOrderChannelMeta(order.payment_provider).shortLabel}
+                                </span>
+                              )}
                               {(order.order_items ?? []).some(
                                 (it) => it.print_color_mode === "bw"
                               ) && (
@@ -839,11 +984,22 @@ export function AdminDashboardClient({
                           <p className="text-[11px] font-mono uppercase tracking-[0.2em] text-muted">
                             Detail Pesanan
                           </p>
-                          <h2 className="font-mono text-2xl font-extrabold text-pine">
-                            {selectedOrder.order_code}
-                          </h2>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <h2 className="font-mono text-2xl font-extrabold text-pine">
+                              {selectedOrder.order_code}
+                            </h2>
+                            <span
+                              className={`text-[10px] font-mono font-bold px-2 py-0.5 border ${
+                                getOrderChannelMeta(selectedOrder.payment_provider).badgeClass
+                              }`}
+                            >
+                              {getOrderChannelMeta(selectedOrder.payment_provider).label}
+                            </span>
+                          </div>
                           <p className="text-xs text-muted mt-0.5">
-                            Ref. Pembayaran:{" "}
+                            {(selectedOrder.payment_provider || "midtrans") === "midtrans"
+                              ? "Ref. Pembayaran:"
+                              : `No. Pesanan ${getOrderChannelMeta(selectedOrder.payment_provider).shortLabel}:`}{" "}
                             <span className="font-mono text-charcoal">
                               {selectedOrder.payment_reference_id || "—"}
                             </span>
@@ -894,17 +1050,19 @@ export function AdminDashboardClient({
                               <Printer className="w-3.5 h-3.5" />
                               <span>Cetak Label</span>
                             </button>
-                            <a
-                              href={`https://wa.me/${normalizeWaNumber(selectedOrder.customer_whatsapp)}?text=${encodeURIComponent(
-                                buildWhatsAppMessage(selectedOrder)
-                              )}`}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1.5 text-xs font-bold text-pine bg-turmeric/30 border border-pine px-2.5 py-1 hover:bg-turmeric/50"
-                            >
-                              <MessageCircle className="w-3.5 h-3.5" />
-                              Chat WhatsApp
-                            </a>
+                            {normalizeWaNumber(selectedOrder.customer_whatsapp).length >= 6 && (
+                              <a
+                                href={`https://wa.me/${normalizeWaNumber(selectedOrder.customer_whatsapp)}?text=${encodeURIComponent(
+                                  buildWhatsAppMessage(selectedOrder)
+                                )}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1.5 text-xs font-bold text-pine bg-turmeric/30 border border-pine px-2.5 py-1 hover:bg-turmeric/50"
+                              >
+                                <MessageCircle className="w-3.5 h-3.5" />
+                                Chat WhatsApp
+                              </a>
+                            )}
                           </div>
                         </div>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
@@ -1023,7 +1181,11 @@ export function AdminDashboardClient({
                                     ? "Google Drive"
                                     : item.photo_urls.length > 0
                                       ? `${item.photo_urls.length} File Terunggah`
-                                      : "Sudah Dibersihkan (> 7 Hari)"}
+                                      : ["pending_payment", "payment_received", "layout_design", "printing_stitching"].includes(
+                                          selectedOrder.order_status
+                                        )
+                                        ? "Belum Ada di Server (Bisa Tambah di Studio)"
+                                        : "Sudah Dibersihkan (> 7 Hari)"}
                                   )
                                 </span>
 
@@ -1133,28 +1295,30 @@ export function AdminDashboardClient({
                         );
                       })}
 
-                      {/* Aksi Cepat Konfirmasi Pembayaran Midtrans */}
+                      {/* Aksi Cepat Konfirmasi Pembayaran */}
                       {selectedOrder.payment_status === "pending_payment" && (
                         <div className="bg-turmeric/15 border border-pine/25 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                           <div className="space-y-0.5">
                             <p className="text-xs font-bold uppercase tracking-wider text-pine">
-                              Konfirmasi Pembayaran Midtrans
+                              Konfirmasi Pembayaran
                             </p>
                             <p className="text-xs text-charcoal/85">
-                              Sudah menerima konfirmasi pembayaran lunas di Midtrans untuk{" "}
+                              Sudah menerima konfirmasi pembayaran lunas untuk{" "}
                               <strong>{selectedOrder.customer_name}</strong>? Klik sekali untuk verifikasi &amp; mulai antrean.
                             </p>
                           </div>
                           <div className="flex flex-wrap gap-2 shrink-0">
-                            <button
-                              type="button"
-                              onClick={handleSyncMidtrans}
-                              disabled={saving}
-                              className="editorial-btn-secondary inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 text-xs rounded-sm disabled:opacity-60 cursor-pointer"
-                            >
-                              <RefreshCw className={`w-3.5 h-3.5 ${saving ? "animate-spin" : ""}`} />
-                              Cek Status Midtrans
-                            </button>
+                            {(selectedOrder.payment_provider || "midtrans") === "midtrans" && (
+                              <button
+                                type="button"
+                                onClick={handleSyncMidtrans}
+                                disabled={saving}
+                                className="editorial-btn-secondary inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 text-xs rounded-sm disabled:opacity-60 cursor-pointer"
+                              >
+                                <RefreshCw className={`w-3.5 h-3.5 ${saving ? "animate-spin" : ""}`} />
+                                Cek Status Midtrans
+                              </button>
+                            )}
                             <button
                               type="button"
                               onClick={() => setConfirmAction("mark_paid")}
@@ -1166,7 +1330,7 @@ export function AdminDashboardClient({
                               ) : (
                                 <CheckCircle2 className="w-4 h-4" />
                               )}
-                              Tandai Lunas (Midtrans)
+                              Tandai Lunas
                             </button>
                           </div>
                         </div>
@@ -1193,7 +1357,7 @@ export function AdminDashboardClient({
                           />
 
                           <AdminDropdown
-                            label="Status Pembayaran (Midtrans)"
+                            label="Status Pembayaran"
                             value={editPaymentStatus}
                             options={ALL_PAYMENT_STATUSES.map((st) => ({
                               value: st,
@@ -1448,6 +1612,12 @@ export function AdminDashboardClient({
           </div>
         </div>
       )}
+      <AdminManualOrderModal
+        open={manualOrderOpen}
+        products={initialProducts}
+        onClose={() => setManualOrderOpen(false)}
+        onCreated={handleManualOrderCreated}
+      />
     </>
   );
 }

@@ -2,6 +2,7 @@ import type {
   CoverColorId,
   CoverImageStyle,
   LayoutThemeId,
+  OrderChannelId,
   OrderStatus,
   PageCount,
   PaymentStatus,
@@ -351,7 +352,7 @@ export const PAYMENT_STATUS_META: Record<
     badgeClass: "bg-turmeric/20 text-pine border-turmeric",
   },
   paid: {
-    label: "Lunas (Midtrans)",
+    label: "Lunas",
     badgeClass: "bg-pine text-ivory border-pine",
   },
   expired: {
@@ -397,6 +398,90 @@ export const ORDER_STATUS_META: Record<
     badgeClass: "bg-red-100 text-red-900 border-red-400",
   },
 };
+
+export interface OrderChannelOption {
+  id: OrderChannelId;
+  label: string;
+  shortLabel: string;
+  badgeClass: string;
+  placeholderRef: string;
+  isMarketplace: boolean;
+}
+
+export const ORDER_CHANNELS: OrderChannelOption[] = [
+  {
+    id: "midtrans",
+    label: "Website (Midtrans)",
+    shortLabel: "Website",
+    badgeClass: "bg-offwhite text-pine border-pine/30",
+    placeholderRef: "KLP-...",
+    isMarketplace: false,
+  },
+  {
+    id: "shopee",
+    label: "Shopee",
+    shortLabel: "Shopee",
+    badgeClass: "bg-orange-50 text-orange-800 border-orange-300",
+    placeholderRef: "Contoh: 261204A8X9K2P",
+    isMarketplace: true,
+  },
+  {
+    id: "tokopedia",
+    label: "Tokopedia",
+    shortLabel: "Tokopedia",
+    badgeClass: "bg-emerald-50 text-emerald-800 border-emerald-300",
+    placeholderRef: "Contoh: INV/20261204/MPL/...",
+    isMarketplace: true,
+  },
+  {
+    id: "tiktok_shop",
+    label: "TikTok Shop",
+    shortLabel: "TikTok Shop",
+    badgeClass: "bg-charcoal text-ivory border-charcoal",
+    placeholderRef: "Contoh: 577123456789012",
+    isMarketplace: true,
+  },
+  {
+    id: "whatsapp",
+    label: "WhatsApp / DM",
+    shortLabel: "WhatsApp",
+    badgeClass: "bg-turmeric/25 text-pine border-pine/40",
+    placeholderRef: "Opsional (mis. WA-0412)",
+    isMarketplace: false,
+  },
+  {
+    id: "offline",
+    label: "Offline / Langsung",
+    shortLabel: "Offline",
+    badgeClass: "bg-ivory text-charcoal border-charcoal/30",
+    placeholderRef: "Opsional (mis. POPUP-01)",
+    isMarketplace: false,
+  },
+];
+
+export const MANUAL_ORDER_CHANNELS: OrderChannelOption[] = ORDER_CHANNELS.filter(
+  (c) => c.id !== "midtrans"
+);
+
+export function getOrderChannelMeta(
+  provider?: string | null
+): OrderChannelOption {
+  const clean = (provider ?? "midtrans").trim().toLowerCase();
+  const found = ORDER_CHANNELS.find((c) => c.id === clean);
+  if (found) return found;
+  return {
+    id: "offline",
+    label: clean
+      .split(/[_-]+/)
+      .filter(Boolean)
+      .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+      .join(" "),
+    shortLabel: clean.toUpperCase(),
+    badgeClass: "bg-ivory text-charcoal border-charcoal/30",
+    placeholderRef: "Nomor referensi",
+    isMarketplace: false,
+  };
+}
 
 export function formatIDR(amount: number): string {
   return new Intl.NumberFormat("id-ID", {

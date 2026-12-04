@@ -3,6 +3,7 @@ import Link from "next/link";
 import { MapPin, BookOpen } from "lucide-react";
 import { BrandLogo } from "./BrandLogo";
 import { AnchorLink } from "./AnchorLink";
+import { NavButton } from "./NavButton";
 
 function InstagramIcon({ className = "w-4 h-4" }: { className?: string }) {
   return (
@@ -67,9 +68,14 @@ export function Footer() {
                 </AnchorLink>
               </li>
               <li>
-                <Link href="/order" className="hover:text-turmeric transition-colors">
+                <NavButton
+                  href="/order"
+                  trackSource="footer"
+                  loadingLabel="Membuka..."
+                  className="hover:text-turmeric transition-colors inline-flex items-center gap-1.5"
+                >
                   Form Pemesanan Custom
-                </Link>
+                </NavButton>
               </li>
               <li>
                 <Link href="/track" className="hover:text-turmeric transition-colors">

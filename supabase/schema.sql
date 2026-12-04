@@ -193,6 +193,13 @@ CREATE POLICY "Admins can update orders"
   USING (true)
   WITH CHECK (true);
 
+DROP POLICY IF EXISTS "Admins can insert orders" ON public.orders;
+CREATE POLICY "Admins can insert orders"
+  ON public.orders
+  FOR INSERT
+  TO authenticated
+  WITH CHECK (true);
+
 -- ORDER_ITEMS: Admin terautentikasi dapat melihat & mengelola semua item pesanan
 DROP POLICY IF EXISTS "Admins can view all order_items" ON public.order_items;
 CREATE POLICY "Admins can view all order_items"
@@ -207,6 +214,13 @@ CREATE POLICY "Admins can update order_items"
   FOR UPDATE
   TO authenticated
   USING (true)
+  WITH CHECK (true);
+
+DROP POLICY IF EXISTS "Admins can insert order_items" ON public.order_items;
+CREATE POLICY "Admins can insert order_items"
+  ON public.order_items
+  FOR INSERT
+  TO authenticated
   WITH CHECK (true);
 
 -- ============================================================================
@@ -404,3 +418,30 @@ ON CONFLICT (slug) DO UPDATE SET
   badge = EXCLUDED.badge,
   description = EXCLUDED.description,
   sort_order = EXCLUDED.sort_order;
+
+-- ============================================================================
+-- 10. TABEL ANALYTICS_EVENTS (Kunjungan Halaman & Klik CTA "Pesan Sekarang")
+-- ============================================================================
+CREATE TABLE IF NOT EXISTS public.analytics_events (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  event_type TEXT NOT NULL CHECK (event_type IN ('page_view', 'order_cta_click')),
+  path TEXT NOT NULL DEFAULT '/',
+  source TEXT,
+  visitor_id TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_analytics_events_created_at
+  ON public.analytics_events (created_at DESC);
+
+CREATE INDEX IF NOT EXISTS idx_analytics_events_type_created
+  ON public.analytics_events (event_type, created_at DESC);
+
+ALTER TABLE public.analytics_events ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "Admins can view analytics events" ON public.analytics_events;
+CREATE POLICY "Admins can view analytics events"
+  ON public.analytics_events
+  FOR SELECT
+  TO authenticated
+  USING (true);
