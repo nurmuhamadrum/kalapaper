@@ -14,6 +14,9 @@ export const CTA_SOURCE_LABELS: Record<string, string> = {
   bottom_cta: "Banner Bawah Beranda",
   blog: "Artikel & Jurnal",
   footer: "Footer",
+  marketplace_shopee: "Marketplace: Shopee",
+  marketplace_tokopedia: "Marketplace: Tokopedia",
+  marketplace_tiktok_shop: "Marketplace: TikTok Shop",
   other: "Tautan Lainnya",
 };
 

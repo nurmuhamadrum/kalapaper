@@ -4,6 +4,7 @@ import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { CatalogSection } from "@/components/CatalogSection";
 import { HeroProcessVideo } from "@/components/HeroProcessVideo";
+import { MarketplaceLinks } from "@/components/MarketplaceLinks";
 import { NavButton } from "@/components/NavButton";
 import { GalleryLightboxGrid } from "@/components/GalleryLightboxGrid";
 import { HashScrollHandler } from "@/components/HashScrollHandler";
@@ -152,8 +153,13 @@ export default async function HomePage() {
                 </div>
 
                 <p className="text-xs text-muted pt-1">
-                  Gratis ongkir seluruh Indonesia · Pre-Order 2–3 hari kerja · Pembayaran via Midtrans
+                  <strong className="text-pine font-semibold">
+                    Gratis ongkir seluruh Indonesia khusus order via website
+                  </strong>{" "}
+                  · Pre-Order 2–3 hari kerja · Pembayaran via Midtrans
                 </p>
+
+                <MarketplaceLinks variant="hero" />
               </div>
 
               {/* Right Showcase Column */}
@@ -179,6 +185,11 @@ export default async function HomePage() {
             SECTION: KATALOG PRODUK (LANGSUNG DI BAWAH HERO)
            ================================================================ */}
         <CatalogSection products={products} />
+
+        {/* ================================================================
+            SECTION: ENTRYPOINT MARKETPLACE + KEUNGGULAN GRATIS ONGKIR WEBSITE
+           ================================================================ */}
+        <MarketplaceLinks variant="banner" />
 
         {/* ================================================================
             SECTION: ALUR PEMESANAN RINGKAS (1 BARIS INLINE)

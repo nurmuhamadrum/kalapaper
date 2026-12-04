@@ -3,6 +3,7 @@ import Link from "next/link";
 import { MapPin, BookOpen } from "lucide-react";
 import { BrandLogo } from "./BrandLogo";
 import { AnchorLink } from "./AnchorLink";
+import { MarketplaceLinks } from "./MarketplaceLinks";
 import { NavButton } from "./NavButton";
 
 function InstagramIcon({ className = "w-4 h-4" }: { className?: string }) {
@@ -88,6 +89,7 @@ export function Footer() {
                 </Link>
               </li>
             </ul>
+            <MarketplaceLinks variant="footer" />
           </div>
 
           {/* Colophon Box */}
