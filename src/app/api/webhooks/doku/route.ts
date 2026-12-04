@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import {
-  normalizeMidtransPaymentStatus,
-  verifyMidtransWebhookSignature,
-  type MidtransWebhookPayload,
-} from "@/lib/midtrans";
+  normalizeDokuPaymentStatus,
+  verifyDokuWebhookSignature,
+  type DokuWebhookPayload,
+} from "@/lib/doku";
 import {
   createAdminSupabaseClient,
   isSupabaseServerConfigured,
@@ -11,69 +11,68 @@ import {
 import type { OrderStatus } from "@/types/database";
 
 /**
- * POST /api/webhooks/midtrans
- * Menerima HTTP Notification dari Midtrans (settlement / capture / pending / expire / deny / cancel),
- * memverifikasi `signature_key` SHA-512 resmi Midtrans, lalu memperbarui `payment_status`
- * dan `order_status` di tabel `public.orders` Supabase secara otomatis.
+ * POST /api/webhooks/doku
+ * Menerima HTTP Notification dari DOKU Checkout, memverifikasi header `Signature`
+ * (HMAC-SHA256 + SHA-256 Digest raw body) serta kesesuaian nominal `order.amount`,
+ * lalu memperbarui `payment_status` & `order_status` di tabel `public.orders`.
  */
 export async function POST(request: NextRequest) {
   try {
-    let payload: MidtransWebhookPayload;
-    try {
-      payload = (await request.json()) as MidtransWebhookPayload;
-    } catch {
-      return NextResponse.json({ error: "Invalid JSON payload." }, { status: 400 });
+    const rawBody = await request.text();
+    if (!rawBody) {
+      return NextResponse.json({ error: "Empty request body." }, { status: 400 });
     }
 
-    const orderCode = payload.order_id?.trim().toUpperCase();
-    const statusCode = payload.status_code ? String(payload.status_code) : "";
-    const grossAmount = payload.gross_amount ? String(payload.gross_amount) : "";
+    const clientId = request.headers.get("client-id") ?? "";
+    const requestId = request.headers.get("request-id") ?? "";
+    const requestTimestamp = request.headers.get("request-timestamp") ?? "";
+    const incomingSignature =
+      request.headers.get("signature") ??
+      request.headers.get("x-signature") ??
+      "";
+    const requestTarget = request.nextUrl.pathname || "/api/webhooks/doku";
 
-    if (!orderCode || !statusCode || !grossAmount || !payload.transaction_status) {
-      return NextResponse.json(
-        {
-          error:
-            "Payload notifikasi Midtrans tidak lengkap (wajib order_id, status_code, gross_amount, transaction_status).",
-        },
-        { status: 400 }
-      );
-    }
-
-    const isVerified = verifyMidtransWebhookSignature({
-      orderId: orderCode,
-      statusCode,
-      grossAmount,
-      signatureKey: payload.signature_key,
+    const isVerified = verifyDokuWebhookSignature({
+      clientId,
+      requestId,
+      requestTimestamp,
+      requestTarget,
+      rawBody,
+      incomingSignature,
     });
 
     if (!isVerified) {
       return NextResponse.json(
-        { error: "Invalid Midtrans webhook signature_key." },
+        { error: "Invalid DOKU webhook signature." },
         { status: 401 }
       );
     }
 
-    const paymentStatus = normalizeMidtransPaymentStatus(
-      payload.transaction_status,
-      payload.fraud_status
-    );
+    let payload: DokuWebhookPayload;
+    try {
+      payload = JSON.parse(rawBody) as DokuWebhookPayload;
+    } catch {
+      return NextResponse.json({ error: "Invalid JSON payload." }, { status: 400 });
+    }
 
-    if (!paymentStatus) {
+    const orderCode = payload.order?.invoice_number?.trim().toUpperCase();
+    const rawStatus = payload.transaction?.status?.trim();
+    const reportedAmountRaw = payload.order?.amount;
+
+    if (!orderCode || !rawStatus) {
       return NextResponse.json(
-        {
-          received: true,
-          ignored: true,
-          transaction_status: payload.transaction_status,
-        },
-        { status: 200 }
+        { error: "Payload notifikasi DOKU tidak lengkap." },
+        { status: 400 }
       );
     }
+
+    const paymentStatus = normalizeDokuPaymentStatus(rawStatus);
 
     if (!isSupabaseServerConfigured() || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
       return NextResponse.json(
         {
           received: true,
-          warning: "Supabase service role belum dikonfigurasi; status tidak ditulis ke DB.",
+          warning: "Supabase service role belum dikonfigurasi.",
           parsed: { orderCode, paymentStatus },
         },
         { status: 200 }
@@ -88,7 +87,7 @@ export async function POST(request: NextRequest) {
       .maybeSingle();
 
     if (fetchError) {
-      console.error("[Midtrans Webhook] Database lookup error:", fetchError);
+      console.error("[DOKU Webhook] Database lookup error:", fetchError);
       return NextResponse.json(
         { error: "Gagal mengambil data pesanan dari database." },
         { status: 500 }
@@ -102,13 +101,14 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const reportedAmount = Math.round(Number(grossAmount));
+    const reportedAmount = Math.round(Number(reportedAmountRaw));
     if (
       paymentStatus === "paid" &&
+      reportedAmountRaw !== undefined &&
       (!Number.isFinite(reportedAmount) ||
         reportedAmount !== existingOrder.total_amount)
     ) {
-      console.error("[Midtrans Webhook] Amount mismatch:", {
+      console.error("[DOKU Webhook] Amount mismatch:", {
         orderCode,
         reportedAmount,
         expectedAmount: existingOrder.total_amount,
@@ -119,7 +119,6 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Tentukan pembaruan order_status tanpa menimpa progres produksi yang sudah berjalan
     let nextOrderStatus: OrderStatus = existingOrder.order_status as OrderStatus;
     if (paymentStatus === "paid") {
       if (
@@ -135,17 +134,17 @@ export async function POST(request: NextRequest) {
     }
 
     const updateFields: Record<string, unknown> = {
-      payment_provider: "midtrans",
+      payment_provider: "doku",
       payment_status: paymentStatus,
       order_status: nextOrderStatus,
     };
 
-    if (payload.transaction_id) {
-      updateFields.payment_reference_id = payload.transaction_id;
+    if (payload.transaction?.original_request_id) {
+      updateFields.payment_reference_id = payload.transaction.original_request_id;
     }
 
     if (paymentStatus === "paid") {
-      updateFields.paid_at = payload.settlement_time || new Date().toISOString();
+      updateFields.paid_at = payload.transaction?.date || new Date().toISOString();
     }
 
     const { error: updateError } = await supabaseAdmin
@@ -154,7 +153,7 @@ export async function POST(request: NextRequest) {
       .eq("id", existingOrder.id);
 
     if (updateError) {
-      console.error("[Midtrans Webhook] Update error:", updateError);
+      console.error("[DOKU Webhook] Update error:", updateError);
       return NextResponse.json(
         { error: "Gagal memperbarui status pesanan." },
         { status: 500 }
@@ -168,9 +167,9 @@ export async function POST(request: NextRequest) {
       order_status: nextOrderStatus,
     });
   } catch (error) {
-    console.error("[Midtrans Webhook] Unexpected error:", error);
+    console.error("[DOKU Webhook] Unexpected error:", error);
     return NextResponse.json(
-      { error: "Internal server error while handling Midtrans webhook." },
+      { error: "Internal server error while handling DOKU webhook." },
       { status: 500 }
     );
   }

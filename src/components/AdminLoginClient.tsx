@@ -72,7 +72,7 @@ export function AdminLoginClient() {
               Masuk Admin Bengkel
             </h1>
             <p className="text-xs text-muted">
-              Kelola pesanan masuk, status pembayaran Midtrans, dan unduhan foto pelanggan.
+              Kelola pesanan masuk, status pembayaran DOKU, dan unduhan foto pelanggan.
             </p>
           </div>
 

@@ -7,9 +7,9 @@ import {
   resolveProductKind,
 } from "@/lib/catalog";
 import {
-  buildMidtransSnapPayload,
-  createMidtransSnapTransaction,
-} from "@/lib/midtrans";
+  buildDokuCheckoutPayload,
+  createDokuCheckoutSession,
+} from "@/lib/doku";
 import {
   createAdminSupabaseClient,
   isSupabaseServerConfigured,
@@ -61,7 +61,6 @@ export async function POST(request: NextRequest) {
         ? createAdminSupabaseClient()
         : null;
 
-    // 1. Resolve produk dari database jika productId / productSlug dikirim
     type MatchedCatalogProduct = {
       id: string;
       slug: string;
@@ -167,7 +166,6 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    // Validasi data pemesan
     const customerName = body.customerName?.trim();
     const customerEmail = body.customerEmail?.trim();
     const customerWhatsapp = body.customerWhatsapp?.trim();
@@ -196,7 +194,7 @@ export async function POST(request: NextRequest) {
 
     const quantity = Math.max(1, Math.min(20, Number(body.quantity) || 1));
     const unitPrice = matchedCatalogProduct?.price_idr ?? variant?.price ?? 0;
-    const totalAmount = unitPrice * quantity; // Gratis ongkir seluruh Indonesia (Rp 0)
+    const totalAmount = unitPrice * quantity; // Gratis ongkir seluruh Indonesia khusus website
 
     const appUrl =
       process.env.NEXT_APP_URL ||
@@ -236,7 +234,7 @@ export async function POST(request: NextRequest) {
           customer_whatsapp: customerWhatsapp,
           shipping_address: shippingAddress,
           total_amount: resolvedTotal,
-          payment_provider: "midtrans",
+          payment_provider: "doku",
           payment_status: "pending_payment",
           order_status: "pending_payment",
         })
@@ -244,7 +242,7 @@ export async function POST(request: NextRequest) {
         .single();
 
       if (orderError || !createdOrder) {
-        console.error("[Checkout] Failed to insert order:", orderError);
+        console.error("[DOKU Checkout] Failed to insert order:", orderError);
         return NextResponse.json(
           {
             error: "Pesanan belum berhasil disimpan saat ini. Silakan coba beberapa saat lagi.",
@@ -318,7 +316,10 @@ export async function POST(request: NextRequest) {
       }
 
       if (finalItemError) {
-        console.error("[Checkout] Failed to insert order_items, rolling back order:", finalItemError);
+        console.error(
+          "[DOKU Checkout] Failed to insert order_items, rolling back order:",
+          finalItemError
+        );
         await supabaseAdmin.from("orders").delete().eq("id", createdOrder.id);
         return NextResponse.json(
           {
@@ -328,35 +329,32 @@ export async function POST(request: NextRequest) {
         );
       }
 
-      // 2. Buat transaksi Snap di Midtrans
-      const snapPayload = buildMidtransSnapPayload({
+      // 2. Buat sesi pembayaran DOKU Checkout
+      const dokuPayload = buildDokuCheckoutPayload({
         orderCode,
-        amount: resolvedTotal,
-        itemSku:
-          matchedCatalogProduct?.slug || `KLP-${size}-${pageCount}`,
-        itemName:
+        productSlug: matchedCatalogProduct?.slug || `KLP-${size}-${pageCount}`,
+        productName:
           resolvedKind === "standard_goods"
             ? resolvedProductName
             : `${resolvedProductName} (${coverColorMeta.name})`,
-        unitPrice: resolvedUnitPrice,
         quantity,
-        customer: {
-          name: customerName,
-          email: customerEmail,
-          phone: customerWhatsapp,
-          address: shippingAddress,
-        },
+        unitPrice: resolvedUnitPrice,
+        totalAmount: resolvedTotal,
+        customerName,
+        customerEmail,
+        customerWhatsapp,
+        shippingAddress,
         appUrl,
       });
 
-      const midtransTx = await createMidtransSnapTransaction(snapPayload, appUrl);
+      const dokuSession = await createDokuCheckoutSession(dokuPayload, appUrl);
 
-      // 3. Simpan payment_reference_id (snap_token) & payment_url (redirect_url) ke orders
+      // 3. Simpan payment_reference_id & payment_url ke orders
       await supabaseAdmin
         .from("orders")
         .update({
-          payment_reference_id: midtransTx.referenceId,
-          payment_url: midtransTx.paymentUrl,
+          payment_reference_id: dokuSession.referenceId,
+          payment_url: dokuSession.paymentUrl,
         })
         .eq("id", createdOrder.id);
 
@@ -366,37 +364,34 @@ export async function POST(request: NextRequest) {
         order_id: orderId,
         order_code: orderCode,
         total_amount: resolvedTotal,
-        payment_provider: "midtrans",
-        payment_mode: midtransTx.mode,
-        snap_token: midtransTx.snapToken,
-        payment_reference_id: midtransTx.referenceId,
-        payment_url: midtransTx.paymentUrl,
+        payment_provider: "doku",
+        payment_mode: dokuSession.mode,
+        payment_reference_id: dokuSession.referenceId,
+        payment_url: dokuSession.paymentUrl,
       });
     }
 
     // Mode Preview Lokal (ketika Supabase belum dikonfigurasi di .env.local)
     const fallbackProductName =
       matchedCatalogProduct?.name ?? variant?.name ?? `Produk ${size}`;
-    const snapPayload = buildMidtransSnapPayload({
+    const dokuPayload = buildDokuCheckoutPayload({
       orderCode,
-      amount: totalAmount,
-      itemSku: matchedCatalogProduct?.slug || `KLP-${size}-${pageCount}`,
-      itemName:
+      productSlug: matchedCatalogProduct?.slug || `KLP-${size}-${pageCount}`,
+      productName:
         resolvedKind === "standard_goods"
           ? fallbackProductName
           : `${fallbackProductName} (${coverColorMeta.name})`,
-      unitPrice,
       quantity,
-      customer: {
-        name: customerName,
-        email: customerEmail,
-        phone: customerWhatsapp,
-        address: shippingAddress,
-      },
+      unitPrice,
+      totalAmount,
+      customerName,
+      customerEmail,
+      customerWhatsapp,
+      shippingAddress,
       appUrl,
     });
 
-    const midtransTx = await createMidtransSnapTransaction(snapPayload, appUrl);
+    const dokuSession = await createDokuCheckoutSession(dokuPayload, appUrl);
 
     return NextResponse.json({
       success: true,
@@ -405,14 +400,13 @@ export async function POST(request: NextRequest) {
       order_id: null,
       order_code: orderCode,
       total_amount: totalAmount,
-      payment_provider: "midtrans",
-      payment_mode: midtransTx.mode,
-      snap_token: midtransTx.snapToken,
-      payment_reference_id: midtransTx.referenceId,
-      payment_url: midtransTx.paymentUrl,
+      payment_provider: "doku",
+      payment_mode: dokuSession.mode,
+      payment_reference_id: dokuSession.referenceId,
+      payment_url: dokuSession.paymentUrl,
     });
   } catch (error) {
-    console.error("[Midtrans Checkout] Unexpected error:", error);
+    console.error("[DOKU Checkout] Unexpected error:", error);
     return NextResponse.json(
       {
         error:

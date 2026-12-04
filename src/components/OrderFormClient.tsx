@@ -64,8 +64,7 @@ interface CheckoutSuccessResponse {
   demo_mode?: boolean;
   order_code: string;
   total_amount: number;
-  payment_mode: "snap" | "preview";
-  snap_token?: string | null;
+  payment_mode: "checkout" | "preview";
   payment_reference_id: string;
   payment_url: string;
 }
@@ -431,12 +430,12 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
         uploadedPaths = await uploadPhotosToSupabase();
       }
 
-      setUploadProgressText("Menyimpan pesanan & menyiapkan tagihan Midtrans...");
+      setUploadProgressText("Menyimpan pesanan & menyiapkan halaman pembayaran DOKU...");
 
       const resolvedTitle =
         coverTitle.trim() || activeCatalogProduct?.name || activeVariant.name;
 
-      const response = await fetch("/api/checkout/midtrans", {
+      const response = await fetch("/api/checkout/doku", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -476,9 +475,9 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
         coverTitle: coverTitle.trim(),
       });
 
-      // Jika terhubung ke Midtrans Snap produksi/sandbox, langsung arahkan pelanggan ke halaman pembayaran Midtrans
-      if (result.payment_mode === "snap" && result.payment_url) {
-        setUploadProgressText("Mengarahkan ke halaman pembayaran Midtrans...");
+      // Jika terhubung ke DOKU Checkout produksi/sandbox, langsung arahkan pelanggan ke halaman pembayaran DOKU
+      if (result.payment_mode === "checkout" && result.payment_url) {
+        setUploadProgressText("Mengarahkan ke halaman pembayaran DOKU...");
         window.location.href = result.payment_url;
         return;
       }
@@ -505,7 +504,7 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
     }
   };
 
-  // Tampilan handoff saat mode preview lokal (MIDTRANS_SERVER_KEY belum dikonfigurasi)
+  // Tampilan handoff saat mode preview lokal (DOKU_CLIENT_ID / DOKU_SECRET_KEY belum dikonfigurasi)
   if (checkoutHandoff) {
     return (
       <div className="max-w-2xl mx-auto paper-card p-7 sm:p-10 space-y-6">
@@ -518,7 +517,7 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
               Pesanan Tercatat • Menunggu Pembayaran
             </p>
             <h2 className="font-serif text-2xl sm:text-3xl font-bold text-pine">
-              Siap Menuju Pembayaran Midtrans
+              Siap Menuju Pembayaran DOKU
             </h2>
           </div>
         </div>
@@ -576,7 +575,7 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
           </div>
           <div>
             <dt className="text-xs text-muted">Metode Pembayaran</dt>
-            <dd className="font-medium text-charcoal">Midtrans</dd>
+            <dd className="font-medium text-charcoal">DOKU Checkout</dd>
           </div>
         </dl>
 
@@ -1689,7 +1688,7 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
 
           <p className="text-[11px] text-muted text-center leading-relaxed">
             Pembayaran diproses aman melalui{" "}
-            <strong className="text-pine">Midtrans</strong> (QRIS, VA, E-Wallet) &amp;{" "}
+            <strong className="text-pine">DOKU</strong> (QRIS, VA, E-Wallet, Kartu) &amp;{" "}
             <strong className="text-pine">gratis ongkir seluruh Indonesia</strong>. Estimasi cetak
             &amp; jahit tangan 2–3 hari kerja.
           </p>

@@ -7,7 +7,7 @@ import { Footer } from "@/components/Footer";
 export const metadata: Metadata = {
   title: "Syarat & Ketentuan",
   description:
-    "Syarat dan ketentuan pemesanan custom photo zine, pembayaran Midtrans, estimasi pre-order 2–3 hari kerja, hak cipta foto, dan garansi produksi Kalapaper.",
+    "Syarat dan ketentuan pemesanan custom photo zine, pembayaran DOKU, estimasi pre-order 2–3 hari kerja, hak cipta foto, dan garansi produksi Kalapaper.",
   alternates: {
     canonical: "/terms",
   },
@@ -64,7 +64,7 @@ export default function TermsPage() {
                 </li>
                 <li>
                   Pembayaran diproses secara resmi melalui gerbang pembayaran{" "}
-                  <strong>Midtrans</strong> (QRIS, Virtual Account, atau E-Wallet). Pesanan baru
+                  <strong>DOKU</strong> (QRIS, Virtual Account, E-Wallet, atau Kartu). Pesanan baru
                   akan masuk antrean produksi setelah pembayaran berstatus lunas/terverifikasi.
                 </li>
                 <li>

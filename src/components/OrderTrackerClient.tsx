@@ -383,7 +383,7 @@ export function OrderTrackerClient() {
             <div className="bg-turmeric/15 border border-pine/25 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="space-y-1">
                 <p className="font-serif text-base font-bold text-pine">
-                  Menunggu Pembayaran Midtrans
+                  Menunggu Pembayaran DOKU
                 </p>
                 <p className="text-xs text-charcoal/80">
                   Total {formatIDR(order.total_amount)} — selesaikan pembayaran agar pesanan segera

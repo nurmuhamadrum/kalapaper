@@ -72,7 +72,7 @@ export function OrderSuccessClient() {
             coverTitle: fetchedOrder?.items[0]?.cover_title,
           });
 
-          // Jika baru kembali dari Midtrans dan status masih pending_payment,
+          // Jika baru kembali dari DOKU dan status masih pending_payment,
           // lakukan sinkronisasi ulang otomatis maksimal 2 kali (jeda 2.5 detik)
           if (fetchedOrder?.payment_status === "pending_payment" && attempt < 2) {
             retryTimer = setTimeout(() => {
@@ -126,7 +126,7 @@ export function OrderSuccessClient() {
           <div className="space-y-1">
             <p className="text-xs font-mono uppercase tracking-[0.2em] font-bold text-pine">
               {isPaid
-                ? "Pembayaran Terverifikasi • Midtrans"
+                ? "Pembayaran Terverifikasi • DOKU"
                 : "Konfirmasi Pesanan Kalapaper"}
             </p>
             <h1 className="font-serif text-2xl sm:text-3xl font-bold text-pine">
@@ -139,8 +139,8 @@ export function OrderSuccessClient() {
 
         <p className="text-sm text-charcoal/85 leading-relaxed">
           {isPaid
-            ? "Pembayaran Anda melalui Midtrans telah kami terima. Tim bengkel Kalapaper segera menata layout foto Anda dan memulai proses cetak serta jahit benang manual (PO 2–3 hari kerja)."
-            : "Jika Anda baru saja menyelesaikan pembayaran di Midtrans, status pembayaran akan diperbarui secara otomatis dalam beberapa detik. Simpan kode pesanan di bawah ini untuk memantau progres pengerjaan."}
+            ? "Pembayaran Anda melalui DOKU telah kami terima. Tim bengkel Kalapaper segera menata layout foto Anda dan memulai proses cetak serta jahit benang manual (PO 2–3 hari kerja)."
+            : "Jika Anda baru saja menyelesaikan pembayaran di DOKU, status pembayaran akan diperbarui secara otomatis dalam beberapa detik. Simpan kode pesanan di bawah ini untuk memantau progres pengerjaan."}
         </p>
 
         {/* Order Code Card */}
@@ -258,7 +258,7 @@ export function OrderSuccessClient() {
                   rel="noopener noreferrer"
                   className="editorial-btn-primary w-full inline-flex items-center justify-center gap-2 py-3 px-4 text-xs rounded-sm"
                 >
-                  Selesaikan Pembayaran di Midtrans
+                  Selesaikan Pembayaran di DOKU
                   <ExternalLink className="w-3.5 h-3.5" />
                 </a>
               </div>

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { syncOrderPaymentWithMidtrans } from "@/lib/midtrans-sync";
+import { syncOrderPaymentWithDoku } from "@/lib/doku-sync";
 import {
   createAdminSupabaseClient,
   createServerSupabaseClient,
@@ -9,7 +9,7 @@ import {
 
 /**
  * POST /api/admin/orders/[id]/sync
- * Menarik status pembayaran terbaru langsung dari Midtrans Core Status API
+ * Menarik status pembayaran terbaru langsung dari DOKU Check Status API
  * untuk pesanan tertentu dan memperbarui database bila sudah terbayar/kedaluwarsa.
  */
 export async function POST(
@@ -55,16 +55,16 @@ export async function POST(
       );
     }
 
-    const updatedOrder = await syncOrderPaymentWithMidtrans(order.order_code);
+    const updatedOrder = await syncOrderPaymentWithDoku(order.order_code);
 
     return NextResponse.json({
       synced: Boolean(updatedOrder),
       order: updatedOrder ?? order,
     });
   } catch (error) {
-    console.error("[Admin Sync Midtrans] Error:", error);
+    console.error("[Admin Sync DOKU] Error:", error);
     return NextResponse.json(
-      { error: "Gagal menyinkronkan status dengan Midtrans." },
+      { error: "Gagal menyinkronkan status dengan DOKU." },
       { status: 500 }
     );
   }

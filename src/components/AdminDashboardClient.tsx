@@ -182,7 +182,7 @@ export function AdminDashboardClient({
   const availableChannels = useMemo(() => {
     const counts = new Map<string, number>();
     for (const o of orders) {
-      const key = (o.payment_provider || "midtrans").trim().toLowerCase();
+      const key = (o.payment_provider || "doku").trim().toLowerCase();
       counts.set(key, (counts.get(key) ?? 0) + 1);
     }
     return Array.from(counts.entries()).map(([id, count]) => ({
@@ -209,7 +209,7 @@ export function AdminDashboardClient({
         return false;
       }
       if (channelFilter !== "all") {
-        const provider = (order.payment_provider || "midtrans").trim().toLowerCase();
+        const provider = (order.payment_provider || "doku").trim().toLowerCase();
         if (provider !== channelFilter) return false;
       }
       if (searchQuery.trim()) {
@@ -408,7 +408,7 @@ export function AdminDashboardClient({
       );
       setEditPaymentStatus(updated.payment_status);
       setEditOrderStatus(updated.order_status);
-      setSaveFeedback("Pembayaran Midtrans ditandai Lunas & status menjadi Pembayaran Diterima.");
+      setSaveFeedback("Pembayaran ditandai Lunas & status menjadi Pembayaran Diterima.");
     } catch (err) {
       setSaveFeedback(
         err instanceof Error ? err.message : "Gagal menandai lunas."
@@ -418,7 +418,7 @@ export function AdminDashboardClient({
     }
   };
 
-  const handleSyncMidtrans = async () => {
+  const handleSyncDoku = async () => {
     if (!selectedOrder) return;
     setSaving(true);
     setSaveFeedback(null);
@@ -429,7 +429,7 @@ export function AdminDashboardClient({
       });
       const data = await res.json();
       if (!res.ok) {
-        throw new Error(data.error || "Gagal menyinkronkan status Midtrans.");
+        throw new Error(data.error || "Gagal menyinkronkan status DOKU.");
       }
 
       const updated = data.order as Order;
@@ -440,12 +440,12 @@ export function AdminDashboardClient({
       setEditOrderStatus(updated.order_status);
       setSaveFeedback(
         data.synced
-          ? "Status berhasil disinkronkan dari Midtrans."
-          : "Status di Midtrans masih menunggu pembayaran pelanggan."
+          ? "Status berhasil disinkronkan dari DOKU."
+          : "Status di DOKU masih menunggu pembayaran pelanggan."
       );
     } catch (err) {
       setSaveFeedback(
-        err instanceof Error ? err.message : "Gagal sinkronisasi Midtrans."
+        err instanceof Error ? err.message : "Gagal sinkronisasi DOKU."
       );
     } finally {
       setSaving(false);
@@ -544,7 +544,7 @@ export function AdminDashboardClient({
 
     switch (order.order_status) {
       case "pending_payment":
-        return `Halo ${order.customer_name}, ini tim Kalapaper. Pesanan ${order.order_code} sedang menunggu konfirmasi pembayaran Midtrans. Cek statusnya di ${trackUrl} atau kabari kami jika butuh bantuan ya.`;
+        return `Halo ${order.customer_name}, ini tim Kalapaper. Pesanan ${order.order_code} sedang menunggu konfirmasi pembayaran. Cek statusnya di ${trackUrl} atau kabari kami jika butuh bantuan ya.`;
       case "payment_received":
         return `Halo ${order.customer_name}, pembayaran pesanan ${order.order_code} sudah kami terima. Pesananmu masuk antrean bengkel Kalapaper (estimasi 2–3 hari kerja).`;
       case "layout_design":
@@ -910,7 +910,9 @@ export function AdminDashboardClient({
                               <span className="font-mono text-sm font-extrabold text-pine">
                                 {order.order_code}
                               </span>
-                              {(order.payment_provider || "midtrans") !== "midtrans" && (
+                              {!["doku", "midtrans"].includes(
+                                (order.payment_provider || "doku").toLowerCase()
+                              ) && (
                                 <span
                                   className={`text-[9px] font-mono font-bold px-1.5 py-0.5 border shrink-0 ${
                                     getOrderChannelMeta(order.payment_provider).badgeClass
@@ -997,7 +999,9 @@ export function AdminDashboardClient({
                             </span>
                           </div>
                           <p className="text-xs text-muted mt-0.5">
-                            {(selectedOrder.payment_provider || "midtrans") === "midtrans"
+                            {["doku", "midtrans"].includes(
+                              (selectedOrder.payment_provider || "doku").toLowerCase()
+                            )
                               ? "Ref. Pembayaran:"
                               : `No. Pesanan ${getOrderChannelMeta(selectedOrder.payment_provider).shortLabel}:`}{" "}
                             <span className="font-mono text-charcoal">
@@ -1308,15 +1312,15 @@ export function AdminDashboardClient({
                             </p>
                           </div>
                           <div className="flex flex-wrap gap-2 shrink-0">
-                            {(selectedOrder.payment_provider || "midtrans") === "midtrans" && (
+                            {(selectedOrder.payment_provider || "doku") === "doku" && (
                               <button
                                 type="button"
-                                onClick={handleSyncMidtrans}
+                                onClick={handleSyncDoku}
                                 disabled={saving}
                                 className="editorial-btn-secondary inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 text-xs rounded-sm disabled:opacity-60 cursor-pointer"
                               >
                                 <RefreshCw className={`w-3.5 h-3.5 ${saving ? "animate-spin" : ""}`} />
-                                Cek Status Midtrans
+                                Cek Status DOKU
                               </button>
                             )}
                             <button
@@ -1481,7 +1485,7 @@ export function AdminDashboardClient({
               <>
                 Pastikan pembayaran sebesar{" "}
                 <strong>{formatIDR(selectedOrder.total_amount)}</strong> dari{" "}
-                <strong>{selectedOrder.customer_name}</strong> sudah benar-benar masuk di Midtrans.
+                <strong>{selectedOrder.customer_name}</strong> sudah benar-benar masuk sebelum menandai lunas.
                 Status pesanan akan langsung naik ke <strong>Pembayaran Diterima</strong>.
               </>
             ) : null

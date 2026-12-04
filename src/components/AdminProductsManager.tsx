@@ -246,7 +246,7 @@ export function AdminProductsManager({ initialProducts }: AdminProductsManagerPr
           </h2>
           <p className="text-xs text-muted mt-0.5">
             Setiap perubahan harga langsung tersinkron ke Landing Page (/), Form Order (/order),
-            dan tagihan Midtrans.
+            dan tagihan DOKU Checkout.
           </p>
         </div>
         <button

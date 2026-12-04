@@ -7,7 +7,7 @@ import { Footer } from "@/components/Footer";
 export const metadata: Metadata = {
   title: "Kebijakan Privasi",
   description:
-    "Kebijakan privasi Kalapaper terkait pengumpulan data pesanan, keamanan pembayaran Midtrans, serta penghapusan otomatis foto pelanggan setelah 7 hari.",
+    "Kebijakan privasi Kalapaper terkait pengumpulan data pesanan, keamanan pembayaran DOKU, serta penghapusan otomatis foto pelanggan setelah 7 hari.",
   alternates: {
     canonical: "/privacy",
   },
@@ -60,7 +60,7 @@ export default function PrivacyPage() {
                   pesanan.
                 </li>
                 <li>
-                  <strong>Data Transaksi</strong>: kode pesanan dan status pembayaran dari Midtrans
+                  <strong>Data Transaksi</strong>: kode pesanan dan status pembayaran dari DOKU
                   (kami tidak pernah menyimpan nomor kartu kredit atau PIN e-wallet Anda).
                 </li>
               </ul>
@@ -104,7 +104,7 @@ export default function PrivacyPage() {
                   terenkripsi.
                 </li>
                 <li>
-                  <strong>Midtrans</strong>: pemrosesan pembayaran digital (QRIS, Virtual Account,
+                  <strong>DOKU</strong>: pemrosesan pembayaran digital (QRIS, Virtual Account,
                   E-Wallet).
                 </li>
                 <li>

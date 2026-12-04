@@ -50,7 +50,7 @@ const GALLERY_ITEMS = [
 const FAQ_ITEMS = [
   {
     q: "Berapa lama proses cetak dan jahit tangan?",
-    a: "Estimasi pengerjaan Pre-Order adalah 2–3 hari kerja setelah pembayaran Midtrans terverifikasi, karena setiap eksemplar ditata, dicetak matte dua sisi, dilipat, dan dijahit benang manual satu per satu.",
+    a: "Estimasi pengerjaan Pre-Order adalah 2–3 hari kerja setelah pembayaran DOKU terverifikasi, karena setiap eksemplar ditata, dicetak matte dua sisi, dilipat, dan dijahit benang manual satu per satu.",
   },
   {
     q: "Berapa jumlah foto yang disarankan?",
@@ -156,7 +156,7 @@ export default async function HomePage() {
                   <strong className="text-pine font-semibold">
                     Gratis ongkir seluruh Indonesia khusus order via website
                   </strong>{" "}
-                  · Pre-Order 2–3 hari kerja · Pembayaran via Midtrans
+                  · Pre-Order 2–3 hari kerja · Pembayaran via DOKU
                 </p>
 
                 <MarketplaceLinks variant="hero" />
@@ -216,7 +216,7 @@ export default async function HomePage() {
                 </li>
                 <li className="flex items-baseline gap-2.5">
                   <span className="font-mono text-xs text-pine font-bold">03</span>
-                  <span>Bayar lewat Midtrans, lalu kami cetak, jahit, dan kirim 2–3 hari kerja.</span>
+                  <span>Bayar lewat DOKU, lalu kami cetak, jahit, dan kirim 2–3 hari kerja.</span>
                 </li>
               </ol>
             </div>

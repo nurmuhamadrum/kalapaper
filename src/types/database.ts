@@ -25,6 +25,7 @@ export type LayoutThemeId =
 export type PaymentStatus = "pending_payment" | "paid" | "expired" | "failed";
 
 export type OrderChannelId =
+  | "doku"
   | "midtrans"
   | "shopee"
   | "tokopedia"

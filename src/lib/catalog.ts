@@ -309,7 +309,7 @@ export const ORDER_STATUS_STEPS: Array<{
     key: "pending_payment",
     label: "Menunggu Pembayaran",
     shortLabel: "Menunggu Bayar",
-    description: "Pesanan tercatat. Selesaikan pembayaran via Midtrans agar segera masuk antrean.",
+    description: "Pesanan tercatat. Selesaikan pembayaran via DOKU agar segera masuk antrean.",
   },
   {
     key: "payment_received",
@@ -410,6 +410,14 @@ export interface OrderChannelOption {
 
 export const ORDER_CHANNELS: OrderChannelOption[] = [
   {
+    id: "doku",
+    label: "Website (DOKU)",
+    shortLabel: "Website",
+    badgeClass: "bg-offwhite text-pine border-pine/30",
+    placeholderRef: "KLP-...",
+    isMarketplace: false,
+  },
+  {
     id: "midtrans",
     label: "Website (Midtrans)",
     shortLabel: "Website",
@@ -460,13 +468,13 @@ export const ORDER_CHANNELS: OrderChannelOption[] = [
 ];
 
 export const MANUAL_ORDER_CHANNELS: OrderChannelOption[] = ORDER_CHANNELS.filter(
-  (c) => c.id !== "midtrans"
+  (c) => c.id !== "doku" && c.id !== "midtrans"
 );
 
 export function getOrderChannelMeta(
   provider?: string | null
 ): OrderChannelOption {
-  const clean = (provider ?? "midtrans").trim().toLowerCase();
+  const clean = (provider ?? "doku").trim().toLowerCase();
   const found = ORDER_CHANNELS.find((c) => c.id === clean);
   if (found) return found;
   return {

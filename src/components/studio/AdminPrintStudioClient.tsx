@@ -1418,7 +1418,9 @@ export function AdminPrintStudioClient({
 
   const orderStatusMeta = ORDER_STATUS_META[orderStatus];
   const orderChannelMeta = getOrderChannelMeta(order.payment_provider);
-  const isExternalChannel = (order.payment_provider || "midtrans") !== "midtrans";
+  const isExternalChannel = !["doku", "midtrans"].includes(
+    (order.payment_provider || "doku").toLowerCase()
+  );
 
   return (
     <>

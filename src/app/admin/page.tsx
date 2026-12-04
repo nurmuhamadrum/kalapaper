@@ -17,7 +17,7 @@ import type { AnalyticsEventRow, Order, Product } from "@/types/database";
 export const metadata: Metadata = {
   title: "Admin Dashboard Bengkel",
   description:
-    "Dashboard admin Kalapaper untuk memantau pesanan, pembayaran Midtrans, unduhan foto, dan status produksi.",
+    "Dashboard admin Kalapaper untuk memantau pesanan, pembayaran DOKU, unduhan foto, dan status produksi.",
   robots: {
     index: false,
     follow: false,
@@ -60,7 +60,7 @@ export default async function AdminDashboardPage({
               <li>
                 Salin <code className="font-mono font-bold">.env.example</code> menjadi{" "}
                 <code className="font-mono font-bold">.env.local</code> dan isi kredensial
-                Supabase &amp; Midtrans.
+                Supabase &amp; DOKU.
               </li>
               <li>
                 Jalankan seluruh query di{" "}
