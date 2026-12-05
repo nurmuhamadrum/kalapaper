@@ -28,6 +28,8 @@ CREATE TABLE IF NOT EXISTS public.products (
   badge TEXT,
   description TEXT NOT NULL,
   is_active BOOLEAN NOT NULL DEFAULT true,
+  is_out_of_stock BOOLEAN NOT NULL DEFAULT false,
+  available_colors JSONB DEFAULT NULL,
   sort_order INTEGER NOT NULL DEFAULT 0,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
@@ -103,7 +105,7 @@ CREATE TABLE IF NOT EXISTS public.order_items (
   size TEXT NOT NULL,
   page_count INTEGER NOT NULL CHECK (page_count >= 0),
   cover_color TEXT NOT NULL CHECK (
-    cover_color IN ('kuning', 'biru', 'hijau', 'merah_muda')
+    length(trim(cover_color)) > 0
   ),
   cover_image_style TEXT NOT NULL DEFAULT 'none' CHECK (
     cover_image_style IN ('none', 'framed', 'full')

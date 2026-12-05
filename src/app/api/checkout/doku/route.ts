@@ -1,9 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import {
-  COVER_COLORS,
   LAYOUT_THEMES,
   VARIANT_PRICING,
   getCoverColorMeta,
+  isProductEffectivelyOutOfStock,
+  resolveProductColors,
   resolveProductKind,
 } from "@/lib/catalog";
 import {
@@ -22,6 +23,7 @@ import type {
   PageCount,
   PhotoSource,
   PrintColorMode,
+  ProductColorOption,
   ZineSize,
 } from "@/types/database";
 
@@ -70,6 +72,8 @@ export async function POST(request: NextRequest) {
       page_count: number;
       price_idr: number;
       product_kind?: "custom_photo_zine" | "custom_cover_only" | "standard_goods";
+      is_out_of_stock?: boolean;
+      available_colors?: ProductColorOption[] | null;
     };
 
     const resolveCatalogProduct = async (): Promise<MatchedCatalogProduct | null> => {
@@ -101,15 +105,29 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const coverColor = body.coverColor ?? "kuning";
-    if (
-      resolvedKind !== "standard_goods" &&
-      !COVER_COLORS.some((c) => c.id === coverColor)
-    ) {
+    if (matchedCatalogProduct && isProductEffectivelyOutOfStock(matchedCatalogProduct)) {
       return NextResponse.json(
-        { error: "Pilihan warna cover tidak valid." },
+        { error: "Maaf, stok produk ini sedang habis. Silakan pilih produk lain yang tersedia." },
         { status: 400 }
       );
+    }
+
+    const productColors = resolveProductColors(matchedCatalogProduct);
+    const coverColor = String(body.coverColor ?? productColors[0]?.id ?? "kuning").trim();
+    if (resolvedKind !== "standard_goods") {
+      const matchedColor = productColors.find((c) => c.id === coverColor);
+      if (!matchedColor) {
+        return NextResponse.json(
+          { error: "Pilihan warna cover tidak tersedia untuk produk ini." },
+          { status: 400 }
+        );
+      }
+      if (matchedColor.in_stock === false) {
+        return NextResponse.json(
+          { error: `Maaf, stok warna cover "${matchedColor.name}" sedang habis. Silakan pilih warna lain.` },
+          { status: 400 }
+        );
+      }
     }
 
     const layoutTheme = body.layoutTheme ?? "minimalist_editorial";
@@ -211,7 +229,7 @@ export async function POST(request: NextRequest) {
           ? requestOrigin
           : vercelUrl || envAppUrl || requestOrigin || "http://localhost:3000";
 
-    const coverColorMeta = getCoverColorMeta(coverColor);
+    const coverColorMeta = getCoverColorMeta(coverColor, productColors);
 
     let orderId: string | null = null;
     let orderCode = generateFallbackOrderCode();

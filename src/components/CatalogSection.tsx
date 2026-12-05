@@ -4,11 +4,14 @@ import React, { useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, BookOpen, Eye, Layers, Search, X } from "lucide-react";
 import { BlurImage } from "@/components/BlurImage";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { NavButton } from "@/components/NavButton";
 import {
-  COVER_COLORS,
+  BUILT_IN_COVER_COLOR_IDS,
   formatIDR,
   getProductCategoryLabel,
+  isProductEffectivelyOutOfStock,
+  resolveProductColors,
   resolveProductKind,
 } from "@/lib/catalog";
 import type { CoverColorId, Product } from "@/types/database";
@@ -38,11 +41,12 @@ function getCatalogBookImage(
   if (viewMode === "full") {
     return `/images/catalog/${prefix}-cover-full.jpg`;
   }
+  const safeColor = BUILT_IN_COVER_COLOR_IDS.has(color) ? color : "kuning";
   if (viewMode === "open") {
-    return `/images/catalog/${prefix}-open-${color}.jpg`;
+    return `/images/catalog/${prefix}-open-${safeColor}.jpg`;
   }
   const thickness = pageCount >= 32 ? 32 : 24;
-  return `/images/catalog/${prefix}-${thickness}-${color}-v2.jpg`;
+  return `/images/catalog/${prefix}-${thickness}-${safeColor}-v2.jpg`;
 }
 
 function getDimensionShort(product: Product): string {
@@ -55,38 +59,64 @@ function getDimensionShort(product: Product): string {
 function CatalogProductCard({
   product,
   index,
+  onNotifyOutOfStock,
 }: {
   product: Product;
   index: number;
+  onNotifyOutOfStock: (info: { productName: string; colorName?: string }) => void;
 }) {
-  const [selectedColor, setSelectedColor] = useState<CoverColorId>(
-    DEFAULT_CARD_COLORS[index % DEFAULT_CARD_COLORS.length]
+  const productColors = useMemo(() => resolveProductColors(product), [product]);
+  const isOutOfStock = useMemo(
+    () => isProductEffectivelyOutOfStock(product),
+    [product]
   );
+
+  const [selectedColor, setSelectedColor] = useState<CoverColorId>(() => {
+    const preferred = DEFAULT_CARD_COLORS[index % DEFAULT_CARD_COLORS.length];
+    const matchedPreferred = productColors.find(
+      (c) => c.id === preferred && c.in_stock !== false
+    );
+    if (matchedPreferred) return matchedPreferred.id;
+    const firstAvailable = productColors.find((c) => c.in_stock !== false);
+    return firstAvailable?.id ?? productColors[0]?.id ?? "kuning";
+  });
   const [viewMode, setViewMode] = useState<"cover" | "open" | "full">("cover");
   const [isDescOpen, setIsDescOpen] = useState(false);
 
   const kind = resolveProductKind(product);
   const isZine = kind === "custom_photo_zine";
-  const hasCustomImage = Boolean(product.image_url?.trim());
   const isPopular = product.badge === "Paling Populer";
   const dimensionShort = getDimensionShort(product);
+
+  const selectedColorObj =
+    productColors.find((c) => c.id === selectedColor) ?? productColors[0];
+  const activeColorId = selectedColorObj?.id ?? "kuning";
+  const isActiveColorOut =
+    kind !== "standard_goods" && selectedColorObj?.in_stock === false;
+  const isCustomColorWithoutStudioAsset =
+    !BUILT_IN_COVER_COLOR_IDS.has(activeColorId) &&
+    !selectedColorObj?.image_url?.trim();
 
   const orderHref = isZine
     ? `/order?product=${encodeURIComponent(product.slug)}&size=${encodeURIComponent(
         product.size
-      )}&pages=${product.page_count}&color=${selectedColor}${
+      )}&pages=${product.page_count}&color=${encodeURIComponent(activeColorId)}${
         viewMode === "full" ? "&coverStyle=full" : ""
       }`
-    : `/order?product=${encodeURIComponent(product.slug)}`;
+    : `/order?product=${encodeURIComponent(product.slug)}${
+        kind !== "standard_goods"
+          ? `&color=${encodeURIComponent(activeColorId)}`
+          : ""
+      }`;
 
-  const selectedColorObj =
-    COVER_COLORS.find((c) => c.id === selectedColor) ?? COVER_COLORS[0];
-
-  const customSrc = product.image_url?.trim() || "";
+  const colorCustomSrc = selectedColorObj?.image_url?.trim() || "";
+  const productCustomSrc = product.image_url?.trim() || "";
+  const customSrc = colorCustomSrc || productCustomSrc;
+  const hasCustomImage = Boolean(customSrc);
   const isLocalCustomSrc = customSrc.startsWith("/");
   const bookImageSrc = hasCustomImage
     ? customSrc
-    : getCatalogBookImage(product.size, product.page_count, selectedColor, viewMode);
+    : getCatalogBookImage(product.size, product.page_count, activeColorId, viewMode);
 
   return (
     <article className="flex flex-col w-[82vw] max-w-[320px] shrink-0 snap-center sm:w-auto sm:max-w-none sm:shrink">
@@ -97,7 +127,11 @@ function CatalogProductCard({
           <img
             src={bookImageSrc}
             alt={product.name}
-            className="w-full h-full object-cover transition-transform duration-500 lg:group-hover:scale-[1.04]"
+            className={`w-full h-full object-cover transition-transform duration-500 ${
+              isOutOfStock
+                ? "grayscale-[45%] opacity-75"
+                : "lg:group-hover:scale-[1.04]"
+            }`}
           />
         ) : (
           <BlurImage
@@ -111,13 +145,21 @@ function CatalogProductCard({
             }
             fill
             sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
-            className="object-cover transition-transform duration-500 lg:group-hover:scale-[1.04]"
+            className={`object-cover transition-transform duration-500 ${
+              isOutOfStock
+                ? "grayscale-[45%] opacity-75"
+                : "lg:group-hover:scale-[1.04]"
+            }`}
           />
         )}
 
-        {/* Top-left Size & Popular Pill */}
-        <div className="absolute top-3 left-3 z-20 flex items-center gap-1.5">
-          {isPopular ? (
+        {/* Top-left Size, Popular, & Out of Stock Pill */}
+        <div className="absolute top-3 left-3 z-20 flex flex-wrap items-center gap-1.5">
+          {isOutOfStock ? (
+            <span className="rounded-full bg-charcoal/90 text-ivory px-3 py-1 text-[11px] font-mono font-bold uppercase tracking-wider">
+              Stok Habis
+            </span>
+          ) : isPopular ? (
             <span className="rounded-full bg-charcoal/80 backdrop-blur-xs text-ivory px-3 py-1 text-[11px] font-medium tracking-wide">
               Favorit · {product.size}
             </span>
@@ -128,6 +170,15 @@ function CatalogProductCard({
           ) : (
             <span className="rounded-full bg-offwhite/90 text-pine border border-pine/15 px-2.5 py-0.5 text-[11px] font-mono font-semibold">
               {product.size}
+            </span>
+          )}
+          {!isOutOfStock && isCustomColorWithoutStudioAsset && selectedColorObj && (
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-offwhite/95 border border-pine/20 px-2.5 py-0.5 text-[10px] font-semibold text-charcoal shadow-xs">
+              <span
+                className="w-2.5 h-2.5 rounded-full border border-pine/30 shrink-0"
+                style={{ backgroundColor: selectedColorObj.hex }}
+              />
+              {selectedColorObj.name}
             </span>
           )}
         </div>
@@ -182,19 +233,39 @@ function CatalogProductCard({
         {/* Bottom-centered Pill CTA */}
         <div
           className={`absolute inset-x-4 bottom-5 z-20 flex justify-center transition-all duration-300 ${
-            isDescOpen
+            isOutOfStock || isActiveColorOut
               ? "opacity-100 translate-y-0"
-              : "opacity-100 translate-y-0 lg:opacity-0 lg:translate-y-2 lg:group-hover:opacity-100 lg:group-hover:translate-y-0"
+              : isDescOpen
+                ? "opacity-100 translate-y-0"
+                : "opacity-100 translate-y-0 lg:opacity-0 lg:translate-y-2 lg:group-hover:opacity-100 lg:group-hover:translate-y-0"
           }`}
         >
-          <NavButton
-            href={orderHref}
-            trackSource="catalog_card"
-            loadingLabel="Membuka..."
-            className="inline-flex items-center justify-center gap-2 rounded-full bg-turmeric hover:bg-ivory text-pine px-6 py-2.5 text-xs font-bold uppercase tracking-[0.14em] shadow-md transition-colors"
-          >
-            {isZine ? "Pilih Paket" : "Pesan Produk"}
-          </NavButton>
+          {isOutOfStock || isActiveColorOut ? (
+            <button
+              type="button"
+              onClick={() =>
+                onNotifyOutOfStock({
+                  productName: product.name,
+                  colorName:
+                    !isOutOfStock && isActiveColorOut
+                      ? selectedColorObj?.name
+                      : undefined,
+                })
+              }
+              className="inline-flex items-center justify-center rounded-full bg-charcoal/90 hover:bg-charcoal text-ivory px-6 py-2.5 text-xs font-bold uppercase tracking-[0.14em] shadow-md transition-colors cursor-pointer"
+            >
+              {isOutOfStock ? "Stok Habis" : "Warna Tidak Tersedia"}
+            </button>
+          ) : (
+            <NavButton
+              href={orderHref}
+              trackSource="catalog_card"
+              loadingLabel="Membuka..."
+              className="inline-flex items-center justify-center gap-2 rounded-full bg-turmeric hover:bg-ivory text-pine px-6 py-2.5 text-xs font-bold uppercase tracking-[0.14em] shadow-md transition-colors"
+            >
+              {isZine ? "Pilih Paket" : "Pesan Produk"}
+            </NavButton>
+          )}
         </div>
       </div>
 
@@ -267,50 +338,96 @@ function CatalogProductCard({
       {/* Centered Product Title, Price & Swatches */}
       <div className="pt-3 text-center space-y-1.5">
         <h3 className="text-sm sm:text-[15px] font-semibold uppercase tracking-[0.06em] text-charcoal leading-snug">
-          <NavButton
-            href={orderHref}
-            trackSource="catalog_card"
-            loadingLabel="Membuka..."
-            className="inline-flex items-center justify-center gap-1.5 hover:text-pine transition-colors"
-          >
-            {product.name}
-          </NavButton>
+          {isOutOfStock || isActiveColorOut ? (
+            <button
+              type="button"
+              onClick={() =>
+                onNotifyOutOfStock({
+                  productName: product.name,
+                  colorName:
+                    !isOutOfStock && isActiveColorOut
+                      ? selectedColorObj?.name
+                      : undefined,
+                })
+              }
+              className="inline-flex items-center justify-center gap-1.5 text-muted hover:text-pine transition-colors cursor-pointer"
+            >
+              {product.name}
+            </button>
+          ) : (
+            <NavButton
+              href={orderHref}
+              trackSource="catalog_card"
+              loadingLabel="Membuka..."
+              className="inline-flex items-center justify-center gap-1.5 hover:text-pine transition-colors"
+            >
+              {product.name}
+            </NavButton>
+          )}
         </h3>
 
         <p className="text-sm text-muted font-medium">
           {formatIDR(product.price_idr)}
         </p>
 
-        {/* Interactive Cover Color Swatches (untuk Zine & Custom Cover) */}
-        {kind !== "standard_goods" && (
-          <div
-            className="flex items-center justify-center gap-2 pt-1.5"
-            role="radiogroup"
-            aria-label={`Pilih warna cover untuk ${product.name}`}
-          >
-            {COVER_COLORS.map((swatch) => {
-              const active = selectedColor === swatch.id;
-              return (
-                <button
-                  key={swatch.id}
-                  type="button"
-                  role="radio"
-                  aria-checked={active}
-                  onClick={() => {
-                    setSelectedColor(swatch.id);
-                    setIsDescOpen(false);
-                  }}
-                  title={`Cover ${swatch.name}`}
-                  aria-label={`Cover ${swatch.name}`}
-                  className={`w-4 h-4 rounded-[4px] border transition-transform cursor-pointer ${
-                    active
-                      ? "border-pine ring-1 ring-pine ring-offset-2 ring-offset-ivory scale-110"
-                      : "border-pine/25 hover:scale-105"
-                  }`}
-                  style={{ backgroundColor: swatch.hex }}
-                />
-              );
-            })}
+        {/* Interactive Cover Color Swatches (dinamis per produk) */}
+        {kind !== "standard_goods" && productColors.length > 0 && (
+          <div className="space-y-1.5 pt-1.5">
+            <div
+              className="flex flex-wrap items-center justify-center gap-2"
+              role="radiogroup"
+              aria-label={`Pilih warna cover untuk ${product.name}`}
+            >
+              {productColors.map((swatch) => {
+                const colorOut = swatch.in_stock === false;
+                const active = activeColorId === swatch.id;
+                return (
+                  <button
+                    key={swatch.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={active}
+                    onClick={() => {
+                      setSelectedColor(swatch.id);
+                      setIsDescOpen(false);
+                    }}
+                    title={
+                      colorOut
+                        ? `Cover ${swatch.name} (Stok tidak tersedia)`
+                        : `Cover ${swatch.name}`
+                    }
+                    aria-label={
+                      colorOut
+                        ? `Cover ${swatch.name} stok tidak tersedia`
+                        : `Cover ${swatch.name}`
+                    }
+                    className={`relative w-4 h-4 rounded-[4px] border transition-transform cursor-pointer ${
+                      active
+                        ? "border-pine ring-1 ring-pine ring-offset-2 ring-offset-ivory scale-110"
+                        : colorOut
+                          ? "opacity-55 border-charcoal/40 hover:opacity-85"
+                          : "border-pine/25 hover:scale-105"
+                    }`}
+                    style={{ backgroundColor: swatch.hex }}
+                  >
+                    {colorOut && (
+                      <span
+                        aria-hidden="true"
+                        className="absolute inset-0 flex items-center justify-center"
+                      >
+                        <span className="w-full h-[1.5px] bg-charcoal/80 -rotate-45 block" />
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+            {!isOutOfStock && isActiveColorOut && selectedColorObj && (
+              <p className="text-[11px] font-medium text-red-700 leading-snug px-1">
+                Stok warna <strong>{selectedColorObj.name}</strong> sedang tidak tersedia. Pilih
+                warna lain.
+              </p>
+            )}
           </div>
         )}
       </div>
@@ -357,6 +474,10 @@ export function CatalogSection({
   const [activeSlide, setActiveSlide] = useState(0);
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
   const [searchQuery, setSearchQuery] = useState("");
+  const [outOfStockNotice, setOutOfStockNotice] = useState<{
+    productName: string;
+    colorName?: string;
+  } | null>(null);
 
   const categories = useMemo(() => {
     const map = new Map<string, number>();
@@ -505,6 +626,7 @@ export function CatalogSection({
                 key={product.slug}
                 product={product}
                 index={index}
+                onNotifyOutOfStock={setOutOfStockNotice}
               />
             ))}
           </div>
@@ -539,6 +661,46 @@ export function CatalogSection({
           Seluruh produk kertas Kalapaper dikerjakan dengan standar kualitas bengkel kami, disertai pengemasan aman dan gratis ongkir ke seluruh Indonesia.
         </p>
       </div>
+
+      <ConfirmDialog
+        open={Boolean(outOfStockNotice)}
+        eyebrow="Informasi Ketersediaan Stok"
+        title={
+          outOfStockNotice?.colorName
+            ? `Warna ${outOfStockNotice.colorName} Sedang Tidak Tersedia`
+            : `Stok ${outOfStockNotice?.productName ?? "Produk"} Sedang Habis`
+        }
+        description={
+          outOfStockNotice?.colorName ? (
+            <>
+              Maaf, stok kertas cover warna{" "}
+              <strong>{outOfStockNotice.colorName}</strong> untuk{" "}
+              <strong>{outOfStockNotice.productName}</strong> sedang tidak tersedia
+              saat ini. Silakan pilih warna cover lain yang masih tersedia atau
+              hubungi kami untuk jadwal <em>restock</em>.
+            </>
+          ) : (
+            <>
+              Maaf, stok <strong>{outOfStockNotice?.productName}</strong> sedang
+              habis / tidak tersedia untuk sementara waktu. Kamu dapat memilih
+              paket lain yang masih tersedia atau hubungi kami di Instagram{" "}
+              <strong>@kalapaperid</strong> untuk informasi <em>restock</em>.
+            </>
+          )
+        }
+        confirmLabel="Tanya Restock di Instagram"
+        cancelLabel="Tutup"
+        variant="warning"
+        onCancel={() => setOutOfStockNotice(null)}
+        onConfirm={() => {
+          window.open(
+            "https://instagram.com/kalapaperid",
+            "_blank",
+            "noopener,noreferrer"
+          );
+          setOutOfStockNotice(null);
+        }}
+      />
     </section>
   );
 }

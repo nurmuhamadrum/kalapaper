@@ -26,13 +26,6 @@ const VALID_CHANNELS: OrderChannelId[] = [
   "offline",
 ];
 
-const VALID_COVER_COLORS: CoverColorId[] = [
-  "kuning",
-  "biru",
-  "hijau",
-  "merah_muda",
-];
-
 const VALID_COVER_IMAGE_STYLES: CoverImageStyle[] = ["none", "framed", "full"];
 
 const VALID_LAYOUT_THEMES: LayoutThemeId[] = [
@@ -177,11 +170,11 @@ export async function POST(request: NextRequest) {
         ? itemBody.product_name.trim()
         : `${size} Pocket Zine ${pageCount} Hal`;
 
-    const coverColor: CoverColorId = VALID_COVER_COLORS.includes(
-      itemBody.cover_color
-    )
-      ? itemBody.cover_color
-      : "kuning";
+    const coverColorRaw =
+      typeof itemBody.cover_color === "string"
+        ? itemBody.cover_color.trim().toLowerCase()
+        : "";
+    const coverColor: CoverColorId = coverColorRaw || "kuning";
 
     const coverImageStyle: CoverImageStyle = VALID_COVER_IMAGE_STYLES.includes(
       itemBody.cover_image_style

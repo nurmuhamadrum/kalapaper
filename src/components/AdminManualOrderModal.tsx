@@ -15,13 +15,13 @@ import {
 } from "lucide-react";
 import { AdminDropdown } from "@/components/AdminDropdown";
 import {
-  COVER_COLORS,
   COVER_IMAGE_STYLES,
   LAYOUT_THEMES,
   MANUAL_ORDER_CHANNELS,
   VARIANT_PRICING,
   formatIDR,
   getOrderChannelMeta,
+  resolveProductColors,
   resolveProductKind,
 } from "@/lib/catalog";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
@@ -135,6 +135,16 @@ export function AdminManualOrderModal({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [onClose, open, submitting]);
 
+  const selectedProductObj = useMemo(
+    () => zineProducts.find((p) => p.id === selectedProductId) ?? null,
+    [selectedProductId, zineProducts]
+  );
+
+  const productColors = useMemo(
+    () => resolveProductColors(selectedProductObj),
+    [selectedProductObj]
+  );
+
   if (!open) return null;
 
   const channelMeta = getOrderChannelMeta(channel);
@@ -150,6 +160,11 @@ export function AdminManualOrderModal({
       setPageCount(nextPages);
       setProductName(found.name);
       setUnitPrice(found.price_idr);
+      const nextColors = resolveProductColors(found);
+      if (!nextColors.some((c) => c.id === coverColor)) {
+        const firstAvailable = nextColors.find((c) => c.in_stock !== false);
+        setCoverColor(firstAvailable?.id ?? nextColors[0]?.id ?? "kuning");
+      }
     }
   };
 
@@ -603,7 +618,7 @@ export function AdminManualOrderModal({
                   Warna Cover
                 </label>
                 <div className="grid grid-cols-2 gap-1.5">
-                  {COVER_COLORS.map((c) => {
+                  {productColors.map((c) => {
                     const active = coverColor === c.id;
                     return (
                       <button
@@ -620,7 +635,10 @@ export function AdminManualOrderModal({
                           className="w-3.5 h-3.5 border border-pine/50 shrink-0"
                           style={{ backgroundColor: c.hex }}
                         />
-                        <span className="truncate">{c.name}</span>
+                        <span className="truncate">
+                          {c.name}
+                          {c.in_stock === false ? " (Habis)" : ""}
+                        </span>
                       </button>
                     );
                   })}
