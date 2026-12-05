@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
+import { sanitizeProductColorsInput } from "@/lib/catalog";
 import {
   createAdminSupabaseClient,
   createServerSupabaseClient,
@@ -94,6 +95,11 @@ export async function POST(request: NextRequest) {
       ? String(body.dimensions_label).trim()
       : null;
     const imageUrl = body.image_url ? String(body.image_url).trim() : null;
+    const isOutOfStock = Boolean(body.is_out_of_stock);
+    const availableColors =
+      body.available_colors !== undefined
+        ? sanitizeProductColorsInput(body.available_colors)
+        : null;
 
     if (
       !name ||
@@ -149,6 +155,8 @@ export async function POST(request: NextRequest) {
         product_kind: productKind,
         dimensions_label: dimensionsLabel,
         image_url: imageUrl,
+        is_out_of_stock: isOutOfStock,
+        available_colors: availableColors,
       })
       .select("*")
       .single();
@@ -156,15 +164,39 @@ export async function POST(request: NextRequest) {
     if (
       insertError &&
       (insertError.code === "42703" ||
-        /category|product_kind|dimensions_label|image_url/i.test(insertError.message))
+        /category|product_kind|dimensions_label|image_url|is_out_of_stock|available_colors/i.test(
+          insertError.message
+        ))
     ) {
       const retry = await dbClient
         .from("products")
-        .insert(basePayload)
+        .insert({
+          ...basePayload,
+          category,
+          product_kind: productKind,
+          dimensions_label: dimensionsLabel,
+          image_url: imageUrl,
+        })
         .select("*")
         .single();
       created = retry.data;
       insertError = retry.error;
+
+      if (
+        insertError &&
+        (insertError.code === "42703" ||
+          /category|product_kind|dimensions_label|image_url/i.test(
+            insertError.message
+          ))
+      ) {
+        const retryBase = await dbClient
+          .from("products")
+          .insert(basePayload)
+          .select("*")
+          .single();
+        created = retryBase.data;
+        insertError = retryBase.error;
+      }
     }
 
     if (insertError) {

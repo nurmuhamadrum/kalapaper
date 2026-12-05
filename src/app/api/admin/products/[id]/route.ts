@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
+import { sanitizeProductColorsInput } from "@/lib/catalog";
 import {
   createAdminSupabaseClient,
   createServerSupabaseClient,
@@ -112,6 +113,15 @@ export async function PATCH(
     if (body.is_active !== undefined) {
       updatePayload.is_active = Boolean(body.is_active);
     }
+    if (body.is_out_of_stock !== undefined) {
+      updatePayload.is_out_of_stock = Boolean(body.is_out_of_stock);
+    }
+    if (body.available_colors !== undefined) {
+      updatePayload.available_colors =
+        body.available_colors === null
+          ? null
+          : sanitizeProductColorsInput(body.available_colors);
+    }
     if (body.sort_order !== undefined && Number.isFinite(Number(body.sort_order))) {
       updatePayload.sort_order = Number(body.sort_order);
     }
@@ -134,13 +144,24 @@ export async function PATCH(
     if (
       updateError &&
       (updateError.code === "42703" ||
-        /category|product_kind|dimensions_label|image_url/i.test(updateError.message))
+        /category|product_kind|dimensions_label|image_url|is_out_of_stock|available_colors/i.test(
+          updateError.message
+        ))
     ) {
       const fallbackPayload = { ...updatePayload };
-      delete fallbackPayload.category;
-      delete fallbackPayload.product_kind;
-      delete fallbackPayload.dimensions_label;
-      delete fallbackPayload.image_url;
+      delete fallbackPayload.is_out_of_stock;
+      delete fallbackPayload.available_colors;
+
+      if (
+        /category|product_kind|dimensions_label|image_url/i.test(
+          updateError.message
+        )
+      ) {
+        delete fallbackPayload.category;
+        delete fallbackPayload.product_kind;
+        delete fallbackPayload.dimensions_label;
+        delete fallbackPayload.image_url;
+      }
 
       if (Object.keys(fallbackPayload).length > 0) {
         const retry = await dbClient
@@ -151,6 +172,14 @@ export async function PATCH(
           .single();
         updated = retry.data;
         updateError = retry.error;
+      } else {
+        return NextResponse.json(
+          {
+            error:
+              "Kolom stok/warna dinamis belum aktif di database. Jalankan migrasi SQL 20261205_product_stock_and_dynamic_colors.sql di Supabase.",
+          },
+          { status: 400 }
+        );
       }
     }
 

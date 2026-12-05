@@ -14,7 +14,23 @@ export type ProductKind =
   | "custom_cover_only"
   | "standard_goods";
 
-export type CoverColorId = "kuning" | "biru" | "hijau" | "merah_muda";
+export type CoverColorId =
+  | "kuning"
+  | "biru"
+  | "hijau"
+  | "merah_muda"
+  | (string & {});
+
+export interface ProductColorOption {
+  id: string;
+  name: string;
+  hex: string;
+  accentHex?: string;
+  textOnCover?: "pine" | "ivory" | "charcoal";
+  description?: string;
+  image_url?: string | null;
+  in_stock?: boolean;
+}
 
 export type LayoutThemeId =
   | "minimalist_editorial"
@@ -65,7 +81,16 @@ export type PageTemplateId =
   | "closing_note"
   | "blank";
 
-export type PhotoFilterId = "none" | "bw" | "warm";
+export type PhotoFilterId =
+  | "none"
+  | "matte_bright"
+  | "vivid_cmyk"
+  | "natural_soft"
+  | "warm"
+  | "cool_fuji"
+  | "bw"
+  | "bw_high"
+  | "sepia_vintage";
 
 export type PhotoFitMode = "cover" | "contain";
 
@@ -145,6 +170,8 @@ export interface Product {
   badge: string | null;
   description: string;
   is_active: boolean;
+  is_out_of_stock?: boolean;
+  available_colors?: ProductColorOption[] | null;
   sort_order: number;
 }
 

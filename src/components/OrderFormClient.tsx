@@ -19,7 +19,6 @@ import {
   Copy,
 } from "lucide-react";
 import {
-  COVER_COLORS,
   COVER_IMAGE_STYLES,
   LAYOUT_THEMES,
   buildVariantPricingMap,
@@ -28,6 +27,8 @@ import {
   getCoverImageStyleMeta,
   getLayoutThemeMeta,
   getProductCategoryLabel,
+  isProductEffectivelyOutOfStock,
+  resolveProductColors,
   resolveProductKind,
 } from "@/lib/catalog";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
@@ -108,14 +109,17 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
       ? initialPagesParam
       : 24;
   });
-  const [coverColor, setCoverColor] = useState<CoverColorId>(
-    initialColorParam === "kuning" ||
-      initialColorParam === "biru" ||
-      initialColorParam === "hijau" ||
-      initialColorParam === "merah_muda"
-      ? initialColorParam
-      : "kuning"
-  );
+  const [coverColor, setCoverColor] = useState<CoverColorId>(() => {
+    const initialColors = resolveProductColors(initialMatchedProduct);
+    if (
+      initialColorParam &&
+      initialColors.some((c) => c.id === initialColorParam && c.in_stock !== false)
+    ) {
+      return initialColorParam;
+    }
+    const firstInStock = initialColors.find((c) => c.in_stock !== false);
+    return firstInStock?.id ?? initialColors[0]?.id ?? "kuning";
+  });
   const [layoutTheme, setLayoutTheme] = useState<LayoutThemeId>("minimalist_editorial");
   const [coverImageStyle, setCoverImageStyle] = useState<CoverImageStyle>(
     initialCoverStyleParam === "full" || initialCoverStyleParam === "framed"
@@ -143,6 +147,7 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
   const [uploadProgressText, setUploadProgressText] = useState<string | null>(null);
   const [uploadProgressPercent, setUploadProgressPercent] = useState<number | null>(null);
   const [photoSelectionWarning, setPhotoSelectionWarning] = useState<string | null>(null);
+  const [outOfStockColorNotice, setOutOfStockColorNotice] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [checkoutHandoff, setCheckoutHandoff] =
     useState<CheckoutSuccessResponse | null>(null);
@@ -207,7 +212,29 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
       }
     : fallbackZineVariant;
 
-  const activeCover = useMemo(() => getCoverColorMeta(coverColor), [coverColor]);
+  const activeProductColors = useMemo(
+    () => resolveProductColors(activeCatalogProduct),
+    [activeCatalogProduct]
+  );
+
+  const isSelectedProductOutOfStock = useMemo(
+    () => isProductEffectivelyOutOfStock(activeCatalogProduct),
+    [activeCatalogProduct]
+  );
+
+  const effectiveCoverColor = useMemo<CoverColorId>(() => {
+    const matched = activeProductColors.find(
+      (c) => c.id === coverColor && c.in_stock !== false
+    );
+    if (matched) return matched.id;
+    const firstAvailable = activeProductColors.find((c) => c.in_stock !== false);
+    return firstAvailable?.id ?? activeProductColors[0]?.id ?? "kuning";
+  }, [activeProductColors, coverColor]);
+
+  const activeCover = useMemo(
+    () => getCoverColorMeta(effectiveCoverColor, activeProductColors),
+    [activeProductColors, effectiveCoverColor]
+  );
   const activeTheme = useMemo(() => getLayoutThemeMeta(layoutTheme), [layoutTheme]);
   const totalAmount = activeVariant.price * quantity;
 
@@ -373,6 +400,13 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
     e.preventDefault();
     setErrorMsg(null);
 
+    if (isSelectedProductOutOfStock) {
+      setErrorMsg(
+        "Maaf, stok paket/produk yang dipilih sedang habis. Silakan pilih paket lain yang tersedia."
+      );
+      return;
+    }
+
     if (activeProductKind !== "standard_goods" && !coverTitle.trim()) {
       setErrorMsg("Mohon isi Judul Cover Depan terlebih dahulu.");
       return;
@@ -443,7 +477,7 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
           productSlug: activeCatalogProduct?.slug,
           size: activeCatalogProduct?.size ?? size,
           pageCount: activeCatalogProduct?.page_count ?? pageCount,
-          coverColor,
+          coverColor: effectiveCoverColor,
           coverImageStyle: isCustomPhotoZine ? coverImageStyle : "none",
           layoutTheme,
           printColorMode,
@@ -770,38 +804,75 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-            {COVER_COLORS.map((color) => {
-              const selected = coverColor === color.id;
+            {activeProductColors.map((rawColor) => {
+              const colorMeta = getCoverColorMeta(rawColor.id, activeProductColors);
+              const colorOut = rawColor.in_stock === false;
+              const selected = effectiveCoverColor === rawColor.id && !colorOut;
               return (
                 <button
-                  key={color.id}
+                  key={rawColor.id}
                   type="button"
-                  onClick={() => setCoverColor(color.id)}
-                  className={`flex items-center gap-3.5 p-3.5 text-left border transition-all ${selected
-                    ? "bg-ivory border-pine ring-1 ring-pine/25"
-                    : "bg-offwhite border-pine/30 hover:border-pine"
-                    }`}
+                  onClick={() => {
+                    if (colorOut) {
+                      setOutOfStockColorNotice(
+                        `Maaf, stok warna cover "${colorMeta.name}" sedang tidak tersedia saat ini. Silakan pilih warna cover lain yang masih tersedia.`
+                      );
+                      return;
+                    }
+                    setOutOfStockColorNotice(null);
+                    setCoverColor(rawColor.id);
+                  }}
+                  className={`flex items-center gap-3.5 p-3.5 text-left border transition-all cursor-pointer ${
+                    colorOut
+                      ? "bg-offwhite/60 border-pine/20 opacity-70 hover:border-red-300"
+                      : selected
+                        ? "bg-ivory border-pine ring-1 ring-pine/25"
+                        : "bg-offwhite border-pine/30 hover:border-pine"
+                  }`}
                 >
                   <span
-                    className="w-11 h-11 shrink-0 border border-pine/30 flex items-center justify-center"
-                    style={{ backgroundColor: color.hex }}
+                    className="relative w-11 h-11 shrink-0 border border-pine/30 flex items-center justify-center"
+                    style={{ backgroundColor: colorMeta.hex }}
                   >
-                    {selected && (
-                      <Check
-                        className="w-5 h-5"
-                        style={{ color: color.textHex }}
+                    {colorOut ? (
+                      <span
+                        aria-hidden="true"
+                        className="w-full h-[1.5px] bg-charcoal/75 -rotate-45 block"
                       />
+                    ) : (
+                      selected && (
+                        <Check
+                          className="w-5 h-5"
+                          style={{ color: colorMeta.textHex }}
+                        />
+                      )
                     )}
                   </span>
-                  <div className="min-w-0">
-                    <p className="font-semibold text-sm text-pine">{color.name}</p>
-                    <p className="text-[11px] text-muted truncate">{color.paperNote}</p>
-                    <p className="text-[11px] text-charcoal/75">{color.threadColor}</p>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="font-semibold text-sm text-pine truncate">
+                        {colorMeta.name}
+                      </p>
+                      {colorOut && (
+                        <span className="text-[10px] font-mono font-bold uppercase bg-red-100 text-red-800 border border-red-300 px-1.5 py-0.5 shrink-0">
+                          Habis
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-[11px] text-muted truncate">{colorMeta.paperNote}</p>
+                    <p className="text-[11px] text-charcoal/75 truncate">{colorMeta.threadColor}</p>
                   </div>
                 </button>
               );
             })}
           </div>
+
+          {outOfStockColorNotice && (
+            <div className="flex items-start gap-2 bg-red-50 border border-red-300 px-3.5 py-2.5 text-xs text-red-900">
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-red-700" />
+              <p className="leading-relaxed">{outOfStockColorNotice}</p>
+            </div>
+          )}
 
           {/* Pilihan Gaya Foto Cover Depan (Polos / Berbingkai / Full) */}
           {isCustomPhotoZine && (
@@ -1668,12 +1739,28 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
             </div>
           )}
 
+          {isSelectedProductOutOfStock && (
+            <div className="flex items-start gap-2.5 bg-red-50 border border-red-300 px-3.5 py-3 text-xs text-red-900">
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-red-700" />
+              <p className="leading-relaxed">
+                <strong>Stok produk ini sedang habis.</strong> Silakan pilih paket atau ukuran lain
+                yang masih tersedia di Langkah 01 atau di{" "}
+                <Link href="/katalog" className="underline font-bold">
+                  halaman Katalog
+                </Link>
+                .
+              </p>
+            </div>
+          )}
+
           <button
             type="submit"
             disabled={submitting}
-            className="editorial-btn-primary w-full py-4 px-5 text-sm inline-flex items-center justify-center gap-2 rounded-sm disabled:opacity-60 disabled:cursor-not-allowed"
+            className="editorial-btn-primary w-full py-4 px-5 text-sm inline-flex items-center justify-center gap-2 rounded-sm disabled:opacity-60 cursor-pointer"
           >
-            {submitting ? (
+            {isSelectedProductOutOfStock ? (
+              <span>Stok Tidak Tersedia — Cek Paket Lain</span>
+            ) : submitting ? (
               <>
                 <Loader2 className="w-4 h-4 animate-spin" />
                 Memproses Pesanan...

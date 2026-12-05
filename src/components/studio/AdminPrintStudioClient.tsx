@@ -47,6 +47,7 @@ import {
 } from "@/lib/catalog";
 import {
   PAGE_TEMPLATES,
+  PHOTO_FILTERS,
   THEME_QUOTES,
   applyThemeToLayout,
   buildEditorSpreads,
@@ -56,6 +57,7 @@ import {
   createDefaultSlot,
   generateAutoLayout,
   getAllowedPaperModes,
+  getPhotoFilterMeta,
   getPrinterGuide,
   getSlotCountForTemplate,
   getThemeQuote,
@@ -1136,12 +1138,9 @@ export function AdminPrintStudioClient({
         slots: pg.slots.map((sl) => ({ ...sl, filter })),
       })),
     }));
-    const labelMap: Record<PhotoFilterId, string> = {
-      none: "Normal",
-      bw: "Hitam Putih (B&W)",
-      warm: "Warm",
-    };
-    showToast(`Filter "${labelMap[filter]}" diterapkan ke semua foto.`);
+    showToast(
+      `Filter "${getPhotoFilterMeta(filter).label}" diterapkan ke semua foto.`
+    );
   };
 
   const handleSwapSlotsInActivePage = () => {
@@ -2561,33 +2560,18 @@ export function AdminPrintStudioClient({
                           </div>
                         </div>
 
-                        <div>
-                          <label className="block font-semibold text-pine mb-1">
-                            Filter Warna Foto Cover
-                          </label>
-                          <div className="grid grid-cols-3 gap-1">
-                            {(
-                              [
-                                { id: "none", label: "Normal" },
-                                { id: "bw", label: "B&W" },
-                                { id: "warm", label: "Warm" },
-                              ] as Array<{ id: PhotoFilterId; label: string }>
-                            ).map((flt) => (
-                              <button
-                                key={flt.id}
-                                type="button"
-                                onClick={() => updateCover("imageFilter", flt.id)}
-                                className={`py-1 border text-[11px] font-semibold cursor-pointer ${
-                                  (layout.cover.imageFilter ?? "none") === flt.id
-                                    ? "bg-pine text-ivory border-pine"
-                                    : "bg-offwhite text-charcoal border-pine/25"
-                                }`}
-                              >
-                                {flt.label}
-                              </button>
-                            ))}
-                          </div>
-                        </div>
+                        <AdminDropdown<PhotoFilterId>
+                          label="Filter Warna Foto Cover"
+                          size="compact"
+                          bgClass="bg-offwhite"
+                          value={layout.cover.imageFilter ?? "none"}
+                          onChange={(val) => updateCover("imageFilter", val)}
+                          options={PHOTO_FILTERS.map((flt) => ({
+                            value: flt.id,
+                            label: flt.label,
+                            description: flt.description,
+                          }))}
+                        />
 
                         {coverImageStyle === "full" && (
                           <div className="grid grid-cols-2 gap-2 pt-1 border-t border-pine/15">
@@ -2756,33 +2740,18 @@ export function AdminPrintStudioClient({
                       : "Terapkan Tema ke Semua Halaman"}
                   </button>
 
-                  <div>
-                    <p className="font-semibold text-pine mb-1">
-                      Filter Warna Semua Foto
-                    </p>
-                    <div className="grid grid-cols-3 gap-1">
-                      {(
-                        [
-                          { id: "none", label: "Normal" },
-                          { id: "bw", label: "B&W" },
-                          { id: "warm", label: "Warm" },
-                        ] as Array<{ id: PhotoFilterId; label: string }>
-                      ).map((flt) => (
-                        <button
-                          key={flt.id}
-                          type="button"
-                          onClick={() => handleApplyFilterToAllSlots(flt.id)}
-                          className={`py-1.5 border text-[11px] font-semibold cursor-pointer ${
-                            uniformSlotFilter === flt.id
-                              ? "bg-pine text-ivory border-pine"
-                              : "bg-ivory text-charcoal border-pine/25 hover:border-pine"
-                          }`}
-                        >
-                          {flt.label}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
+                  <AdminDropdown<PhotoFilterId>
+                    label="Filter Warna Semua Foto"
+                    size="compact"
+                    bgClass="bg-ivory"
+                    value={uniformSlotFilter ?? "none"}
+                    onChange={handleApplyFilterToAllSlots}
+                    options={PHOTO_FILTERS.map((flt) => ({
+                      value: flt.id,
+                      label: flt.label,
+                      description: flt.description,
+                    }))}
+                  />
 
                   <div className="flex flex-col gap-1.5 pt-1">
                     <label className="inline-flex items-center gap-2 cursor-pointer">
@@ -3268,35 +3237,20 @@ export function AdminPrintStudioClient({
                           </div>
                         </div>
 
-                        <div>
-                          <label className="block font-semibold text-pine mb-1">
-                            Filter Warna Cetak
-                          </label>
-                          <div className="grid grid-cols-3 gap-1">
-                            {(
-                              [
-                                { id: "none", label: "Normal" },
-                                { id: "bw", label: "B&W" },
-                                { id: "warm", label: "Warm" },
-                              ] as Array<{ id: PhotoFilterId; label: string }>
-                            ).map((flt) => (
-                              <button
-                                key={flt.id}
-                                type="button"
-                                onClick={() =>
-                                  handleUpdateSelectedSlot({ filter: flt.id })
-                                }
-                                className={`py-1.5 border text-[11px] font-semibold cursor-pointer ${
-                                  selectedSlot.filter === flt.id
-                                    ? "bg-pine text-ivory border-pine"
-                                    : "bg-ivory text-charcoal border-pine/25"
-                                }`}
-                              >
-                                {flt.label}
-                              </button>
-                            ))}
-                          </div>
-                        </div>
+                        <AdminDropdown<PhotoFilterId>
+                          label="Filter Warna Cetak"
+                          size="compact"
+                          bgClass="bg-ivory"
+                          value={selectedSlot.filter}
+                          onChange={(val) =>
+                            handleUpdateSelectedSlot({ filter: val })
+                          }
+                          options={PHOTO_FILTERS.map((flt) => ({
+                            value: flt.id,
+                            label: flt.label,
+                            description: flt.description,
+                          }))}
+                        />
 
                         <button
                           type="button"

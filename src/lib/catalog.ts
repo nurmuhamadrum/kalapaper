@@ -8,6 +8,7 @@ import type {
   PaymentStatus,
   Product,
   ProductCategory,
+  ProductColorOption,
   ProductKind,
   ZineSize,
 } from "@/types/database";
@@ -506,9 +507,163 @@ const LEGACY_COVER_COLOR_MAP: Record<string, CoverColorId> = {
   hitam_arang: "biru",
 };
 
-export function getCoverColorMeta(id: CoverColorId | string): CoverColorOption {
+export const BUILT_IN_COVER_COLOR_IDS = new Set<string>([
+  "kuning",
+  "biru",
+  "hijau",
+  "merah_muda",
+]);
+
+const HEX_COLOR_REGEX = /^#[0-9a-fA-F]{6}$/;
+
+export function pickContrastTextOnCover(hex: string): "pine" | "ivory" {
+  const clean = HEX_COLOR_REGEX.test(hex) ? hex.slice(1) : "D4D49E";
+  const r = parseInt(clean.slice(0, 2), 16);
+  const g = parseInt(clean.slice(2, 4), 16);
+  const b = parseInt(clean.slice(4, 6), 16);
+  const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  return luminance < 0.52 ? "ivory" : "pine";
+}
+
+export function textOnCoverToHex(
+  tone?: "pine" | "ivory" | "charcoal",
+  coverHex = "#D4D49E"
+): string {
+  const resolved = tone ?? pickContrastTextOnCover(coverHex);
+  if (resolved === "ivory") return "#FAF8F3";
+  if (resolved === "charcoal") return "#2B2B2B";
+  return "#1E4D36";
+}
+
+export function getDefaultProductColors(): ProductColorOption[] {
+  return COVER_COLORS.map((c) => ({
+    id: c.id,
+    name: c.name,
+    hex: c.hex,
+    textOnCover: "pine",
+    description: c.paperNote,
+    image_url: null,
+    in_stock: true,
+  }));
+}
+
+export function sanitizeProductColorsInput(
+  raw: unknown
+): ProductColorOption[] | null {
+  if (!Array.isArray(raw)) return null;
+  const seen = new Set<string>();
+  const cleaned: ProductColorOption[] = [];
+
+  for (const entry of raw) {
+    if (!entry || typeof entry !== "object") continue;
+    const item = entry as Record<string, unknown>;
+    const name = String(item.name ?? "").trim();
+    if (!name) continue;
+
+    const rawId = String(item.id ?? name)
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9_]+/g, "_")
+      .replace(/^_+|_+$/g, "");
+    const id = rawId || `warna_${cleaned.length + 1}`;
+    if (seen.has(id)) continue;
+    seen.add(id);
+
+    const rawHex = String(item.hex ?? "").trim();
+    const hex = HEX_COLOR_REGEX.test(rawHex) ? rawHex.toUpperCase() : "#D4D49E";
+
+    const rawTone = item.textOnCover;
+    const textOnCover: "pine" | "ivory" | "charcoal" =
+      rawTone === "ivory" || rawTone === "charcoal" || rawTone === "pine"
+        ? rawTone
+        : pickContrastTextOnCover(hex);
+
+    const imageUrl =
+      typeof item.image_url === "string" && item.image_url.trim().length > 0
+        ? item.image_url.trim()
+        : null;
+
+    const description =
+      typeof item.description === "string" && item.description.trim().length > 0
+        ? item.description.trim()
+        : undefined;
+
+    cleaned.push({
+      id,
+      name: name.slice(0, 48),
+      hex,
+      textOnCover,
+      ...(description ? { description } : {}),
+      image_url: imageUrl,
+      in_stock: item.in_stock !== false,
+    });
+  }
+
+  return cleaned.length > 0 ? cleaned : null;
+}
+
+export function resolveProductColors(
+  product?: Pick<Product, "available_colors"> | null
+): ProductColorOption[] {
+  const sanitized = sanitizeProductColorsInput(product?.available_colors);
+  return sanitized ?? getDefaultProductColors();
+}
+
+export function isProductEffectivelyOutOfStock(
+  product?: Pick<
+    Product,
+    "is_out_of_stock" | "available_colors" | "product_kind"
+  > | null
+): boolean {
+  if (!product) return false;
+  if (product.is_out_of_stock === true) return true;
+  const kind = resolveProductKind(product);
+  if (kind === "standard_goods") return false;
+  const colors = resolveProductColors(product);
+  return colors.length > 0 && colors.every((c) => c.in_stock === false);
+}
+
+export function getCoverColorMeta(
+  id: CoverColorId | string,
+  customColors?: ProductColorOption[] | null
+): CoverColorOption {
   const mappedId = LEGACY_COVER_COLOR_MAP[id] ?? id;
-  return COVER_COLORS.find((c) => c.id === mappedId) ?? COVER_COLORS[0];
+
+  if (customColors && customColors.length > 0) {
+    const matchedCustom = customColors.find((c) => c.id === mappedId);
+    if (matchedCustom) {
+      const builtIn = COVER_COLORS.find((c) => c.id === matchedCustom.id);
+      return {
+        id: matchedCustom.id,
+        name: matchedCustom.name,
+        hex: matchedCustom.hex,
+        textHex: textOnCoverToHex(matchedCustom.textOnCover, matchedCustom.hex),
+        threadColor: builtIn?.threadColor ?? "Benang Jahit Tangan Kalapaper",
+        paperNote:
+          matchedCustom.description ||
+          builtIn?.paperNote ||
+          "Concorde / Linen 220 gsm",
+      };
+    }
+  }
+
+  const builtIn = COVER_COLORS.find((c) => c.id === mappedId);
+  if (builtIn) return builtIn;
+
+  const cleanLabel = String(mappedId || "Cover Kustom")
+    .split(/[_-]+/)
+    .filter(Boolean)
+    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+    .join(" ");
+
+  return {
+    id: mappedId,
+    name: cleanLabel || "Cover Kustom",
+    hex: "#D4D49E",
+    textHex: "#1E4D36",
+    threadColor: "Benang Jahit Tangan Kalapaper",
+    paperNote: "Concorde / Linen 220 gsm",
+  };
 }
 
 export function getLayoutThemeMeta(id: LayoutThemeId): LayoutThemeOption {

@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import { ImagePlus } from "lucide-react";
 import { BrandLogo } from "@/components/BrandLogo";
-import type { StudioPhoto } from "@/lib/studio/imposition";
+import { getPhotoFilterCss, type StudioPhoto } from "@/lib/studio/imposition";
 import type {
   LayoutThemeId,
   PageLayoutConfig,
@@ -29,9 +29,7 @@ interface ZinePageRendererProps {
 }
 
 function getFilterStyle(filter: PhotoSlotConfig["filter"]): string | undefined {
-  if (filter === "bw") return "grayscale(100%) contrast(1.08)";
-  if (filter === "warm") return "sepia(18%) saturate(1.12) contrast(1.03)";
-  return undefined;
+  return getPhotoFilterCss(filter);
 }
 
 interface StudioSlotImageProps {

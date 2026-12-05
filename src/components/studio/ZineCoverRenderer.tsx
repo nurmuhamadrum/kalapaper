@@ -4,12 +4,11 @@ import React, { useState } from "react";
 import { ImagePlus } from "lucide-react";
 import { BrandLogo } from "@/components/BrandLogo";
 import { getCoverColorMeta } from "@/lib/catalog";
-import type { StudioPhoto } from "@/lib/studio/imposition";
+import { getPhotoFilterCss, type StudioPhoto } from "@/lib/studio/imposition";
 import type {
   CoverImageOverlay,
   CoverImageStyle,
   CoverLayoutConfig,
-  PhotoFilterId,
   ZineSize,
 } from "@/types/database";
 
@@ -20,12 +19,6 @@ interface ZineCoverRendererProps {
   orderCode?: string;
   photoMap?: Record<string, StudioPhoto>;
   onDropCoverPhoto?: (photoId: string) => void;
-}
-
-function getCoverFilterCss(filter?: PhotoFilterId): string | undefined {
-  if (filter === "bw") return "grayscale(100%) contrast(1.06)";
-  if (filter === "warm") return "sepia(0.18) saturate(1.12) contrast(1.02)";
-  return undefined;
 }
 
 function getFullOverlayClass(overlay: CoverImageOverlay): string {
@@ -72,7 +65,7 @@ export function ZineCoverRenderer({
   const zoom = cover.imageZoom ?? 100;
   const posX = cover.imagePosX ?? 50;
   const posY = cover.imagePosY ?? 50;
-  const filterCss = getCoverFilterCss(cover.imageFilter);
+  const filterCss = getPhotoFilterCss(cover.imageFilter);
   const overlayLevel: CoverImageOverlay = cover.imageOverlay ?? "soft";
 
   const titleSizeClass =

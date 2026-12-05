@@ -26,6 +26,92 @@ export interface StudioPhoto {
   orientation?: PhotoOrientation;
 }
 
+export interface PhotoFilterOption {
+  id: PhotoFilterId;
+  label: string;
+  shortLabel: string;
+  description: string;
+  css?: string;
+}
+
+/**
+ * Katalog preset filter warna standar percetakan (kompensasi kertas matte 120 gsm,
+ * penguatan CMYK, tonal film, hingga hitam-putih kontras tinggi).
+ */
+export const PHOTO_FILTERS: PhotoFilterOption[] = [
+  {
+    id: "none",
+    label: "Normal (Asli)",
+    shortLabel: "Normal",
+    description: "Warna asli foto tanpa koreksi",
+    css: undefined,
+  },
+  {
+    id: "matte_bright",
+    label: "Cerah Matte (+10%)",
+    shortLabel: "Cerah Matte",
+    description: "Kompensasi serapan tinta kertas matte agar tidak gelap",
+    css: "brightness(1.1) contrast(1.06) saturate(1.06)",
+  },
+  {
+    id: "vivid_cmyk",
+    label: "Vivid Cetak",
+    shortLabel: "Vivid",
+    description: "Menguatkan saturasi & kontras untuk gamut cetak CMYK",
+    css: "brightness(1.04) contrast(1.1) saturate(1.18)",
+  },
+  {
+    id: "natural_soft",
+    label: "Soft Editorial",
+    shortLabel: "Soft",
+    description: "Melembutkan bayangan keras, cocok untuk potret & pastel",
+    css: "brightness(1.06) contrast(0.95) saturate(0.92)",
+  },
+  {
+    id: "warm",
+    label: "Warm Film",
+    shortLabel: "Warm",
+    description: "Nuansa hangat keemasan ala film analog Kodak Gold",
+    css: "sepia(18%) saturate(1.12) contrast(1.03)",
+  },
+  {
+    id: "cool_fuji",
+    label: "Cool / Fuji Tone",
+    shortLabel: "Cool",
+    description: "Nuansa sejuk bersih untuk street, arsitektur, & lanskap",
+    css: "brightness(1.03) contrast(1.05) saturate(0.96) hue-rotate(-6deg)",
+  },
+  {
+    id: "bw",
+    label: "B&W Klasik",
+    shortLabel: "B&W",
+    description: "Hitam putih standar dengan gradasi abu-abu seimbang",
+    css: "grayscale(100%) contrast(1.08)",
+  },
+  {
+    id: "bw_high",
+    label: "B&W High Contrast",
+    shortLabel: "B&W Kontras",
+    description: "Hitam pekat & highlight tegas agar tidak datar di kertas matte",
+    css: "grayscale(100%) contrast(1.26) brightness(1.03)",
+  },
+  {
+    id: "sepia_vintage",
+    label: "Sepia Klasik",
+    shortLabel: "Sepia",
+    description: "Nuansa foto arsip klasik bernuansa cokelat hangat",
+    css: "sepia(55%) contrast(1.06) brightness(1.02) saturate(0.92)",
+  },
+];
+
+export function getPhotoFilterMeta(filter?: PhotoFilterId | null): PhotoFilterOption {
+  return PHOTO_FILTERS.find((f) => f.id === filter) ?? PHOTO_FILTERS[0];
+}
+
+export function getPhotoFilterCss(filter?: PhotoFilterId | null): string | undefined {
+  return getPhotoFilterMeta(filter).css;
+}
+
 export function classifyOrientation(
   width: number,
   height: number
