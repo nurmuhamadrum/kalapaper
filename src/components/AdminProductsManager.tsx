@@ -510,7 +510,7 @@ export function AdminProductsManager({ initialProducts }: AdminProductsManagerPr
       </div>
 
       {feedback && (
-        <div className="flex items-center gap-2 text-xs font-semibold text-pine bg-turmeric/15 border border-pine/25 px-4 py-3">
+        <div className="flex items-center gap-2 text-xs font-semibold text-ink bg-canvas-mint border border-ink/20 rounded-[16px] px-4 py-3">
           <CheckCircle2 className="w-4 h-4 shrink-0" />
           <span>{feedback}</span>
         </div>
@@ -740,7 +740,7 @@ export function AdminProductsManager({ initialProducts }: AdminProductsManagerPr
                       </span>
                     )}
                     {p.badge && (
-                      <span className="px-2 py-0.5 bg-turmeric/30 border border-pine/40 font-semibold text-pine">
+                      <span className="px-2.5 py-0.5 rounded-full bg-primary border border-ink font-semibold text-on-primary">
                         {p.badge}
                       </span>
                     )}

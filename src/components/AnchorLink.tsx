@@ -3,6 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useSmoothScroll } from "@/components/motion/SmoothScrollProvider";
 
 interface AnchorLinkProps extends Omit<React.ComponentProps<typeof Link>, "href"> {
   href: string;
@@ -19,6 +20,7 @@ export function AnchorLink({
   ...rest
 }: AnchorLinkProps) {
   const pathname = usePathname();
+  const { scrollToElement } = useSmoothScroll();
 
   const handleClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
     onClick?.(e);
@@ -40,7 +42,7 @@ export function AnchorLink({
         e.preventDefault();
         window.history.replaceState(null, "", `${basePath}#${targetId}`);
         window.requestAnimationFrame(() => {
-          targetEl.scrollIntoView({ behavior: "smooth", block: "start" });
+          scrollToElement(targetId);
         });
       }
     }

@@ -3,6 +3,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
+import { AnimatePresence, motion } from "motion/react";
 import {
   ArrowRight,
   BookOpen,
@@ -543,7 +544,7 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
     return (
       <div className="max-w-2xl mx-auto paper-card p-7 sm:p-10 space-y-6">
         <div className="flex items-start gap-4">
-          <div className="w-12 h-12 bg-turmeric/25 text-pine border border-pine/25 flex items-center justify-center shrink-0">
+          <div className="w-12 h-12 bg-primary text-on-primary border border-ink rounded-full flex items-center justify-center shrink-0">
             <CheckCircle2 className="w-6 h-6" />
           </div>
           <div className="space-y-1">
@@ -613,8 +614,8 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
           </div>
         </dl>
 
-        <div className="bg-turmeric/15 border border-turmeric p-4 text-xs text-charcoal leading-relaxed">
-          <strong className="text-pine">Mode Uji Pratinjau:</strong>{" "}
+        <div className="bg-canvas-mint border border-ink/20 rounded-[16px] p-4 text-xs text-ink leading-relaxed">
+          <strong className="text-ink">Mode Uji Pratinjau:</strong>{" "}
           {checkoutHandoff.demo_mode
             ? "Pesanan sedang dijalankan dalam mode simulasi lokal karena layanan pembayaran belum diaktifkan."
             : "Pesananmu sudah tercatat, namun halaman pembayaran otomatis sedang dalam mode uji lokal."}
@@ -648,18 +649,20 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
       <div className="lg:col-span-8 space-y-7">
         {/* STEP 1: UKURAN & JUMLAH HALAMAN (atau DETAIL PRODUK KATALOG) */}
         <section className="paper-card p-6 sm:p-7 space-y-5">
-          <div className="flex items-center justify-between border-b border-dashed border-pine/30 pb-3">
+          <div className="flex items-center justify-between border-b border-hairline pb-4">
             <div>
-              <span className="text-[11px] font-mono font-bold uppercase tracking-[0.2em] text-turmeric bg-pine px-2 py-0.5">
+              <span className="inline-flex items-center rounded-full bg-primary text-on-primary border border-ink px-3 py-0.5 text-[11px] font-semibold">
                 Langkah 01
               </span>
-              <h2 className="font-serif text-xl sm:text-2xl font-bold text-pine mt-2">
+              <h2 className="font-display text-2xl sm:text-[28px] font-bold text-ink mt-2">
                 {isNonZineCatalogOrder && activeCatalogProduct
                   ? activeCatalogProduct.name
                   : "Ukuran & Jumlah Halaman"}
               </h2>
             </div>
-            <span className="text-xs font-mono text-muted">{activeVariant.dimensions}</span>
+            <span className="text-xs font-medium text-muted bg-surface-soft px-3 py-1 rounded-full">
+              {activeVariant.dimensions}
+            </span>
           </div>
 
           {isNonZineCatalogOrder && activeCatalogProduct ? (
@@ -699,19 +702,21 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
                         key={opt}
                         type="button"
                         onClick={() => setSize(opt)}
-                        className={`p-4 text-left border transition-all ${selected
-                          ? "bg-pine text-ivory border-pine ring-1 ring-pine/30"
-                          : "bg-ivory text-charcoal border-pine/40 hover:border-pine"
-                          }`}
+                        className={`p-4 text-left rounded-[16px] transition-all cursor-pointer ${
+                          selected
+                            ? "bg-canvas-mint/65 text-ink border-2 border-ink"
+                            : "bg-canvas text-ink border border-hairline hover:border-ink/40"
+                        }`}
                       >
                         <div className="flex items-center justify-between">
-                          <span className="font-serif text-xl font-bold">{opt}</span>
-                          {selected && <Check className="w-4 h-4 text-turmeric" />}
+                          <span className="font-display text-2xl font-bold">{opt}</span>
+                          {selected && (
+                            <span className="w-5 h-5 rounded-full bg-primary border border-ink flex items-center justify-center">
+                              <Check className="w-3 h-3 text-ink" />
+                            </span>
+                          )}
                         </div>
-                        <p
-                          className={`text-xs mt-1 ${selected ? "text-ivory/80" : "text-muted"
-                            }`}
-                        >
+                        <p className="text-xs mt-1 text-muted">
                           {opt === "A6"
                             ? "10,5 × 14,8 cm (Saku • ¼ A4)"
                             : "14,8 × 21 cm (Klasik • ½ A4)"}
@@ -736,18 +741,24 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
                         key={opt}
                         type="button"
                         onClick={() => setPageCount(opt)}
-                        className={`p-4 text-left border transition-all ${selected
-                          ? "bg-pine text-ivory border-pine ring-1 ring-pine/30"
-                          : "bg-ivory text-charcoal border-pine/40 hover:border-pine"
-                          }`}
+                        className={`p-4 text-left rounded-[16px] transition-all cursor-pointer ${
+                          selected
+                            ? "bg-canvas-mint/65 text-ink border-2 border-ink"
+                            : "bg-canvas text-ink border border-hairline hover:border-ink/40"
+                        }`}
                       >
                         <div className="flex items-center justify-between">
-                          <span className="font-serif text-xl font-bold">{opt} Hal</span>
-                          {selected && <Check className="w-4 h-4 text-turmeric" />}
+                          <span className="font-display text-2xl font-bold">{opt} Hal</span>
+                          {selected && (
+                            <span className="w-5 h-5 rounded-full bg-primary border border-ink flex items-center justify-center">
+                              <Check className="w-3 h-3 text-ink" />
+                            </span>
+                          )}
                         </div>
                         <p
-                          className={`text-xs mt-1 ${selected ? "text-turmeric font-semibold" : "text-muted"
-                            }`}
+                          className={`text-xs mt-1 ${
+                            selected ? "text-ink font-semibold" : "text-muted"
+                          }`}
                         >
                           {formatIDR(variantPricing[key].price)}
                         </p>
@@ -794,11 +805,11 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
         {/* STEP 2: WARNA COVER KERTAS BERTEKSTUR */}
         {activeProductKind !== "standard_goods" && (
         <section className="paper-card p-6 sm:p-7 space-y-5">
-          <div className="border-b border-dashed border-pine/30 pb-3">
-            <span className="text-[11px] font-mono font-bold uppercase tracking-[0.2em] text-turmeric bg-pine px-2 py-0.5">
+          <div className="border-b border-hairline pb-4">
+            <span className="inline-flex items-center rounded-full bg-primary text-on-primary border border-ink px-3 py-0.5 text-[11px] font-semibold">
               Langkah 02
             </span>
-            <h2 className="font-serif text-xl sm:text-2xl font-bold text-pine mt-2">
+            <h2 className="font-display text-2xl sm:text-[28px] font-bold text-ink mt-2">
               Warna Cover Kertas Bertekstur (220 gsm)
             </h2>
           </div>
@@ -822,12 +833,12 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
                     setOutOfStockColorNotice(null);
                     setCoverColor(rawColor.id);
                   }}
-                  className={`flex items-center gap-3.5 p-3.5 text-left border transition-all cursor-pointer ${
+                  className={`flex items-center gap-3.5 p-3.5 text-left rounded-[16px] transition-all cursor-pointer ${
                     colorOut
-                      ? "bg-offwhite/60 border-pine/20 opacity-70 hover:border-red-300"
+                      ? "bg-surface-soft border border-dashed border-hairline opacity-75 hover:border-error/60"
                       : selected
-                        ? "bg-ivory border-pine ring-1 ring-pine/25"
-                        : "bg-offwhite border-pine/30 hover:border-pine"
+                        ? "bg-canvas-mint/65 border-2 border-ink"
+                        : "bg-canvas border border-hairline hover:border-ink/40"
                   }`}
                 >
                   <span
@@ -902,10 +913,10 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
                         setCoverImageStyle(opt.id);
                         setSidebarPreviewTab("cover");
                       }}
-                      className={`p-3.5 text-left border flex items-start gap-3 transition-all cursor-pointer ${
+                      className={`p-3.5 text-left rounded-[16px] flex items-start gap-3 transition-all cursor-pointer ${
                         selected
-                          ? "bg-ivory border-pine ring-1 ring-pine/30"
-                          : "bg-offwhite border-pine/30 hover:border-pine"
+                          ? "bg-canvas-mint/65 border-2 border-ink"
+                          : "bg-canvas border border-hairline hover:border-ink/40"
                       }`}
                     >
                       {/* Mini Visual Diagram */}
@@ -957,11 +968,11 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
         {/* STEP 3: TEMA TEMPLATE LAYOUT */}
         {isCustomPhotoZine && (
         <section className="paper-card p-6 sm:p-7 space-y-5">
-          <div className="border-b border-dashed border-pine/30 pb-3">
-            <span className="text-[11px] font-mono font-bold uppercase tracking-[0.2em] text-turmeric bg-pine px-2 py-0.5">
+          <div className="border-b border-hairline pb-4">
+            <span className="inline-flex items-center rounded-full bg-primary text-on-primary border border-ink px-3 py-0.5 text-[11px] font-semibold">
               Langkah 03
             </span>
-            <h2 className="font-serif text-xl sm:text-2xl font-bold text-pine mt-2">
+            <h2 className="font-display text-2xl sm:text-[28px] font-bold text-ink mt-2">
               Tema Template Layout
             </h2>
           </div>
@@ -974,40 +985,32 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
                   key={theme.id}
                   type="button"
                   onClick={() => setLayoutTheme(theme.id)}
-                  className={`p-4 text-left border flex flex-col justify-between transition-all cursor-pointer ${selected
-                    ? "bg-pine text-ivory border-pine ring-1 ring-pine/30"
-                    : "bg-ivory text-charcoal border-pine/35 hover:border-pine"
-                    }`}
+                  className={`p-4 text-left rounded-[16px] flex flex-col justify-between transition-all cursor-pointer ${
+                    selected
+                      ? "bg-canvas-mint/65 text-ink border-2 border-ink"
+                      : "bg-canvas text-ink border border-hairline hover:border-ink/40"
+                  }`}
                 >
                   <div>
                     <ThemeMiniThumb themeId={theme.id} selected={selected} />
                     <div className="flex items-start justify-between gap-2">
-                      <h3 className="font-serif text-base font-bold leading-snug">
+                      <h3 className="font-display text-lg font-bold leading-snug text-ink">
                         {theme.name}
                       </h3>
                       {selected && (
-                        <Check className="w-4 h-4 text-turmeric shrink-0 mt-0.5" />
+                        <span className="w-5 h-5 rounded-full bg-primary border border-ink flex items-center justify-center shrink-0 mt-0.5">
+                          <Check className="w-3 h-3 text-ink" />
+                        </span>
                       )}
                     </div>
-                    <p
-                      className={`text-xs font-semibold mt-1 ${selected ? "text-turmeric" : "text-pine"
-                        }`}
-                    >
+                    <p className="text-xs font-semibold mt-1 text-ink">
                       {theme.tagline}
                     </p>
-                    <p
-                      className={`text-xs mt-2 leading-relaxed ${selected ? "text-ivory/80" : "text-muted"
-                        }`}
-                    >
+                    <p className="text-xs mt-2 leading-relaxed text-muted">
                       {theme.description}
                     </p>
                   </div>
-                  <p
-                    className={`text-[11px] mt-3 pt-2 border-t ${selected
-                      ? "border-ivory/20 text-ivory/75"
-                      : "border-pine/15 text-muted"
-                      }`}
-                  >
+                  <p className="text-[11px] mt-3 pt-2 border-t border-hairline text-muted">
                     Cocok untuk: {theme.bestFor}
                   </p>
                 </button>
@@ -1016,9 +1019,9 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
           </div>
 
           {/* Pilihan Warna Cetak Isi (Full Color vs Black & White) */}
-          <div className="pt-2 space-y-2.5 border-t border-pine/15">
+          <div className="pt-3 space-y-2.5 border-t border-hairline">
             <div className="flex items-center justify-between gap-2">
-              <label className="block text-xs font-bold uppercase tracking-wider text-pine">
+              <label className="block text-xs font-semibold uppercase tracking-wider text-ink">
                 Warna Cetak Halaman Isi Foto
               </label>
               <span className="text-[11px] text-muted">Tanpa tambahan biaya</span>
@@ -1030,7 +1033,7 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
                     id: "color" as const,
                     title: "Berwarna (Full Color)",
                     desc: "Foto dicetak sesuai warna asli pada kertas Matte 120 gsm.",
-                    swatches: ["bg-pine", "bg-turmeric", "bg-[#8DCADA]"],
+                    swatches: ["bg-[#1E4D36]", "bg-[#E5A91A]", "bg-[#8DCADA]"],
                   },
                   {
                     id: "bw" as const,
@@ -1046,24 +1049,26 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
                     key={opt.id}
                     type="button"
                     onClick={() => setPrintColorMode(opt.id)}
-                    className={`p-3.5 text-left border flex items-start gap-3 transition-all cursor-pointer ${
+                    className={`p-3.5 text-left rounded-[16px] flex items-start gap-3 transition-all cursor-pointer ${
                       selected
-                        ? "bg-ivory border-pine ring-1 ring-pine/30"
-                        : "bg-offwhite border-pine/30 hover:border-pine"
+                        ? "bg-canvas-mint/65 border-2 border-ink"
+                        : "bg-canvas border border-hairline hover:border-ink/40"
                     }`}
                   >
-                    <span className="mt-0.5 flex flex-col w-4 h-8 border border-pine/30 shrink-0 overflow-hidden">
+                    <span className="mt-0.5 flex flex-col w-4 h-8 border border-hairline rounded-[4px] shrink-0 overflow-hidden">
                       {opt.swatches.map((bg, sIdx) => (
                         <span key={sIdx} className={`flex-1 ${bg}`} />
                       ))}
                     </span>
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="font-semibold text-sm text-pine">
+                        <span className="font-semibold text-sm text-ink">
                           {opt.title}
                         </span>
                         {selected && (
-                          <Check className="w-4 h-4 text-pine shrink-0" />
+                          <span className="w-5 h-5 rounded-full bg-primary border border-ink flex items-center justify-center shrink-0">
+                            <Check className="w-3 h-3 text-ink" />
+                          </span>
                         )}
                       </div>
                       <p className="text-xs text-muted mt-0.5 leading-relaxed">
@@ -1077,10 +1082,10 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
           </div>
 
           {/* Live Spread Preview Panel for Selected Layout Theme */}
-          <div className="mt-2 bg-ivory border border-pine/20 p-4 sm:p-5 space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-dashed border-pine/25 pb-3">
+          <div className="mt-2 bg-surface-soft border border-hairline rounded-[16px] p-4 sm:p-5 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-hairline pb-3">
               <div>
-                <p className="text-[10px] font-mono font-bold uppercase tracking-[0.2em] text-pine/75">
+                <p className="text-[11px] font-mono font-semibold uppercase tracking-[0.14em] text-ink">
                   Preview Spread Halaman Dalam • {activeTheme.name}
                   {printColorMode === "bw" ? " • B&W" : ""}
                 </p>
@@ -1088,24 +1093,26 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
                   Simulasi contoh tata letak spread (cover mengikuti warna pilihan Langkah 02).
                 </p>
               </div>
-              <div className="inline-flex border border-pine bg-offwhite p-0.5 text-[11px] font-mono font-bold">
+              <div className="inline-flex rounded-full bg-canvas border border-hairline p-0.5 text-[11px] font-semibold">
                 <button
                   type="button"
                   onClick={() => setPreviewSpreadIndex(0)}
-                  className={`px-2.5 py-1 transition-colors cursor-pointer ${previewSpreadIndex === 0
-                    ? "bg-pine text-turmeric"
-                    : "text-pine hover:bg-ivory"
-                    }`}
+                  className={`px-3 py-1 rounded-full transition-colors cursor-pointer ${
+                    previewSpreadIndex === 0
+                      ? "bg-ink text-on-dark"
+                      : "text-muted hover:text-ink"
+                  }`}
                 >
                   Hal 02–03
                 </button>
                 <button
                   type="button"
                   onClick={() => setPreviewSpreadIndex(1)}
-                  className={`px-2.5 py-1 transition-colors cursor-pointer ${previewSpreadIndex === 1
-                    ? "bg-pine text-turmeric"
-                    : "text-pine hover:bg-ivory"
-                    }`}
+                  className={`px-3 py-1 rounded-full transition-colors cursor-pointer ${
+                    previewSpreadIndex === 1
+                      ? "bg-ink text-on-dark"
+                      : "text-muted hover:text-ink"
+                  }`}
                 >
                   Hal 08–09
                 </button>
@@ -1135,11 +1142,11 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
         {/* STEP 4: JUDUL COVER & TEKS KOLOFON */}
         {activeProductKind !== "standard_goods" && (
         <section className="paper-card p-6 sm:p-7 space-y-5">
-          <div className="border-b border-dashed border-pine/30 pb-3">
-            <span className="text-[11px] font-mono font-bold uppercase tracking-[0.2em] text-turmeric bg-pine px-2 py-0.5">
+          <div className="border-b border-hairline pb-4">
+            <span className="inline-flex items-center rounded-full bg-primary text-on-primary border border-ink px-3 py-0.5 text-[11px] font-semibold">
               Langkah 04
             </span>
-            <h2 className="font-serif text-xl sm:text-2xl font-bold text-pine mt-2">
+            <h2 className="font-display text-2xl sm:text-[28px] font-bold text-ink mt-2">
               Judul Cover Depan &amp; Kolofon Belakang
             </h2>
           </div>
@@ -1192,12 +1199,12 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
         {/* STEP 5: UPLOAD FOTO / LINK GOOGLE DRIVE */}
         {isCustomPhotoZine && (
         <section className="paper-card p-6 sm:p-7 space-y-5">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-dashed border-pine/30 pb-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline pb-4">
             <div>
-              <span className="text-[11px] font-mono font-bold uppercase tracking-[0.2em] text-turmeric bg-pine px-2 py-0.5">
+              <span className="inline-flex items-center rounded-full bg-primary text-on-primary border border-ink px-3 py-0.5 text-[11px] font-semibold">
                 Langkah 05
               </span>
-              <h2 className="font-serif text-xl sm:text-2xl font-bold text-pine mt-2">
+              <h2 className="font-display text-2xl sm:text-[28px] font-bold text-ink mt-2">
                 Kirim Foto Kamu ({activeVariant.photoRange})
               </h2>
             </div>
@@ -1208,10 +1215,11 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
             <button
               type="button"
               onClick={() => setPhotoSource("upload")}
-              className={`flex items-center justify-center gap-2 py-3 px-4 text-xs sm:text-sm font-semibold border transition-all ${photoSource === "upload"
-                ? "bg-pine text-ivory border-pine"
-                : "bg-ivory text-pine border-pine/40 hover:border-pine"
-                }`}
+              className={`flex items-center justify-center gap-2 py-3 px-4 text-xs sm:text-sm font-semibold rounded-[16px] transition-all cursor-pointer ${
+                photoSource === "upload"
+                  ? "bg-canvas-mint/65 text-ink border-2 border-ink"
+                  : "bg-canvas text-ink border border-hairline hover:border-ink/40"
+              }`}
             >
               <CloudUpload className="w-4 h-4" />
               Upload Foto Langsung
@@ -1219,10 +1227,11 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
             <button
               type="button"
               onClick={() => setPhotoSource("gdrive")}
-              className={`flex items-center justify-center gap-2 py-3 px-4 text-xs sm:text-sm font-semibold border transition-all ${photoSource === "gdrive"
-                ? "bg-pine text-ivory border-pine"
-                : "bg-ivory text-pine border-pine/40 hover:border-pine"
-                }`}
+              className={`flex items-center justify-center gap-2 py-3 px-4 text-xs sm:text-sm font-semibold rounded-[16px] transition-all cursor-pointer ${
+                photoSource === "gdrive"
+                  ? "bg-canvas-mint/65 text-ink border-2 border-ink"
+                  : "bg-canvas text-ink border border-hairline hover:border-ink/40"
+              }`}
             >
               <Link2 className="w-4 h-4" />
               Link Google Drive
@@ -1296,7 +1305,7 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
                               {String(idx + 1).padStart(2, "0")}
                             </span>
                             {zip && (
-                              <span className="inline-flex items-center gap-1 font-mono text-[10px] font-bold bg-turmeric/30 text-pine border border-pine/30 px-1.5 py-0.5 shrink-0">
+                              <span className="inline-flex items-center gap-1 font-mono text-[10px] font-semibold bg-primary text-on-primary border border-ink rounded-full px-2 py-0.5 shrink-0">
                                 <FileArchive className="w-3 h-3" />
                                 ZIP
                               </span>
@@ -1325,7 +1334,7 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
 
                   {!localPhotos.some((p) => isZipFile(p.file)) &&
                     localPhotos.length < (pageCount === 32 ? 22 : 16) && (
-                      <div className="bg-turmeric/15 border border-turmeric/70 px-3 py-2 text-[11px] text-charcoal leading-relaxed">
+                      <div className="bg-amber-50 border border-amber-300 rounded-[8px] px-3 py-2 text-[11px] text-ink leading-relaxed">
                         Baru <strong>{localPhotos.length} foto</strong> dipilih — untuk paket{" "}
                         {pageCount} halaman disarankan{" "}
                         <strong>{activeVariant.photoRange}</strong> (atau unggah 1 arsip{" "}
@@ -1382,11 +1391,11 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
 
         {/* STEP 6: DATA PEMESAN & ALAMAT PENGIRIMAN */}
         <section className="paper-card p-6 sm:p-7 space-y-5">
-          <div className="border-b border-dashed border-pine/30 pb-3">
-            <span className="text-[11px] font-mono font-bold uppercase tracking-[0.2em] text-turmeric bg-pine px-2 py-0.5">
+          <div className="border-b border-hairline pb-4">
+            <span className="inline-flex items-center rounded-full bg-primary text-on-primary border border-ink px-3 py-0.5 text-[11px] font-semibold">
               Langkah 06
             </span>
-            <h2 className="font-serif text-xl sm:text-2xl font-bold text-pine mt-2">
+            <h2 className="font-display text-2xl sm:text-[28px] font-bold text-ink mt-2">
               Data Pemesan &amp; Pengiriman
             </h2>
           </div>
@@ -1475,54 +1484,71 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
          ================================================================ */}
       <aside className="lg:col-span-4 lg:sticky lg:top-24 space-y-5">
         <div className="paper-card p-6 space-y-5">
-          <div className="flex items-center justify-between border-b border-dashed border-pine/30 pb-3">
-            <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.16em] text-pine">
-              <BookOpen className="w-4 h-4 text-turmeric" />
+          <div className="flex items-center justify-between border-b border-hairline pb-3">
+            <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.12em] text-ink">
+              <BookOpen className="w-4 h-4 text-ink" />
               Preview Buku Saku
             </span>
-            <span className="font-mono text-[11px] text-muted">
+            <span className="font-mono text-[11px] text-muted bg-surface-soft px-2.5 py-0.5 rounded-full">
               {size} • {pageCount} Hal
             </span>
           </div>
 
-          {/* Switcher Cover Depan vs Isi Halaman */}
+          {/* Switcher Cover Depan vs Isi Halaman with Motion layoutId */}
           {isCustomPhotoZine && (
-            <div className="grid grid-cols-2 border border-pine bg-ivory p-0.5 text-[11px] font-mono font-bold">
-              <button
-                type="button"
-                onClick={() => setSidebarPreviewTab("cover")}
-                className={`py-1.5 transition-colors cursor-pointer ${sidebarPreviewTab === "cover"
-                  ? "bg-pine text-turmeric"
-                  : "text-pine hover:bg-offwhite"
-                  }`}
-              >
-                Cover Depan
-              </button>
-              <button
-                type="button"
-                onClick={() => setSidebarPreviewTab("spread")}
-                className={`py-1.5 transition-colors cursor-pointer ${sidebarPreviewTab === "spread"
-                  ? "bg-pine text-turmeric"
-                  : "text-pine hover:bg-offwhite"
-                  }`}
-              >
-                Isi Halaman
-              </button>
+            <div className="grid grid-cols-2 rounded-full bg-surface-soft border border-hairline p-1 text-[11px] font-semibold">
+              {(
+                [
+                  { id: "cover", label: "Cover Depan" },
+                  { id: "spread", label: "Isi Halaman" },
+                ] as const
+              ).map((tab) => {
+                const active = sidebarPreviewTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setSidebarPreviewTab(tab.id)}
+                    className={`relative py-1.5 rounded-full transition-colors cursor-pointer ${
+                      active ? "text-on-dark" : "text-muted hover:text-ink"
+                    }`}
+                  >
+                    {active && (
+                      <motion.span
+                        layoutId="order-sidebar-preview-pill"
+                        transition={{ type: "spring", stiffness: 460, damping: 34 }}
+                        className="absolute inset-0 rounded-full bg-ink"
+                      />
+                    )}
+                    <span className="relative z-10">{tab.label}</span>
+                  </button>
+                );
+              })}
             </div>
           )}
 
           {/* Live Tactile Book Cover or Inside Spread Mockup */}
-          <div className="flex justify-center py-3 px-2 bg-ivory border border-pine/20 min-h-[268px] items-center">
+          <div className="flex justify-center py-3 px-2 bg-ivory border border-pine/20 rounded-[16px] min-h-[268px] items-center overflow-hidden">
+            <AnimatePresence mode="wait">
             {activeProductKind === "standard_goods" && activeCatalogProduct?.image_url ? (
-              /* eslint-disable-next-line @next/next/no-img-element */
-              <img
+              <motion.img
+                key="standard-goods-img"
+                initial={{ opacity: 0, scale: 0.96 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.96 }}
+                transition={{ duration: 0.22 }}
                 src={activeCatalogProduct.image_url}
                 alt={activeCatalogProduct.name}
                 className="max-h-60 w-auto object-contain border border-pine/15"
               />
             ) : !isCustomPhotoZine || sidebarPreviewTab === "cover" ? (
-              <div
-                className={`relative border border-pine/25 shadow-sm transition-all duration-300 flex flex-col justify-between overflow-hidden ${
+              <motion.div
+                key={`cover-mockup-${size}-${coverImageStyle}`}
+                initial={{ opacity: 0, y: 8, scale: 0.96 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: -8, scale: 0.96 }}
+                transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+                className={`relative border border-pine/25 shadow-sm transition-colors duration-300 flex flex-col justify-between overflow-hidden ${
                   isCustomPhotoZine && coverImageStyle === "full" ? "px-5 pt-6 pb-4" : "px-5 pt-6 pb-4"
                 } ${size === "A6" ? "w-44 h-60" : "w-52 h-72"}`}
                 style={{
@@ -1606,11 +1632,11 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
                         : ""
                     }`}
                   >
-                    <BrandEmblem className="w-4 h-4 shrink-0" />
+                    <BrandEmblem className="w-4 h-4 shrink-0" theme="print" />
                     <div className="flex flex-col leading-none">
                       <span className="font-sans text-[10px] font-extrabold tracking-tight leading-none">
-                        <span className="text-turmeric">kala</span>{" "}
-                        <span className="text-pine">paper</span>
+                        <span className="text-[#E5A91A]">kala</span>{" "}
+                        <span className="text-[#1E4D36]">paper</span>
                       </span>
                       <span className="text-[4.5px] font-semibold uppercase tracking-[0.18em] text-charcoal/80 mt-[2px]">
                         MEMORIES &amp; STORIES
@@ -1618,9 +1644,16 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
                     </div>
                   </div>
                 </div>
-              </div>
+              </motion.div>
             ) : (
-              <div className="w-full space-y-2.5">
+              <motion.div
+                key={`spread-mockup-${layoutTheme}-${previewSpreadIndex}`}
+                initial={{ opacity: 0, y: 8, scale: 0.97 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: -8, scale: 0.97 }}
+                transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+                className="w-full space-y-2.5"
+              >
                 <div
                   className={
                     printColorMode === "bw"
@@ -1643,12 +1676,13 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
                   {printColorMode === "bw" ? " • B&W" : ""} •{" "}
                   {previewSpreadIndex === 0 ? "Hal 02–03" : "Hal 08–09"}
                 </p>
-              </div>
+              </motion.div>
             )}
+            </AnimatePresence>
           </div>
 
           {/* Ringkasan Spesifikasi */}
-          <dl className="space-y-2 text-xs">
+          <dl className="space-y-2 text-xs bg-surface-soft rounded-[16px] p-4 border border-hairline">
             <div className="flex justify-between gap-2">
               <dt className="text-muted">Paket</dt>
               <dd className="font-bold text-pine text-right">{activeVariant.name}</dd>
@@ -1718,8 +1752,8 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
           )}
 
           {uploadProgressText && (
-            <div className="bg-turmeric/20 border border-pine/40 p-3 space-y-2">
-              <div className="flex items-center justify-between gap-2 text-xs font-semibold text-pine">
+            <div className="bg-canvas-mint border border-ink/25 rounded-[16px] p-3.5 space-y-2">
+              <div className="flex items-center justify-between gap-2 text-xs font-semibold text-ink">
                 <span className="inline-flex items-center gap-2">
                   <Loader2 className="w-4 h-4 animate-spin shrink-0" />
                   <span>{uploadProgressText}</span>
@@ -1729,9 +1763,9 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
                 )}
               </div>
               {uploadProgressPercent !== null && (
-                <div className="w-full h-1.5 bg-ivory border border-pine/30 overflow-hidden">
+                <div className="w-full h-2 bg-canvas border border-ink/20 rounded-full overflow-hidden">
                   <div
-                    className="h-full bg-pine transition-all duration-200"
+                    className="h-full bg-primary transition-all duration-200"
                     style={{ width: `${uploadProgressPercent}%` }}
                   />
                 </div>
@@ -1740,12 +1774,12 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
           )}
 
           {isSelectedProductOutOfStock && (
-            <div className="flex items-start gap-2.5 bg-red-50 border border-red-300 px-3.5 py-3 text-xs text-red-900">
-              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-red-700" />
+            <div className="flex items-start gap-2.5 bg-red-50 border border-red-200 rounded-[16px] px-3.5 py-3 text-xs text-red-900">
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-error" />
               <p className="leading-relaxed">
                 <strong>Stok produk ini sedang habis.</strong> Silakan pilih paket atau ukuran lain
                 yang masih tersedia di Langkah 01 atau di{" "}
-                <Link href="/katalog" className="underline font-bold">
+                <Link href="/katalog" className="underline font-semibold text-ink">
                   halaman Katalog
                 </Link>
                 .
@@ -1756,7 +1790,7 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
           <button
             type="submit"
             disabled={submitting}
-            className="editorial-btn-primary w-full py-4 px-5 text-sm inline-flex items-center justify-center gap-2 rounded-sm disabled:opacity-60 cursor-pointer"
+            className="jr-btn-green w-full h-12 px-5 text-sm inline-flex items-center justify-center gap-2 disabled:opacity-60 cursor-pointer"
           >
             {isSelectedProductOutOfStock ? (
               <span>Stok Tidak Tersedia — Cek Paket Lain</span>

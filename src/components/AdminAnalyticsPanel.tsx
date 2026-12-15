@@ -127,7 +127,7 @@ export function AdminAnalyticsPanel({
   return (
     <div className="space-y-6">
       {!analyticsTableReady && (
-        <div className="bg-turmeric/15 border border-pine/30 px-4 py-3 text-xs text-pine flex items-start gap-2.5">
+        <div className="bg-amber-50 border border-amber-300 rounded-[16px] px-4 py-3 text-xs text-ink flex items-start gap-2.5">
           <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
           <div className="space-y-0.5">
             <p className="font-bold">
@@ -235,7 +235,7 @@ export function AdminAnalyticsPanel({
           </p>
         </div>
 
-        <div className="paper-card p-5 space-y-1.5 bg-turmeric/10 border-pine/35">
+        <div className="paper-card p-5 space-y-1.5 bg-canvas-mint border-ink/25">
           <div className="flex items-center justify-between gap-2">
             <span className="text-[11px] font-mono uppercase tracking-[0.14em] text-pine flex items-center gap-1.5 font-semibold">
               <Wallet className="w-3.5 h-3.5 text-pine" />
@@ -275,10 +275,10 @@ export function AdminAnalyticsPanel({
                 key={tab.id}
                 type="button"
                 onClick={() => setChartMetric(tab.id)}
-                className={`px-3 py-1 text-[11px] font-semibold border transition-colors cursor-pointer ${
+                className={`px-3.5 py-1.5 text-[11px] font-semibold rounded-full border transition-colors cursor-pointer ${
                   chartMetric === tab.id
-                    ? "bg-pine text-turmeric border-pine"
-                    : "bg-ivory text-pine border-pine/30 hover:border-pine"
+                    ? "bg-ink text-on-dark border-ink"
+                    : "bg-canvas text-ink border-hairline hover:border-ink/40"
                 }`}
               >
                 {tab.label}
@@ -323,12 +323,12 @@ export function AdminAnalyticsPanel({
                 </span>
                 <div className="w-full h-36 bg-ivory border border-pine/15 flex items-end p-1">
                   <div
-                    className={`w-full transition-all duration-300 ${
+                    className={`w-full rounded-t-[6px] transition-all duration-300 ${
                       isSelected
-                        ? "bg-turmeric border border-pine"
+                        ? "bg-primary border border-ink"
                         : val > 0
-                          ? "bg-pine/80 group-hover:bg-pine"
-                          : "bg-pine/15"
+                          ? "bg-ink/80 group-hover:bg-ink"
+                          : "bg-hairline"
                     }`}
                     style={{ height: `${heightPct}%` }}
                   />
@@ -432,9 +432,9 @@ export function AdminAnalyticsPanel({
                         {formatIDR(ch.revenueIdr)} ({pct}%)
                       </span>
                     </div>
-                    <div className="h-2 bg-ivory border border-pine/15 overflow-hidden">
+                    <div className="h-2 bg-surface-soft rounded-full overflow-hidden">
                       <div
-                        className="h-full bg-turmeric border-r border-pine"
+                        className="h-full bg-primary border-r border-ink rounded-full"
                         style={{ width: `${Math.max(4, pct)}%` }}
                       />
                     </div>
@@ -479,8 +479,8 @@ export function AdminAnalyticsPanel({
                     onClick={() => setSelectedMonthKey(m.monthKey)}
                     className={`cursor-pointer transition-colors ${
                       isSelected
-                        ? "bg-turmeric/15 font-semibold"
-                        : "hover:bg-ivory/80"
+                        ? "bg-canvas-mint/70 font-semibold"
+                        : "hover:bg-surface-soft"
                     }`}
                   >
                     <td className="py-3 px-4 text-pine font-semibold whitespace-nowrap">

@@ -139,7 +139,7 @@ export function ZineCoverRenderer({
                   : "scale-[0.6] origin-bottom opacity-90"
               }
             >
-              <BrandLogo variant="horizontal" showSubtext={false} size="sm" />
+              <BrandLogo variant="horizontal" showSubtext={false} size="sm" theme="print" />
             </div>
           )}
         </div>
@@ -256,7 +256,7 @@ export function ZineCoverRenderer({
                       : "scale-[0.58] origin-bottom opacity-90"
                   }
                 >
-                  <BrandLogo variant="horizontal" showSubtext={false} size="sm" />
+                  <BrandLogo variant="horizontal" showSubtext={false} size="sm" theme="print" />
                 </div>
               )}
             </div>
@@ -303,7 +303,7 @@ export function ZineCoverRenderer({
                       : "scale-[0.62] origin-bottom opacity-90"
                   } ${isLightText ? "brightness-0 invert opacity-95" : ""}`}
                 >
-                  <BrandLogo variant="horizontal" showSubtext={false} size="sm" />
+                  <BrandLogo variant="horizontal" showSubtext={false} size="sm" theme="print" />
                 </div>
               )}
             </div>

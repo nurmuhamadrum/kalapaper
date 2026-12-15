@@ -38,7 +38,7 @@ export default async function AdminDashboardPage({
         <main className="flex-1 flex items-center justify-center px-4 py-16">
           <div className="max-w-xl w-full paper-card p-8 space-y-5">
             <div className="flex items-center gap-3">
-              <div className="w-11 h-11 bg-turmeric text-pine border border-pine flex items-center justify-center">
+              <div className="w-11 h-11 bg-primary text-on-primary border border-ink rounded-full flex items-center justify-center">
                 <ShieldAlert className="w-6 h-6" />
               </div>
               <div>

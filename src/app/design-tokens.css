@@ -1,0 +1,76 @@
+/* Design tokens from DESIGN.md: jobright. Generated via getdesign.md export_tokens.
+ * Note: Tailwind v4 default container/spacing sizes (xs, sm, md, lg, xl) and default radii are preserved;
+ * Jobright custom radii & spacing use --radius-jr-* and --spacing-jr-* prefixes to prevent collisions.
+ */
+@theme {
+  /* Jobright Core Colors */
+  --color-primary: #00f0a0;
+  --color-primary-hover: #00d98f;
+  --color-on-primary: #000000;
+  --color-ink: #000000;
+  --color-on-dark: #ffffff;
+  --color-canvas: #ffffff;
+  --color-canvas-mint: #ecffe0;
+  --color-muted: #86909c;
+  --color-hairline: #e5e7eb;
+  --color-surface-soft: #f2f4f5;
+  --color-error: #e11d48;
+
+  /* Jobright Type Scale */
+  --text-display: 80px;
+  --text-display--line-height: 1.05;
+  --text-display--letter-spacing: -1px;
+  --text-display--font-weight: 700;
+  --text-heading-1: 60px;
+  --text-heading-1--line-height: 1.1;
+  --text-heading-1--letter-spacing: -0.5px;
+  --text-heading-1--font-weight: 700;
+  --text-heading-2: 48px;
+  --text-heading-2--line-height: 1.15;
+  --text-heading-2--letter-spacing: 0;
+  --text-heading-2--font-weight: 700;
+  --text-heading-3: 38px;
+  --text-heading-3--line-height: 1.2;
+  --text-heading-3--letter-spacing: 0;
+  --text-heading-3--font-weight: 700;
+  --text-heading-4: 32px;
+  --text-heading-4--line-height: 1.25;
+  --text-heading-4--letter-spacing: 0;
+  --text-heading-4--font-weight: 600;
+  --text-body-lg: 18px;
+  --text-body-lg--line-height: 1.6;
+  --text-body-lg--letter-spacing: 0;
+  --text-body-lg--font-weight: 300;
+  --text-body-md: 16px;
+  --text-body-md--line-height: 1.6;
+  --text-body-md--letter-spacing: 0;
+  --text-body-md--font-weight: 500;
+  --text-body-sm: 14px;
+  --text-body-sm--line-height: 1.5;
+  --text-body-sm--letter-spacing: 0;
+  --text-body-sm--font-weight: 500;
+  --text-button: 16px;
+  --text-button--line-height: 1;
+  --text-button--letter-spacing: 0;
+  --text-button--font-weight: 600;
+  --text-nav-link: 14px;
+  --text-nav-link--line-height: 1.4;
+  --text-nav-link--letter-spacing: 0;
+  --text-nav-link--font-weight: 600;
+  --text-caption: 13px;
+  --text-caption--line-height: 1.4;
+  --text-caption--letter-spacing: 0;
+  --text-caption--font-weight: 500;
+
+  /* Jobright Custom Radii */
+  --radius-jr-sm: 12px;
+  --radius-jr-md: 16px;
+  --radius-jr-lg: 24px;
+  --radius-jr-xl: 28px;
+  --radius-jr-pill-nav: 18px;
+  --radius-jr-pill: 36px;
+  --radius-jr-card: 40px;
+
+  /* Jobright Custom Spacing */
+  --spacing-jr-section: 96px;
+}

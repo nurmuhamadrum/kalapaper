@@ -1,8 +1,11 @@
 "use client";
 
 import { useEffect } from "react";
+import { useSmoothScroll } from "@/components/motion/SmoothScrollProvider";
 
 export function HashScrollHandler() {
+  const { scrollToElement } = useSmoothScroll();
+
   useEffect(() => {
     const hash = window.location.hash;
     if (!hash || hash.length <= 1) return;
@@ -11,9 +14,7 @@ export function HashScrollHandler() {
     let attempts = 0;
 
     const tryScroll = () => {
-      const el = document.getElementById(targetId);
-      if (el) {
-        el.scrollIntoView({ behavior: "smooth", block: "start" });
+      if (scrollToElement(targetId)) {
         return;
       }
       attempts += 1;
@@ -24,7 +25,7 @@ export function HashScrollHandler() {
 
     const rafId = window.requestAnimationFrame(tryScroll);
     return () => window.cancelAnimationFrame(rafId);
-  }, []);
+  }, [scrollToElement]);
 
   return null;
 }

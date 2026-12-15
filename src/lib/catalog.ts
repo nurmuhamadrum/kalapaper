@@ -350,15 +350,15 @@ export const PAYMENT_STATUS_META: Record<
 > = {
   pending_payment: {
     label: "Menunggu Pembayaran",
-    badgeClass: "bg-turmeric/20 text-pine border-turmeric",
+    badgeClass: "bg-amber-50 text-amber-900 border-amber-300",
   },
   paid: {
     label: "Lunas",
-    badgeClass: "bg-pine text-ivory border-pine",
+    badgeClass: "bg-primary text-on-primary border-ink",
   },
   expired: {
     label: "Kedaluwarsa",
-    badgeClass: "bg-charcoal/10 text-charcoal border-charcoal/40",
+    badgeClass: "bg-surface-soft text-ink border-hairline",
   },
   failed: {
     label: "Gagal",
@@ -372,27 +372,27 @@ export const ORDER_STATUS_META: Record<
 > = {
   pending_payment: {
     label: "Menunggu Pembayaran",
-    badgeClass: "bg-turmeric/20 text-pine border-turmeric",
+    badgeClass: "bg-amber-50 text-amber-900 border-amber-300",
   },
   payment_received: {
     label: "Pembayaran Diterima",
-    badgeClass: "bg-emerald-100 text-pine border-pine",
+    badgeClass: "bg-canvas-mint text-ink border-ink/30",
   },
   layout_design: {
     label: "Desain Layout",
-    badgeClass: "bg-amber-100 text-charcoal border-amber-700/40",
+    badgeClass: "bg-amber-50 text-amber-900 border-amber-300",
   },
   printing_stitching: {
     label: "Proses Cetak & Jahit Tangan",
-    badgeClass: "bg-pine/15 text-pine border-pine",
+    badgeClass: "bg-surface-soft text-ink border-hairline",
   },
   shipped: {
     label: "Dikirim",
-    badgeClass: "bg-pine text-ivory border-pine",
+    badgeClass: "bg-primary text-on-primary border-ink",
   },
   completed: {
     label: "Selesai",
-    badgeClass: "bg-pine text-turmeric border-pine",
+    badgeClass: "bg-ink text-on-dark border-ink",
   },
   cancelled: {
     label: "Dibatalkan",
@@ -454,7 +454,7 @@ export const ORDER_CHANNELS: OrderChannelOption[] = [
     id: "whatsapp",
     label: "WhatsApp / DM",
     shortLabel: "WhatsApp",
-    badgeClass: "bg-turmeric/25 text-pine border-pine/40",
+    badgeClass: "bg-canvas-mint text-ink border-ink/30",
     placeholderRef: "Opsional (mis. WA-0412)",
     isMarketplace: false,
   },

@@ -87,7 +87,7 @@ export function HeroProcessVideo({
           onClick={togglePlayback}
           aria-label={isPlaying ? "Jeda video proses pembuatan zine" : "Putar video proses pembuatan zine"}
           title={isPlaying ? "Jeda video" : "Putar video"}
-          className="absolute bottom-3 right-3 w-9 h-9 inline-flex items-center justify-center bg-offwhite/90 hover:bg-offwhite text-pine border border-pine/25 rounded-sm transition-colors cursor-pointer"
+          className="absolute bottom-3 right-3 w-10 h-10 inline-flex items-center justify-center bg-canvas/95 hover:bg-primary text-ink border border-ink rounded-full shadow-sm transition-colors cursor-pointer"
         >
           {isPlaying ? (
             <Pause className="w-4 h-4" />

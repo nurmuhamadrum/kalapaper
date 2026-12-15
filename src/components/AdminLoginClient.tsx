@@ -54,7 +54,7 @@ export function AdminLoginClient() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center px-4 py-12">
+    <div className="min-h-screen bg-canvas-mint flex flex-col items-center justify-center px-4 py-12">
       <div className="w-full max-w-md space-y-6">
         <div className="text-center">
           <Link href="/" className="inline-block">
@@ -64,8 +64,8 @@ export function AdminLoginClient() {
 
         <div className="paper-card p-7 sm:p-8 space-y-6">
           <div className="space-y-1 text-center border-b border-dashed border-pine/30 pb-4">
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-[0.2em] font-bold text-pine">
-              <Lock className="w-3.5 h-3.5 text-turmeric" />
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-[0.16em] font-semibold text-ink">
+              <Lock className="w-3.5 h-3.5 text-ink" />
               Akses Bengkel
             </span>
             <h1 className="font-serif text-2xl font-bold text-pine">
@@ -77,8 +77,8 @@ export function AdminLoginClient() {
           </div>
 
           {!supabaseConfigured && (
-            <div className="bg-turmeric/20 border border-pine/40 p-4 text-xs text-charcoal space-y-1.5 leading-relaxed">
-              <p className="font-bold text-pine">Layanan Login Belum Aktif</p>
+            <div className="bg-canvas-mint border border-ink/20 rounded-[16px] p-4 text-xs text-ink space-y-1.5 leading-relaxed">
+              <p className="font-bold text-ink">Layanan Login Belum Aktif</p>
               <p>
                 Sistem autentikasi admin belum terhubung. Hubungi pengelola sistem untuk
                 mengaktifkan akses.
