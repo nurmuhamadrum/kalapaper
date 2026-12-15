@@ -333,11 +333,11 @@ export function AdminManualOrderModal({
         }
       }}
     >
-      <div className="w-full max-w-3xl max-h-[92vh] bg-offwhite border border-pine shadow-2xl flex flex-col overflow-hidden">
+      <div className="w-full max-w-3xl max-h-[92vh] bg-canvas border border-hairline rounded-[24px] shadow-[0_14px_40px_rgba(0,0,0,0.18)] flex flex-col overflow-hidden">
         {/* Sticky Header */}
-        <div className="px-6 py-4 bg-ivory border-b border-pine/20 flex items-center justify-between gap-4 shrink-0">
+        <div className="px-6 py-4 bg-canvas-mint border-b border-hairline flex items-center justify-between gap-4 shrink-0">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-9 h-9 bg-turmeric text-pine border border-pine flex items-center justify-center shrink-0">
+            <div className="w-9 h-9 bg-primary text-on-primary border border-ink rounded-full flex items-center justify-center shrink-0">
               <ShoppingBag className="w-4 h-4" />
             </div>
             <div className="min-w-0">
@@ -389,10 +389,10 @@ export function AdminManualOrderModal({
                       key={ch.id}
                       type="button"
                       onClick={() => setChannel(ch.id)}
-                      className={`px-3 py-1.5 text-xs font-semibold border transition-colors cursor-pointer ${
+                      className={`px-3.5 py-1.5 text-xs font-semibold rounded-full border transition-colors cursor-pointer ${
                         active
-                          ? "bg-pine text-turmeric border-pine"
-                          : "bg-ivory text-pine border-pine/30 hover:border-pine"
+                          ? "bg-ink text-on-dark border-ink"
+                          : "bg-canvas text-ink border-hairline hover:border-ink/40"
                       }`}
                     >
                       {ch.label}
@@ -546,32 +546,32 @@ export function AdminManualOrderModal({
                   Ukuran &amp; Halaman
                 </label>
                 <div className="grid grid-cols-2 gap-2">
-                  <div className="flex border border-pine/25 bg-ivory">
+                  <div className="flex border border-hairline rounded-[12px] overflow-hidden bg-canvas">
                     {(["A6", "A5"] as ZineSize[]).map((sz) => (
                       <button
                         key={sz}
                         type="button"
                         onClick={() => handleSizeOrPageChange(sz, pageCount)}
-                        className={`flex-1 py-2 text-xs font-bold cursor-pointer ${
+                        className={`flex-1 py-2 text-xs font-semibold cursor-pointer ${
                           size === sz
-                            ? "bg-pine text-turmeric"
-                            : "text-pine hover:bg-offwhite"
+                            ? "bg-ink text-on-dark"
+                            : "text-muted hover:bg-surface-soft"
                         }`}
                       >
                         {sz}
                       </button>
                     ))}
                   </div>
-                  <div className="flex border border-pine/25 bg-ivory">
+                  <div className="flex border border-hairline rounded-[12px] overflow-hidden bg-canvas">
                     {([24, 32] as PageCount[]).map((pg) => (
                       <button
                         key={pg}
                         type="button"
                         onClick={() => handleSizeOrPageChange(size, pg)}
-                        className={`flex-1 py-2 text-xs font-bold cursor-pointer ${
+                        className={`flex-1 py-2 text-xs font-semibold cursor-pointer ${
                           pageCount === pg
-                            ? "bg-pine text-turmeric"
-                            : "text-pine hover:bg-offwhite"
+                            ? "bg-ink text-on-dark"
+                            : "text-muted hover:bg-surface-soft"
                         }`}
                       >
                         {pg} Hal
@@ -657,10 +657,10 @@ export function AdminManualOrderModal({
                         key={st.id}
                         type="button"
                         onClick={() => setCoverImageStyle(st.id)}
-                        className={`px-2 py-1.5 text-[11px] font-semibold border cursor-pointer ${
+                        className={`px-2 py-1.5 text-[11px] font-semibold rounded-[12px] border cursor-pointer ${
                           coverImageStyle === st.id
-                            ? "bg-pine text-turmeric border-pine"
-                            : "bg-ivory text-pine border-pine/25 hover:border-pine"
+                            ? "bg-ink text-on-dark border-ink"
+                            : "bg-canvas text-ink border-hairline hover:border-ink/40"
                         }`}
                       >
                         {st.shortLabel}
@@ -684,10 +684,10 @@ export function AdminManualOrderModal({
                         key={mode.id}
                         type="button"
                         onClick={() => setPrintColorMode(mode.id)}
-                        className={`px-2.5 py-1.5 text-xs font-semibold border cursor-pointer ${
+                        className={`px-2.5 py-1.5 text-xs font-semibold rounded-[12px] border cursor-pointer ${
                           printColorMode === mode.id
-                            ? "bg-pine text-turmeric border-pine"
-                            : "bg-ivory text-pine border-pine/25 hover:border-pine"
+                            ? "bg-ink text-on-dark border-ink"
+                            : "bg-canvas text-ink border-hairline hover:border-ink/40"
                         }`}
                       >
                         {mode.label}
@@ -787,21 +787,17 @@ export function AdminManualOrderModal({
                     key={opt.id}
                     type="button"
                     onClick={() => setPhotoMode(opt.id)}
-                    className={`p-3 border text-left transition-colors cursor-pointer space-y-1 ${
+                    className={`p-3 rounded-[16px] border text-left transition-colors cursor-pointer space-y-1 ${
                       active
-                        ? "bg-pine text-ivory border-pine"
-                        : "bg-ivory text-charcoal border-pine/25 hover:border-pine"
+                        ? "bg-canvas-mint/65 text-ink border-2 border-ink"
+                        : "bg-canvas text-ink border-hairline hover:border-ink/40"
                     }`}
                   >
-                    <div className="flex items-center gap-1.5 text-xs font-bold">
-                      <Icon className={`w-3.5 h-3.5 ${active ? "text-turmeric" : "text-pine"}`} />
+                    <div className="flex items-center gap-1.5 text-xs font-semibold">
+                      <Icon className="w-3.5 h-3.5 text-ink" />
                       <span>{opt.label}</span>
                     </div>
-                    <p
-                      className={`text-[11px] leading-snug ${
-                        active ? "text-ivory/80" : "text-muted"
-                      }`}
-                    >
+                    <p className="text-[11px] leading-snug text-muted">
                       {opt.desc}
                     </p>
                   </button>

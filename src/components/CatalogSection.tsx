@@ -3,6 +3,7 @@
 import React, { useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, BookOpen, Eye, Layers, Search, X } from "lucide-react";
+import { motion } from "motion/react";
 import { BlurImage } from "@/components/BlurImage";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { NavButton } from "@/components/NavButton";
@@ -119,9 +120,16 @@ function CatalogProductCard({
     : getCatalogBookImage(product.size, product.page_count, activeColorId, viewMode);
 
   return (
-    <article className="flex flex-col w-[82vw] max-w-[320px] shrink-0 snap-center sm:w-auto sm:max-w-none sm:shrink">
-      {/* Square Studio Visual Stage */}
-      <div className="group relative aspect-square w-full rounded-2xl overflow-hidden bg-[#FAF8F3] border border-pine/15">
+    <motion.article
+      initial={{ opacity: 0, y: 24 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, amount: 0.12 }}
+      transition={{ duration: 0.48, delay: Math.min(index * 0.06, 0.24), ease: [0.22, 1, 0.36, 1] }}
+      whileHover={{ y: -4 }}
+      className="flex flex-col w-[82vw] max-w-[320px] shrink-0 snap-center sm:w-auto sm:max-w-none sm:shrink bg-canvas border border-hairline rounded-[24px] p-3.5 shadow-[0_8px_28px_rgba(0,0,0,0.04)] hover:border-ink/30 hover:shadow-[0_14px_34px_rgba(0,0,0,0.07)] transition-[border-color,box-shadow]"
+    >
+      {/* Rounded Studio Visual Stage */}
+      <div className="group relative aspect-square w-full overflow-hidden rounded-[16px] bg-surface-soft">
         {hasCustomImage && !isLocalCustomSrc ? (
           /* eslint-disable-next-line @next/next/no-img-element */
           <img
@@ -153,29 +161,32 @@ function CatalogProductCard({
           />
         )}
 
-        {/* Top-left Size, Popular, & Out of Stock Pill */}
-        <div className="absolute top-3 left-3 z-20 flex flex-wrap items-center gap-1.5">
+        {/* Top-left Size / Popular / Out of Stock Badges (fade out cleanly when overlay is visible) */}
+        <div
+          className={`absolute top-3 left-3 right-20 lg:right-3 z-20 flex flex-wrap items-center gap-1.5 transition-opacity duration-200 ${
+            isDescOpen
+              ? "opacity-0 pointer-events-none"
+              : "opacity-100 lg:group-hover:opacity-0 lg:group-hover:pointer-events-none"
+          }`}
+        >
           {isOutOfStock ? (
-            <span className="rounded-full bg-charcoal/90 text-ivory px-3 py-1 text-[11px] font-mono font-bold uppercase tracking-wider">
+            <span className="rounded-full bg-error text-on-dark px-3 py-1 text-[11px] font-semibold">
               Stok Habis
             </span>
-          ) : isPopular ? (
-            <span className="rounded-full bg-charcoal/80 backdrop-blur-xs text-ivory px-3 py-1 text-[11px] font-medium tracking-wide">
-              Favorit · {product.size}
-            </span>
-          ) : product.badge ? (
-            <span className="rounded-full bg-offwhite/90 text-pine border border-pine/15 px-2.5 py-0.5 text-[11px] font-mono font-semibold">
-              {product.size} · {product.badge}
-            </span>
           ) : (
-            <span className="rounded-full bg-offwhite/90 text-pine border border-pine/15 px-2.5 py-0.5 text-[11px] font-mono font-semibold">
+            <span className="rounded-full bg-canvas/95 border border-ink/15 text-ink px-2.5 py-0.5 text-[11px] font-semibold">
               {product.size}
             </span>
           )}
+          {!isOutOfStock && (isPopular || product.badge) && (
+            <span className="rounded-full bg-primary text-on-primary border border-ink px-2.5 py-0.5 text-[11px] font-semibold">
+              {isPopular ? "Populer" : product.badge}
+            </span>
+          )}
           {!isOutOfStock && isCustomColorWithoutStudioAsset && selectedColorObj && (
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-offwhite/95 border border-pine/20 px-2.5 py-0.5 text-[10px] font-semibold text-charcoal shadow-xs">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-canvas/95 border border-hairline px-2.5 py-0.5 text-[11px] font-medium text-ink">
               <span
-                className="w-2.5 h-2.5 rounded-full border border-pine/30 shrink-0"
+                className="w-2.5 h-2.5 rounded-full border border-ink/25 shrink-0"
                 style={{ backgroundColor: selectedColorObj.hex }}
               />
               {selectedColorObj.name}
@@ -194,53 +205,77 @@ function CatalogProductCard({
               : `Lihat deskripsi ${product.name}`
           }
           title={isDescOpen ? "Tutup deskripsi" : "Lihat deskripsi"}
-          className="lg:hidden absolute top-3 right-3 z-30 inline-flex items-center justify-center gap-1.5 h-9 px-3 rounded-full bg-offwhite/95 hover:bg-offwhite text-pine border border-pine/15 shadow-sm transition-colors cursor-pointer"
+          className="lg:hidden absolute top-3 right-3 z-30 inline-flex items-center justify-center gap-1.5 h-8 px-3 rounded-full bg-canvas/95 text-ink border border-hairline transition-colors cursor-pointer"
         >
           {isDescOpen ? (
             <>
-              <X className="w-4 h-4" />
+              <X className="w-3.5 h-3.5" />
               <span className="text-[11px] font-semibold">Tutup</span>
             </>
           ) : (
             <>
-              <Eye className="w-4 h-4" />
+              <Eye className="w-3.5 h-3.5" />
               <span className="text-[11px] font-semibold">Detail</span>
             </>
           )}
         </button>
 
-        {/* Description Overlay: Desktop on Hover, Mobile on Tap */}
+        {/* Description & CTA Overlay: Desktop on Hover, Mobile on Tap */}
         <div
-          className={`absolute inset-0 z-10 flex flex-col items-center justify-center p-5 pb-20 text-center bg-pine/85 backdrop-blur-[2px] text-ivory transition-opacity duration-300 ${
+          className={`absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 px-5 pt-12 pb-5 lg:py-5 text-center bg-ink/88 backdrop-blur-[3px] text-on-dark transition-opacity duration-250 ${
             isDescOpen
               ? "opacity-100 pointer-events-auto"
               : "opacity-0 pointer-events-none lg:group-hover:opacity-100 lg:group-hover:pointer-events-auto"
           }`}
         >
-          <p className="text-[11px] font-mono uppercase tracking-[0.18em] text-turmeric mb-2">
-            {product.size} ({dimensionShort})
+          <span className="inline-flex items-center rounded-full bg-on-dark/10 border border-primary/40 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-primary">
+            {product.size} · {dimensionShort}
             {product.page_count > 0 ? ` · ${product.page_count} Hal` : ""}
-          </p>
-          <p className="text-xs sm:text-sm leading-relaxed text-ivory/95 max-w-[24ch]">
+          </span>
+
+          <p className="text-xs leading-relaxed text-on-dark/90 line-clamp-4 max-w-[26ch]">
             {product.description}
           </p>
-          <p className="text-[11px] text-ivory/75 mt-3">
+
+          <p className="text-[11px] text-on-dark/65">
             {product.photo_slot_count}
             {kind !== "standard_goods" ? ` · Cover ${selectedColorObj.name}` : ""}
           </p>
+
+          <div className="pt-1">
+            {isOutOfStock || isActiveColorOut ? (
+              <button
+                type="button"
+                onClick={() =>
+                  onNotifyOutOfStock({
+                    productName: product.name,
+                    colorName:
+                      !isOutOfStock && isActiveColorOut
+                        ? selectedColorObj?.name
+                        : undefined,
+                  })
+                }
+                className="inline-flex items-center justify-center h-9 px-5 rounded-full bg-canvas text-ink border border-ink hover:bg-surface-soft text-xs font-semibold transition-colors cursor-pointer"
+              >
+                {isOutOfStock ? "Stok Habis" : "Warna Tidak Tersedia"}
+              </button>
+            ) : (
+              <NavButton
+                href={orderHref}
+                trackSource="catalog_card"
+                loadingLabel="Membuka..."
+                className="jr-btn-green inline-flex items-center justify-center gap-1.5 h-9 px-5 text-xs"
+              >
+                <span>{isZine ? "Pilih Paket" : "Pesan Produk"}</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </NavButton>
+            )}
+          </div>
         </div>
 
-        {/* Bottom-centered Pill CTA */}
-        <div
-          className={`absolute inset-x-4 bottom-5 z-20 flex justify-center transition-all duration-300 ${
-            isOutOfStock || isActiveColorOut
-              ? "opacity-100 translate-y-0"
-              : isDescOpen
-                ? "opacity-100 translate-y-0"
-                : "opacity-100 translate-y-0 lg:opacity-0 lg:translate-y-2 lg:group-hover:opacity-100 lg:group-hover:translate-y-0"
-          }`}
-        >
-          {isOutOfStock || isActiveColorOut ? (
+        {/* Persistent Out-of-Stock Pill (visible on image when overlay is closed) */}
+        {(isOutOfStock || isActiveColorOut) && !isDescOpen && (
+          <div className="absolute inset-x-4 bottom-3.5 z-10 flex justify-center lg:group-hover:opacity-0 transition-opacity duration-200">
             <button
               type="button"
               onClick={() =>
@@ -252,92 +287,193 @@ function CatalogProductCard({
                       : undefined,
                 })
               }
-              className="inline-flex items-center justify-center rounded-full bg-charcoal/90 hover:bg-charcoal text-ivory px-6 py-2.5 text-xs font-bold uppercase tracking-[0.14em] shadow-md transition-colors cursor-pointer"
+              className="inline-flex items-center justify-center h-9 px-5 rounded-full bg-canvas/95 text-ink border border-ink hover:bg-surface-soft text-xs font-semibold transition-colors cursor-pointer shadow-sm"
             >
               {isOutOfStock ? "Stok Habis" : "Warna Tidak Tersedia"}
             </button>
-          ) : (
-            <NavButton
-              href={orderHref}
-              trackSource="catalog_card"
-              loadingLabel="Membuka..."
-              className="inline-flex items-center justify-center gap-2 rounded-full bg-turmeric hover:bg-ivory text-pine px-6 py-2.5 text-xs font-bold uppercase tracking-[0.14em] shadow-md transition-colors"
-            >
-              {isZine ? "Pilih Paket" : "Pesan Produk"}
-            </NavButton>
-          )}
-        </div>
+          </div>
+        )}
       </div>
 
-      {/* Cover / Dibuka Switcher Pill (hanya untuk Zine tanpa gambar kustom) */}
+      {/* Media Toggle Pill (Cover / Dibuka / Foto Full) with Motion layoutId */}
       {isZine && !hasCustomImage ? (
-        <div className="flex justify-center mt-3 relative z-20">
+        <div className="flex justify-center mt-3.5 relative z-20">
           <div
-            className="inline-flex items-center rounded-full bg-offwhite border border-pine/20 p-0.5 shadow-xs text-[11px] font-medium"
+            className="inline-flex items-center rounded-full bg-surface-soft border border-hairline p-0.5 text-xs font-semibold"
             role="tablist"
             aria-label={`Tampilan foto ${product.name}`}
           >
-            <button
-              type="button"
-              role="tab"
-              aria-selected={viewMode === "cover"}
-              onClick={() => {
-                setViewMode("cover");
-                setIsDescOpen(false);
-              }}
-              className={`px-3 py-1 rounded-full transition-colors cursor-pointer ${
-                viewMode === "cover"
-                  ? "bg-pine text-ivory"
-                  : "text-muted hover:text-pine"
-              }`}
-            >
-              Cover
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={viewMode === "open"}
-              onClick={() => {
-                setViewMode("open");
-                setIsDescOpen(false);
-              }}
-              className={`px-3 py-1 rounded-full transition-colors cursor-pointer ${
-                viewMode === "open"
-                  ? "bg-pine text-ivory"
-                  : "text-muted hover:text-pine"
-              }`}
-            >
-              Dibuka
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={viewMode === "full"}
-              onClick={() => {
-                setViewMode("full");
-                setIsDescOpen(false);
-              }}
-              className={`px-3 py-1 rounded-full transition-colors cursor-pointer ${
-                viewMode === "full"
-                  ? "bg-pine text-ivory"
-                  : "text-muted hover:text-pine"
-              }`}
-            >
-              Foto Full
-            </button>
+            {(
+              [
+                { id: "cover", label: "Cover" },
+                { id: "open", label: "Dibuka" },
+                { id: "full", label: "Foto Full" },
+              ] as const
+            ).map((tab) => {
+              const active = viewMode === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => {
+                    setViewMode(tab.id);
+                    setIsDescOpen(false);
+                  }}
+                  className={`relative h-7 px-3 rounded-full transition-colors cursor-pointer ${
+                    active ? "text-on-dark" : "text-muted hover:text-ink"
+                  }`}
+                >
+                  {active && (
+                    <motion.span
+                      layoutId={`catalog-view-pill-${product.slug}`}
+                      transition={{ type: "spring", stiffness: 460, damping: 34 }}
+                      className="absolute inset-0 rounded-full bg-ink"
+                    />
+                  )}
+                  <span className="relative z-10">{tab.label}</span>
+                </button>
+              );
+            })}
           </div>
         </div>
       ) : (
-        <div className="flex justify-center mt-3">
-          <span className="text-[10px] font-mono uppercase tracking-[0.16em] text-muted border border-pine/15 bg-offwhite px-2.5 py-0.5 rounded-full">
+        <div className="flex justify-center mt-3.5">
+          <span className="text-[11px] font-semibold text-ink bg-surface-soft border border-hairline px-3 py-1 rounded-full">
             {getProductCategoryLabel(product.category)}
           </span>
         </div>
       )}
 
-      {/* Centered Product Title, Price & Swatches */}
-      <div className="pt-3 text-center space-y-1.5">
-        <h3 className="text-sm sm:text-[15px] font-semibold uppercase tracking-[0.06em] text-charcoal leading-snug">
+      {/* Centered Title, Price & Swatches */}
+      <div className="pt-3.5 text-center space-y-1.5 flex-1 flex flex-col justify-between">
+        <div className="space-y-1">
+          <h3 className="font-display text-[20px] font-bold text-ink leading-snug">
+            {isOutOfStock || isActiveColorOut ? (
+              <button
+                type="button"
+                onClick={() =>
+                  onNotifyOutOfStock({
+                    productName: product.name,
+                    colorName:
+                      !isOutOfStock && isActiveColorOut
+                        ? selectedColorObj?.name
+                        : undefined,
+                  })
+                }
+                className="inline-flex items-center justify-center gap-1.5 text-muted hover:text-ink transition-colors cursor-pointer"
+              >
+                {product.name}
+              </button>
+            ) : (
+              <NavButton
+                href={orderHref}
+                trackSource="catalog_card"
+                loadingLabel="Membuka..."
+                className="inline-flex items-center justify-center gap-1.5 hover:opacity-75 transition-opacity"
+              >
+                {product.name}
+              </NavButton>
+            )}
+          </h3>
+
+          <p className="text-[17px] text-ink font-semibold">
+            {formatIDR(product.price_idr)}
+          </p>
+
+          {/* Interactive Cover Color Swatches */}
+          {kind !== "standard_goods" && productColors.length > 0 && (
+            <div className="space-y-1.5 pt-1.5">
+              <div
+                className="flex flex-wrap items-center justify-center gap-2"
+                role="radiogroup"
+                aria-label={`Pilih warna cover untuk ${product.name}`}
+              >
+                {productColors.map((swatch) => {
+                  const colorOut = swatch.in_stock === false;
+                  const active = activeColorId === swatch.id;
+                  return (
+                    <motion.button
+                      key={swatch.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={active}
+                      whileTap={{ scale: 0.88 }}
+                      onClick={() => {
+                        setSelectedColor(swatch.id);
+                        setIsDescOpen(false);
+                      }}
+                      title={
+                        colorOut
+                          ? `Cover ${swatch.name} (Stok tidak tersedia)`
+                          : `Cover ${swatch.name}`
+                      }
+                      aria-label={
+                        colorOut
+                          ? `Cover ${swatch.name} stok tidak tersedia`
+                          : `Cover ${swatch.name}`
+                      }
+                      className={`relative w-4 h-4 rounded-full border transition-transform cursor-pointer ${
+                        active
+                          ? "border-ink ring-2 ring-ink ring-offset-2 ring-offset-canvas scale-110"
+                          : colorOut
+                            ? "opacity-55 border-hairline hover:opacity-85"
+                            : "border-ink/25 hover:scale-105"
+                      }`}
+                      style={{ backgroundColor: swatch.hex }}
+                    >
+                      {colorOut && (
+                        <span
+                          aria-hidden="true"
+                          className="absolute inset-0 flex items-center justify-center"
+                        >
+                          <span className="w-full h-[1.5px] bg-error -rotate-45 block" />
+                        </span>
+                      )}
+                    </motion.button>
+                  );
+                })}
+              </div>
+              {!isOutOfStock && isActiveColorOut && selectedColorObj && (
+                <p className="text-[11px] font-medium text-error leading-snug px-1">
+                  Stok warna <strong>{selectedColorObj.name}</strong> sedang tidak tersedia. Pilih
+                  warna lain.
+                </p>
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* Compact Bottom Spec Strip + Primary Black Pill CTA */}
+        <div className="pt-3 space-y-3">
+          <div className="rounded-[12px] border border-hairline bg-surface-soft px-3 py-2.5 grid grid-cols-2 divide-x divide-hairline text-left">
+            <div className="flex items-center gap-2 pr-2.5 min-w-0">
+              <Layers className="w-3.5 h-3.5 text-ink shrink-0" />
+              <div className="min-w-0">
+                <p className="text-[11px] font-semibold text-ink leading-tight truncate">
+                  Ukuran {product.size}
+                </p>
+                <p className="text-[10px] text-muted leading-tight truncate mt-0.5">
+                  {dimensionShort}
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2 pl-2.5 min-w-0">
+              <BookOpen className="w-3.5 h-3.5 text-ink shrink-0" />
+              <div className="min-w-0">
+                <p className="text-[11px] font-semibold text-ink leading-tight truncate">
+                  {product.page_count > 0
+                    ? `${product.page_count} Halaman`
+                    : getProductCategoryLabel(product.category)}
+                </p>
+                <p className="text-[10px] text-muted leading-tight truncate mt-0.5">
+                  {product.photo_slot_count}
+                </p>
+              </div>
+            </div>
+          </div>
+
           {isOutOfStock || isActiveColorOut ? (
             <button
               type="button"
@@ -350,116 +486,24 @@ function CatalogProductCard({
                       : undefined,
                 })
               }
-              className="inline-flex items-center justify-center gap-1.5 text-muted hover:text-pine transition-colors cursor-pointer"
+              className="editorial-btn-secondary w-full py-2.5 px-4 text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer"
             >
-              {product.name}
+              {isOutOfStock ? "Info Stok Habis" : "Warna Sedang Habis"}
             </button>
           ) : (
             <NavButton
               href={orderHref}
               trackSource="catalog_card"
               loadingLabel="Membuka..."
-              className="inline-flex items-center justify-center gap-1.5 hover:text-pine transition-colors"
+              className="editorial-btn-primary w-full py-2.5 px-4 text-xs inline-flex items-center justify-center gap-1.5"
             >
-              {product.name}
+              <span>{isZine ? "Pesan Varian Ini" : "Pesan Produk"}</span>
+              <ArrowRight className="w-3.5 h-3.5" />
             </NavButton>
           )}
-        </h3>
-
-        <p className="text-sm text-muted font-medium">
-          {formatIDR(product.price_idr)}
-        </p>
-
-        {/* Interactive Cover Color Swatches (dinamis per produk) */}
-        {kind !== "standard_goods" && productColors.length > 0 && (
-          <div className="space-y-1.5 pt-1.5">
-            <div
-              className="flex flex-wrap items-center justify-center gap-2"
-              role="radiogroup"
-              aria-label={`Pilih warna cover untuk ${product.name}`}
-            >
-              {productColors.map((swatch) => {
-                const colorOut = swatch.in_stock === false;
-                const active = activeColorId === swatch.id;
-                return (
-                  <button
-                    key={swatch.id}
-                    type="button"
-                    role="radio"
-                    aria-checked={active}
-                    onClick={() => {
-                      setSelectedColor(swatch.id);
-                      setIsDescOpen(false);
-                    }}
-                    title={
-                      colorOut
-                        ? `Cover ${swatch.name} (Stok tidak tersedia)`
-                        : `Cover ${swatch.name}`
-                    }
-                    aria-label={
-                      colorOut
-                        ? `Cover ${swatch.name} stok tidak tersedia`
-                        : `Cover ${swatch.name}`
-                    }
-                    className={`relative w-4 h-4 rounded-[4px] border transition-transform cursor-pointer ${
-                      active
-                        ? "border-pine ring-1 ring-pine ring-offset-2 ring-offset-ivory scale-110"
-                        : colorOut
-                          ? "opacity-55 border-charcoal/40 hover:opacity-85"
-                          : "border-pine/25 hover:scale-105"
-                    }`}
-                    style={{ backgroundColor: swatch.hex }}
-                  >
-                    {colorOut && (
-                      <span
-                        aria-hidden="true"
-                        className="absolute inset-0 flex items-center justify-center"
-                      >
-                        <span className="w-full h-[1.5px] bg-charcoal/80 -rotate-45 block" />
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-            {!isOutOfStock && isActiveColorOut && selectedColorObj && (
-              <p className="text-[11px] font-medium text-red-700 leading-snug px-1">
-                Stok warna <strong>{selectedColorObj.name}</strong> sedang tidak tersedia. Pilih
-                warna lain.
-              </p>
-            )}
-          </div>
-        )}
-      </div>
-
-      {/* Compact Bottom Spec Strip */}
-      <div className="mt-4 rounded-xl border border-pine/15 bg-offwhite/85 px-3 py-2.5 grid grid-cols-2 divide-x divide-pine/15 text-left">
-        <div className="flex items-center gap-2 pr-2.5 min-w-0">
-          <Layers className="w-3.5 h-3.5 text-muted shrink-0" />
-          <div className="min-w-0">
-            <p className="text-[11px] font-semibold text-charcoal leading-tight truncate">
-              Ukuran {product.size}
-            </p>
-            <p className="text-[10px] text-muted leading-tight truncate mt-0.5">
-              {dimensionShort}
-            </p>
-          </div>
-        </div>
-        <div className="flex items-center gap-2 pl-2.5 min-w-0">
-          <BookOpen className="w-3.5 h-3.5 text-muted shrink-0" />
-          <div className="min-w-0">
-            <p className="text-[11px] font-semibold text-charcoal leading-tight truncate">
-              {product.page_count > 0
-                ? `${product.page_count} Halaman`
-                : getProductCategoryLabel(product.category)}
-            </p>
-            <p className="text-[10px] text-muted leading-tight truncate mt-0.5">
-              {product.photo_slot_count}
-            </p>
-          </div>
         </div>
       </div>
-    </article>
+    </motion.article>
   );
 }
 
@@ -530,24 +574,29 @@ export function CatalogSection({
   };
 
   return (
-    <section id="katalog" className="py-16 sm:py-20 scroll-mt-20">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <section id="katalog" className="bg-canvas py-20 sm:py-24 scroll-mt-20">
+      <div className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8">
         {/* Section Heading */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10">
           <div className="space-y-2">
-            <h2 className="font-serif text-3xl sm:text-4xl font-semibold text-pine tracking-tight">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-canvas-mint border border-ink/15 px-3 py-1 text-xs font-semibold text-ink">
+              Katalog Produk
+            </span>
+            <h2 className="font-display text-[36px] sm:text-[48px] font-bold text-ink leading-[1.12]">
               {title}
             </h2>
-            <p className="text-sm sm:text-base text-muted">{subtitle}</p>
+            <p className="text-sm sm:text-base font-light text-muted max-w-2xl">
+              {subtitle}
+            </p>
           </div>
           <div className="flex flex-wrap items-center gap-4 shrink-0">
-            <p className="text-xs font-mono text-muted">
+            <p className="text-xs font-medium text-muted">
               Gratis ongkir · Pre-Order 2–3 hari kerja
             </p>
             {showAllLink && products.length > 4 && (
               <Link
                 href="/katalog"
-                className="inline-flex items-center gap-1 text-xs font-semibold text-pine hover:underline underline-offset-4"
+                className="editorial-btn-secondary inline-flex items-center gap-1.5 px-4 py-2 text-xs"
               >
                 Lihat Semua ({products.length})
                 <ArrowRight className="w-3.5 h-3.5" />
@@ -556,54 +605,56 @@ export function CatalogSection({
           </div>
         </div>
 
-        {/* Filter Kategori (muncul otomatis jika sudah ada > 1 kategori produk) & Pencarian */}
+        {/* Filter Kategori (Jobright Pill Tabs) & Pencarian */}
         {(categories.length > 1 || enableSearch) && (
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-8">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
             {categories.length > 1 && (
               <div className="flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSelectedCategory("all");
-                    setActiveSlide(0);
-                  }}
-                  className={`px-3.5 py-1.5 text-xs font-semibold border transition-colors cursor-pointer ${
-                    selectedCategory === "all"
-                      ? "bg-pine text-turmeric border-pine"
-                      : "bg-offwhite text-pine border-pine/30 hover:border-pine"
-                  }`}
-                >
-                  Semua ({products.length})
-                </button>
-                {categories.map((cat) => (
-                  <button
-                    key={cat.id}
-                    type="button"
-                    onClick={() => {
-                      setSelectedCategory(cat.id);
-                      setActiveSlide(0);
-                    }}
-                    className={`px-3.5 py-1.5 text-xs font-semibold border transition-colors cursor-pointer ${
-                      selectedCategory === cat.id
-                        ? "bg-pine text-turmeric border-pine"
-                        : "bg-offwhite text-pine border-pine/30 hover:border-pine"
-                    }`}
-                  >
-                    {cat.label} ({cat.count})
-                  </button>
-                ))}
+                {[
+                  { id: "all", label: `Semua (${products.length})` },
+                  ...categories.map((cat) => ({
+                    id: cat.id,
+                    label: `${cat.label} (${cat.count})`,
+                  })),
+                ].map((tab) => {
+                  const active = selectedCategory === tab.id;
+                  return (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      onClick={() => {
+                        setSelectedCategory(tab.id);
+                        setActiveSlide(0);
+                      }}
+                      className={`relative px-4 py-2 rounded-full text-xs font-semibold transition-colors cursor-pointer border ${
+                        active
+                          ? "text-on-dark border-ink"
+                          : "bg-surface-soft text-ink border-hairline hover:border-ink"
+                      }`}
+                    >
+                      {active && (
+                        <motion.span
+                          layoutId="catalog-category-pill"
+                          transition={{ type: "spring", stiffness: 450, damping: 34 }}
+                          className="absolute inset-0 rounded-full bg-ink"
+                        />
+                      )}
+                      <span className="relative z-10">{tab.label}</span>
+                    </button>
+                  );
+                })}
               </div>
             )}
 
             {enableSearch && (
               <div className="relative w-full sm:w-72">
-                <Search className="w-4 h-4 text-muted absolute left-3 top-1/2 -translate-y-1/2" />
+                <Search className="w-4 h-4 text-muted absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Cari produk atau ukuran..."
-                  className="w-full pl-9 pr-3 py-2 bg-offwhite border border-pine/25 focus:border-pine focus:outline-none text-xs"
+                  className="w-full pl-10 pr-4 py-2.5 bg-canvas border border-hairline rounded-full focus:border-ink focus:outline-none text-xs text-ink"
                 />
               </div>
             )}
@@ -619,7 +670,7 @@ export function CatalogSection({
           <div
             ref={sliderRef}
             onScroll={handleSliderScroll}
-            className="flex sm:grid sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 lg:gap-7 overflow-x-auto sm:overflow-visible snap-x snap-mandatory sm:snap-none pb-2 sm:pb-0 -mx-4 px-4 sm:mx-0 sm:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            className="flex sm:grid sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5 lg:gap-6 overflow-x-auto sm:overflow-visible snap-x snap-mandatory sm:snap-none pb-2 sm:pb-0 -mx-4 px-4 sm:mx-0 sm:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           >
             {displayedProducts.map((product, index) => (
               <CatalogProductCard
@@ -634,7 +685,7 @@ export function CatalogSection({
 
         {/* Mobile Slide Dots & Hint */}
         {displayedProducts.length > 1 && (
-          <div className="sm:hidden mt-4 flex flex-col items-center gap-2">
+          <div className="sm:hidden mt-5 flex flex-col items-center gap-2">
             <div className="flex items-center gap-2" role="tablist" aria-label="Pilih slide produk">
               {displayedProducts.map((product, idx) => (
                 <button
@@ -645,20 +696,21 @@ export function CatalogSection({
                   aria-label={`Lihat ${product.name}`}
                   onClick={() => scrollToSlide(idx)}
                   className={`h-2 rounded-full transition-all cursor-pointer ${
-                    activeSlide === idx ? "w-6 bg-pine" : "w-2 bg-pine/25"
+                    activeSlide === idx ? "w-6 bg-ink" : "w-2 bg-hairline"
                   }`}
                 />
               ))}
             </div>
-            <p className="text-[11px] font-mono text-muted">
+            <p className="text-[11px] font-medium text-muted">
               Geser untuk lihat produk lain ({activeSlide + 1}/{displayedProducts.length})
             </p>
           </div>
         )}
 
         {/* Shared Material Note */}
-        <p className="mt-8 pt-6 border-t border-pine/15 text-xs text-muted text-center">
-          Seluruh produk kertas Kalapaper dikerjakan dengan standar kualitas bengkel kami, disertai pengemasan aman dan gratis ongkir ke seluruh Indonesia.
+        <p className="mt-10 pt-6 border-t border-hairline text-xs text-muted text-center">
+          Seluruh produk kertas Kalapaper dikerjakan dengan standar kualitas bengkel kami, disertai
+          pengemasan aman dan gratis ongkir ke seluruh Indonesia.
         </p>
       </div>
 

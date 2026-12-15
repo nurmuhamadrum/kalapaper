@@ -68,11 +68,11 @@ export function AdminDropdown<T extends string | number>({
         onClick={() => setOpen((prev) => !prev)}
         className={`w-full ${
           size === "compact" ? "min-h-[38px] px-3 py-2" : "min-h-[44px] px-3.5 py-2.5"
-        } ${bgClass} border border-pine/25 focus:border-pine focus:outline-none flex items-center justify-between gap-2 text-left text-sm sm:text-xs font-semibold text-charcoal cursor-pointer`}
+        } ${bgClass} border border-hairline rounded-[12px] focus:border-ink focus:outline-none flex items-center justify-between gap-2 text-left text-sm sm:text-xs font-medium text-ink cursor-pointer`}
       >
         <span className="truncate">{activeOption?.label ?? String(value)}</span>
         <ChevronDown
-          className={`w-4 h-4 text-pine shrink-0 transition-transform ${
+          className={`w-4 h-4 text-muted shrink-0 transition-transform ${
             open ? "rotate-180" : ""
           }`}
         />
@@ -81,7 +81,7 @@ export function AdminDropdown<T extends string | number>({
       {open && (
         <ul
           role="listbox"
-          className="absolute left-0 right-0 mt-1 z-50 max-h-64 overflow-y-auto bg-offwhite border border-pine/25 shadow-lg divide-y divide-pine/10"
+          className="absolute left-0 right-0 mt-1 z-50 max-h-64 overflow-y-auto bg-canvas border border-hairline rounded-[16px] shadow-lg divide-y divide-hairline"
         >
           {options.map((opt) => {
             const isSelected = opt.value === value;
@@ -95,8 +95,8 @@ export function AdminDropdown<T extends string | number>({
                   }}
                   className={`w-full px-3.5 py-3 sm:py-2.5 text-left text-sm sm:text-xs flex items-center justify-between gap-2 transition-colors cursor-pointer ${
                     isSelected
-                      ? "bg-pine text-turmeric font-bold"
-                      : "text-charcoal hover:bg-ivory font-medium"
+                      ? "bg-canvas-mint text-ink font-semibold"
+                      : "text-ink hover:bg-surface-soft font-normal"
                   }`}
                 >
                   <span className="min-w-0 flex-1">
@@ -104,14 +104,14 @@ export function AdminDropdown<T extends string | number>({
                     {opt.description && (
                       <span
                         className={`block text-[10px] font-normal truncate mt-0.5 ${
-                          isSelected ? "text-ivory/80" : "text-muted"
+                          isSelected ? "text-ink/75" : "text-muted"
                         }`}
                       >
                         {opt.description}
                       </span>
                     )}
                   </span>
-                  {isSelected && <Check className="w-4 h-4 shrink-0" />}
+                  {isSelected && <Check className="w-4 h-4 shrink-0 text-ink" />}
                 </button>
               </li>
             );

@@ -113,8 +113,8 @@ export function OrderSuccessClient() {
       <div className="paper-card p-7 sm:p-10 space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center gap-4">
           <div
-            className={`w-14 h-14 border border-pine/25 flex items-center justify-center shrink-0 ${
-              isPaid ? "bg-pine text-turmeric" : "bg-turmeric text-pine"
+            className={`w-14 h-14 border border-ink flex items-center justify-center shrink-0 rounded-full ${
+              isPaid ? "bg-primary text-on-primary" : "bg-canvas-mint text-ink"
             }`}
           >
             {isPaid ? (

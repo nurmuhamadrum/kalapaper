@@ -1478,10 +1478,10 @@ export function AdminPrintStudioClient({
                     <Link
                       key={it.id}
                       href={`/admin/studio/${order.id}?item=${it.id}`}
-                      className={`px-2 py-1 border text-[11px] font-semibold ${
+                      className={`px-2.5 py-1 rounded-full border text-[11px] font-semibold ${
                         it.id === initialItem.id
-                          ? "bg-turmeric text-pine border-pine"
-                          : "bg-ivory text-charcoal border-pine/25 hover:border-pine"
+                          ? "bg-ink text-on-dark border-ink"
+                          : "bg-canvas text-ink border-hairline hover:border-ink/40"
                       }`}
                     >
                       #{idx + 1} {it.size}
@@ -1521,9 +1521,9 @@ export function AdminPrintStudioClient({
                 type="button"
                 onClick={handleSaveDraft}
                 disabled={savingDraft}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-sm cursor-pointer disabled:opacity-60 ${
+                className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs cursor-pointer disabled:opacity-60 transition-colors ${
                   isDirty
-                    ? "bg-turmeric text-pine border border-pine font-bold hover:bg-turmeric-hover"
+                    ? "jr-btn-green"
                     : "editorial-btn-secondary"
                 }`}
               >
@@ -1558,7 +1558,7 @@ export function AdminPrintStudioClient({
                   type="button"
                   onClick={() => setStudioConfirm("mark_printing")}
                   disabled={updatingStatus}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-turmeric text-pine border border-pine hover:bg-turmeric-hover rounded-sm cursor-pointer disabled:opacity-60"
+                  className="jr-btn-green inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs cursor-pointer disabled:opacity-60"
                 >
                   {updatingStatus ? (
                     <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -1574,7 +1574,7 @@ export function AdminPrintStudioClient({
 
         {/* TOAST STATUS & PRINT PREP */}
         {preparingPrint && (
-          <div className="bg-turmeric text-pine px-4 py-2 text-xs font-semibold text-center border-b border-pine/20 flex items-center justify-center gap-2">
+          <div className="bg-primary text-on-primary border-b border-ink px-4 py-2 text-xs font-semibold text-center flex items-center justify-center gap-2">
             <Loader2 className="w-3.5 h-3.5 animate-spin" />
             <span>Menyiapkan seluruh gambar resolusi penuh untuk dicetak...</span>
           </div>
@@ -1674,8 +1674,8 @@ export function AdminPrintStudioClient({
               )}
 
               {initialItem.customer_notes?.trim() && (
-                <div className="bg-turmeric/15 border border-turmeric/70 p-2.5 space-y-1 text-[11px]">
-                  <p className="font-bold text-pine flex items-center gap-1.5 uppercase tracking-wider text-[10px]">
+                <div className="bg-canvas-mint border border-ink/25 rounded-[12px] p-2.5 space-y-1 text-[11px]">
+                  <p className="font-semibold text-ink flex items-center gap-1.5 uppercase tracking-wider text-[10px]">
                     <StickyNote className="w-3.5 h-3.5" />
                     Catatan Pelanggan
                   </p>
@@ -1711,8 +1711,8 @@ export function AdminPrintStudioClient({
                   onClick={() => setPhotoFilter("unused")}
                   className={`py-1 font-semibold border cursor-pointer ${
                     photoFilter === "unused"
-                      ? "bg-turmeric text-pine border-pine"
-                      : "bg-ivory text-charcoal border-pine/20 hover:border-pine"
+                      ? "bg-primary text-on-primary border-ink"
+                      : "bg-canvas text-ink border-hairline hover:border-ink/40"
                   }`}
                 >
                   Belum Pakai ({unusedPhotosCount})
@@ -1829,10 +1829,10 @@ export function AdminPrintStudioClient({
                         {photo.orientation && (
                           <span
                             title={`${photo.orientation === "landscape" ? "Horizontal (Landscape)" : photo.orientation === "portrait" ? "Vertikal (Portrait)" : "Persegi"}${photo.width && photo.height ? ` · ${photo.width}×${photo.height}` : ""}`}
-                            className={`absolute bottom-7 right-1 text-[9px] font-mono font-bold px-1 py-0.5 border ${
+                            className={`absolute bottom-7 right-1 text-[9px] font-mono font-bold px-1 py-0.5 rounded-[4px] border ${
                               photo.orientation === "landscape"
-                                ? "bg-turmeric text-pine border-pine/50"
-                                : "bg-ivory/90 text-charcoal border-pine/30"
+                                ? "bg-primary text-on-primary border-ink"
+                                : "bg-canvas/95 text-ink border-hairline"
                             }`}
                           >
                             {photo.orientation === "landscape"
@@ -1956,8 +1956,8 @@ export function AdminPrintStudioClient({
                       onClick={() => setImpositionFilter(opt.id)}
                       className={`px-2.5 py-1 font-semibold cursor-pointer ${
                         impositionFilter === opt.id
-                          ? "bg-turmeric text-pine"
-                          : "text-charcoal hover:bg-offwhite"
+                          ? "bg-ink text-on-dark"
+                          : "text-muted hover:bg-surface-soft"
                       }`}
                     >
                       {opt.label}
@@ -2174,10 +2174,10 @@ export function AdminPrintStudioClient({
                               {sheet.label}
                             </span>
                             <span
-                              className={`px-1.5 py-0.5 font-mono uppercase text-[10px] border ${
+                              className={`px-2 py-0.5 rounded-full font-mono uppercase text-[10px] border ${
                                 sheet.side === "front"
-                                  ? "bg-pine/10 text-pine border-pine/30"
-                                  : "bg-turmeric/20 text-pine border-turmeric"
+                                  ? "bg-surface-soft text-ink border-hairline"
+                                  : "bg-canvas-mint text-ink border-ink/25"
                               }`}
                             >
                               {sheet.side === "front" ? "Depan" : "Belakang"}
@@ -2253,10 +2253,10 @@ export function AdminPrintStudioClient({
               <button
                 type="button"
                 onClick={() => setActiveTab("cover")}
-                className={`shrink-0 px-2.5 py-1.5 text-[11px] font-bold border cursor-pointer ${
+                className={`shrink-0 px-2.5 py-1.5 text-[11px] font-semibold border cursor-pointer ${
                   activeTab === "cover"
-                    ? "bg-turmeric text-pine border-pine"
-                    : "bg-ivory text-pine border-pine/25 hover:border-pine"
+                    ? "bg-primary text-on-primary border-ink"
+                    : "bg-canvas text-ink border-hairline hover:border-ink/40"
                 }`}
               >
                 Cover
@@ -3029,7 +3029,7 @@ export function AdminPrintStudioClient({
                               )}
 
                               {isHorizontalInVerticalCrop && (
-                                <div className="bg-turmeric/15 border border-turmeric p-2.5 space-y-2">
+                                <div className="bg-amber-50 border border-amber-300 rounded-[8px] p-2.5 space-y-2">
                               <div className="flex items-start gap-2">
                                 <AlertTriangle className="w-4 h-4 text-pine shrink-0 mt-0.5" />
                                 <p className="text-[11px] font-semibold text-pine leading-snug">
@@ -3306,7 +3306,7 @@ export function AdminPrintStudioClient({
               </div>
 
               {initialItem.quantity > 1 && (
-                <div className="bg-turmeric/20 border border-pine/40 px-3 py-2 text-[11px] text-pine flex items-start gap-2">
+                <div className="bg-amber-50 border border-amber-300 rounded-[8px] px-3 py-2 text-[11px] text-ink flex items-start gap-2">
                   <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
                   <p className="leading-snug">
                     Pesanan ini sebanyak <strong>{initialItem.quantity} eksemplar</strong> —
@@ -3350,7 +3350,7 @@ export function AdminPrintStudioClient({
                   </div>
 
                   {coverImageStyle !== "none" && !coverPhoto && (
-                    <div className="bg-turmeric/20 border border-pine/40 p-2.5 text-[11px] text-pine flex items-start gap-2">
+                    <div className="bg-amber-50 border border-amber-300 rounded-[8px] p-2.5 text-[11px] text-ink flex items-start gap-2">
                       <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
                       <span>
                         Mode cover foto aktif namun belum ada foto yang dipasang. Klik salah satu foto di Bank Foto terlebih dahulu.
@@ -3535,7 +3535,7 @@ export function AdminPrintStudioClient({
                       </div>
                     </div>
                   ) : (
-                    <div className="bg-turmeric/15 border border-turmeric/80 p-3 text-[11px] text-charcoal flex items-start gap-2">
+                    <div className="bg-amber-50 border border-amber-300 rounded-[8px] p-3 text-[11px] text-ink flex items-start gap-2">
                       <AlertTriangle className="w-4 h-4 text-pine shrink-0 mt-0.5" />
                       <div className="space-y-1">
                         <p className="font-bold text-pine">

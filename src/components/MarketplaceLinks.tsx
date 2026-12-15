@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { ArrowUpRight, Sparkles, Truck } from "lucide-react";
+import { ArrowRight, ChevronRight, Truck } from "lucide-react";
 import { NavButton } from "@/components/NavButton";
 import { sendAnalyticsEvent } from "@/lib/analytics";
 import { MARKETPLACE_STORES, type MarketplaceStoreLink } from "@/lib/site";
@@ -21,7 +21,7 @@ export function MarketplaceLinks({ variant }: MarketplaceLinksProps) {
   if (variant === "hero") {
     return (
       <div className="flex flex-wrap items-center gap-2 pt-1">
-        <span className="text-xs text-muted">Tersedia juga di:</span>
+        <span className="text-xs font-medium text-ink/70">Tersedia juga di:</span>
         <div className="flex flex-wrap items-center gap-1.5">
           {MARKETPLACE_STORES.map((store) => (
             <a
@@ -30,14 +30,14 @@ export function MarketplaceLinks({ variant }: MarketplaceLinksProps) {
               target="_blank"
               rel="noopener noreferrer"
               onClick={() => handleMarketplaceClick(store)}
-              className={`inline-flex items-center gap-1.5 px-2.5 py-1 bg-offwhite border text-xs font-semibold text-charcoal transition-colors ${store.badgeClass}`}
+              className="inline-flex items-center gap-1.5 h-8 px-3.5 rounded-full bg-canvas border border-hairline hover:border-ink text-xs font-semibold text-ink transition-colors"
             >
               <span
-                className={`w-2 h-2 rounded-full shrink-0 ${store.accentDotClass}`}
+                className={`w-1.5 h-1.5 rounded-full shrink-0 ${store.accentDotClass}`}
                 aria-hidden="true"
               />
               <span>{store.name}</span>
-              <ArrowUpRight className="w-3 h-3 text-muted" aria-hidden="true" />
+              <ChevronRight className="w-3 h-3 text-muted" aria-hidden="true" />
             </a>
           ))}
         </div>
@@ -47,8 +47,8 @@ export function MarketplaceLinks({ variant }: MarketplaceLinksProps) {
 
   if (variant === "footer") {
     return (
-      <div className="pt-3 border-t border-ivory/15 space-y-2">
-        <p className="text-[11px] font-mono uppercase tracking-[0.16em] text-turmeric">
+      <div className="pt-4 mt-2 border-t border-hairline space-y-2.5">
+        <p className="text-xs font-semibold text-ink">
           Marketplace Resmi
         </p>
         <div className="flex flex-wrap gap-2">
@@ -59,46 +59,45 @@ export function MarketplaceLinks({ variant }: MarketplaceLinksProps) {
               target="_blank"
               rel="noopener noreferrer"
               onClick={() => handleMarketplaceClick(store)}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium text-ivory/90 border border-ivory/25 hover:border-turmeric hover:text-turmeric transition-colors"
+              className="inline-flex items-center gap-1.5 h-8 px-3.5 rounded-full bg-surface-soft hover:bg-canvas-mint border border-hairline hover:border-ink text-xs font-semibold text-ink transition-colors"
             >
               <span
                 className={`w-1.5 h-1.5 rounded-full shrink-0 ${store.accentDotClass}`}
                 aria-hidden="true"
               />
               <span>{store.name}</span>
-              <ArrowUpRight className="w-3 h-3 opacity-75" aria-hidden="true" />
+              <ChevronRight className="w-3 h-3 text-muted" aria-hidden="true" />
             </a>
           ))}
         </div>
-        <p className="text-[11px] text-ivory/65 leading-relaxed">
-          Order langsung via website tetap <strong>gratis ongkir</strong> seluruh Indonesia.
+        <p className="text-[11px] text-muted leading-relaxed">
+          Order langsung via website tetap <strong className="text-ink">gratis ongkir</strong> seluruh Indonesia.
         </p>
       </div>
     );
   }
 
-  // variant === "banner": Strip khusus di bawah Katalog Produk
+  // variant === "banner": Jobright rounded container on white canvas
   return (
     <section
       aria-label="Pesan via Website atau Marketplace Resmi"
-      className="pb-14 sm:pb-16"
+      className="bg-canvas pb-20 sm:pb-24"
     >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="paper-card p-6 sm:p-8 space-y-6">
-          {/* Top highlight: Gratis Ongkir khusus website */}
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 border-b border-dashed border-pine/25">
-            <div className="space-y-1.5 max-w-2xl">
-              <div className="inline-flex items-center gap-1.5 bg-turmeric/25 border border-pine/30 text-pine px-2.5 py-1 text-[11px] font-mono font-bold uppercase tracking-wider">
+      <div className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="bg-surface-soft border border-hairline rounded-[28px] p-6 sm:p-10 space-y-8">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5 pb-6 border-b border-hairline">
+            <div className="space-y-2.5 max-w-2xl">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-primary text-on-primary border border-ink px-3 py-1 text-xs font-semibold">
                 <Truck className="w-3.5 h-3.5 shrink-0" />
                 <span>Gratis Ongkir Khusus Order via Website</span>
-              </div>
-              <h2 className="font-serif text-xl sm:text-2xl font-semibold text-pine tracking-tight pt-0.5">
+              </span>
+              <h2 className="font-display text-[28px] sm:text-[34px] font-bold text-ink leading-[1.15]">
                 Pesan langsung di sini, atau lewat marketplace favoritmu
               </h2>
-              <p className="text-xs sm:text-sm text-muted leading-relaxed">
+              <p className="text-sm text-muted leading-relaxed">
                 Order langsung lewat website mendapatkan{" "}
-                <strong className="text-pine">gratis ongkir ke seluruh Indonesia</strong> tanpa
-                minimal belanja + pratinjau cover interaktif. Lebih nyaman pakai akun marketplace?
+                <strong className="text-ink font-semibold">gratis ongkir ke seluruh Indonesia</strong>{" "}
+                tanpa minimal belanja + pratinjau cover interaktif. Lebih nyaman pakai akun marketplace?
                 Kunjungi toko resmi kami di bawah (ongkir mengikuti ketentuan marketplace).
               </p>
             </div>
@@ -108,16 +107,16 @@ export function MarketplaceLinks({ variant }: MarketplaceLinksProps) {
                 href="/order"
                 trackSource="bottom_cta"
                 loadingLabel="Membuka form..."
-                className="editorial-btn-primary inline-flex items-center gap-2 px-5 py-2.5 text-xs sm:text-sm rounded-sm"
+                className="editorial-btn-primary inline-flex items-center justify-center gap-2 px-6 py-3.5 text-sm"
               >
-                <Sparkles className="w-3.5 h-3.5" />
-                Order via Website (Gratis Ongkir)
+                <span>Order via Website (Gratis Ongkir)</span>
+                <ArrowRight className="w-4 h-4" />
               </NavButton>
             </div>
           </div>
 
-          {/* 3 Marketplace Entrypoint Cards */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+          {/* 3 Rounded Jobright Marketplace Cards */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             {MARKETPLACE_STORES.map((store) => (
               <a
                 key={store.id}
@@ -125,31 +124,31 @@ export function MarketplaceLinks({ variant }: MarketplaceLinksProps) {
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={() => handleMarketplaceClick(store)}
-                className={`group flex items-center justify-between gap-3 p-4 bg-ivory border transition-colors ${store.badgeClass}`}
+                className="group bg-canvas rounded-[20px] p-5 sm:p-6 flex items-center justify-between gap-3 border border-hairline hover:border-ink transition-all shadow-[0_6px_20px_rgba(0,0,0,0.03)]"
               >
                 <div className="flex items-center gap-3 min-w-0">
                   <span
-                    className={`w-3 h-3 rounded-full shrink-0 ${store.accentDotClass}`}
+                    className={`w-2.5 h-2.5 rounded-full shrink-0 ${store.accentDotClass}`}
                     aria-hidden="true"
                   />
                   <div className="min-w-0">
-                    <p className="font-serif text-base font-bold text-pine leading-tight truncate">
+                    <p className="font-display text-[20px] font-bold text-ink leading-tight truncate">
                       {store.name}
                     </p>
-                    <p className="text-[11px] text-muted truncate mt-0.5">
+                    <p className="text-xs text-muted truncate mt-0.5">
                       {store.tagline}
                     </p>
                   </div>
                 </div>
-                <span className="inline-flex items-center gap-1 text-[11px] font-mono font-bold text-pine group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform shrink-0">
+                <span className="inline-flex items-center gap-0.5 text-xs font-semibold text-ink bg-surface-soft group-hover:bg-primary group-hover:border-ink border border-hairline rounded-full px-3 py-1.5 transition-colors shrink-0">
                   Buka
-                  <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
+                  <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
                 </span>
               </a>
             ))}
           </div>
 
-          <p className="text-[11px] text-muted text-center sm:text-left">
+          <p className="text-xs text-muted">
             Pesan lewat marketplace tetap mudah — setelah checkout, kirimkan foto kenanganmu via
             chat toko atau link Google Drive dan tim bengkel kami siap menata layout-nya.
           </p>

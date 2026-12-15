@@ -1,15 +1,17 @@
 @import "tailwindcss";
+@import "./design-tokens.css";
 
 :root {
-  --ivory: #F5F2EB;
-  --offwhite: #FAF8F3;
-  --pine: #1E4D36;
-  --pine-dark: #153827;
-  --turmeric: #E5A91A;
-  --turmeric-hover: #D49812;
-  --charcoal: #2B2B2B;
-  --muted: #5C5952;
-  --border-subtle: rgba(30, 77, 54, 0.18);
+  /* Compatibility aliases mapped cleanly to Jobright DESIGN.md palette */
+  --ivory: #ffffff;
+  --offwhite: #f2f4f5;
+  --pine: #000000;
+  --pine-dark: #18181b;
+  --turmeric: #00f0a0;
+  --turmeric-hover: #00d98f;
+  --charcoal: #000000;
+  --muted: #86909c;
+  --border-subtle: #e5e7eb;
 }
 
 @theme inline {
@@ -22,95 +24,180 @@
   --color-charcoal: var(--charcoal);
   --color-muted: var(--muted);
 
-  --font-serif: var(--font-fraunces), Georgia, "Times New Roman", serif;
-  --font-sans: var(--font-plus-jakarta), -apple-system, BlinkMacSystemFont, sans-serif;
+  /* Jobright Font Pairing: Titillium Web for display/headings, Inter for UI & body */
+  --font-display: var(--font-titillium-web), "Arial Narrow", system-ui, sans-serif;
+  --font-serif: var(--font-titillium-web), "Arial Narrow", system-ui, sans-serif;
+  --font-sans: var(--font-inter), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
 html {
   scroll-behavior: smooth;
 }
 
-body {
-  background-color: var(--ivory);
-  color: var(--charcoal);
-  font-family: var(--font-plus-jakarta), -apple-system, BlinkMacSystemFont, sans-serif;
+/* Lenis smooth scroll base rules (prevent double-easing with CSS smooth scroll) */
+html.lenis,
+html.lenis body {
+  height: auto;
 }
 
-/* Tactile indie press & stationery utilities */
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+
+.lenis.lenis-smooth [data-lenis-prevent] {
+  overscroll-behavior: contain;
+}
+
+.lenis.lenis-stopped {
+  overflow: hidden;
+}
+
+body {
+  background-color: var(--color-canvas);
+  color: var(--color-ink);
+  font-family: var(--font-inter), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+h1,
+h2,
+h3,
+h4,
+.font-display,
+.font-serif {
+  font-family: var(--font-titillium-web), "Arial Narrow", system-ui, sans-serif;
+}
+
+/* ==========================================================================
+   Jobright Surface & Card Utilities
+   ========================================================================== */
 .paper-card {
-  background-color: var(--offwhite);
-  border: 1px solid rgba(30, 77, 54, 0.2);
-  box-shadow: 0 1px 2px rgba(30, 77, 54, 0.05);
+  background-color: var(--color-canvas);
+  border: 1px solid var(--color-hairline);
+  border-radius: 24px;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.04);
   transition: border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
 }
 
 .paper-card-hover:hover {
-  border-color: rgba(30, 77, 54, 0.45);
-  box-shadow: 0 8px 24px -12px rgba(30, 77, 54, 0.16);
-  transform: translateY(-2px);
+  border-color: rgba(0, 0, 0, 0.25);
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.07);
 }
 
 .paper-card-subtle {
-  background-color: var(--offwhite);
-  border: 1px solid rgba(30, 77, 54, 0.16);
+  background-color: var(--color-surface-soft);
+  border: 1px solid var(--color-hairline);
+  border-radius: 20px;
 }
 
+/* Signature Jobright asymmetric 40px product/feature mockup card floating on mint */
+.jr-feature-card {
+  background-color: var(--color-canvas);
+  border: 1px solid var(--color-hairline);
+  border-radius: 0px 40px 40px 40px;
+  box-shadow: 0 10px 32px rgba(0, 0, 0, 0.05);
+}
+
+/* ==========================================================================
+   Jobright Dual Pill CTA System
+   ========================================================================== */
+
+/* Primary CTA — High-contrast Black Pill (#000000 fill, #FFFFFF label) */
 .editorial-btn-primary {
-  background-color: var(--pine);
-  color: var(--ivory);
-  border: 1px solid var(--pine);
+  background-color: var(--color-ink);
+  color: var(--color-on-dark);
+  border: 1px solid var(--color-ink);
+  border-radius: 9999px;
   font-weight: 600;
-  transition: background-color 150ms ease, transform 150ms ease;
+  transition: background-color 150ms ease, border-color 150ms ease, transform 150ms ease;
 }
 
 .editorial-btn-primary:hover {
-  background-color: var(--pine-dark);
+  background-color: #1f1f1f;
+  border-color: #1f1f1f;
 }
 
 .editorial-btn-primary:active {
   transform: translateY(1px);
 }
 
-.editorial-btn-secondary {
-  background-color: var(--offwhite);
-  color: var(--pine);
-  border: 1px solid rgba(30, 77, 54, 0.35);
+/* Signature Accent CTA — Spring Mint Pill (#00F0A0 fill, #000000 label, 1px black border) */
+.jr-btn-green {
+  background-color: var(--color-primary);
+  color: var(--color-on-primary);
+  border: 1px solid var(--color-ink);
+  border-radius: 36px;
   font-weight: 600;
-  transition: background-color 150ms ease, border-color 150ms ease;
+  transition: background-color 150ms ease, transform 150ms ease, box-shadow 150ms ease;
+}
+
+.jr-btn-green:hover {
+  background-color: var(--color-primary-hover);
+  box-shadow: 0 6px 20px rgba(0, 240, 160, 0.28);
+}
+
+.jr-btn-green:active {
+  transform: translateY(1px);
+}
+
+/* Secondary Outline Pill — Crisp White + 1px Black Outline */
+.editorial-btn-secondary {
+  background-color: var(--color-canvas);
+  color: var(--color-ink);
+  border: 1px solid var(--color-ink);
+  border-radius: 9999px;
+  font-weight: 600;
+  transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
 }
 
 .editorial-btn-secondary:hover {
-  background-color: var(--ivory);
-  border-color: var(--pine);
+  background-color: var(--color-surface-soft);
 }
 
+/* Dividers */
 .stitch-divider {
-  background-image: repeating-linear-gradient(
-    to right,
-    rgba(30, 77, 54, 0.35) 0px,
-    rgba(30, 77, 54, 0.35) 6px,
-    transparent 6px,
-    transparent 14px
-  );
+  background-color: var(--color-hairline);
   height: 1px;
 }
 
 .stitch-vertical {
-  background-image: repeating-linear-gradient(
-    to bottom,
-    rgba(30, 77, 54, 0.35) 0px,
-    rgba(30, 77, 54, 0.35) 6px,
-    transparent 6px,
-    transparent 12px
-  );
+  background-color: var(--color-hairline);
   width: 1px;
 }
 
-::selection {
-  background-color: var(--turmeric);
-  color: var(--pine);
+/* Continuous Marquee Ticker (Jobright black scrolling band) */
+@keyframes jr-marquee {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
 }
 
+.jr-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: jr-marquee 32s linear infinite;
+}
+
+.jr-marquee-track:hover {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jr-marquee-track {
+    animation: none;
+  }
+}
+
+::selection {
+  background-color: var(--color-primary);
+  color: var(--color-ink);
+}
+
+/* ==========================================================================
+   Print Media Rules for Studio Print Sheet Output (Preserved Untouched)
+   ========================================================================== */
 @media print {
   html,
   body {

@@ -2,6 +2,8 @@
 
 import React, { useEffect } from "react";
 import { AlertTriangle, CheckCircle2, Loader2, Trash2, X } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
+import { useSmoothScroll } from "@/components/motion/SmoothScrollProvider";
 
 export type ConfirmDialogVariant = "danger" | "primary" | "warning";
 
@@ -30,11 +32,14 @@ export function ConfirmDialog({
   onConfirm,
   onCancel,
 }: ConfirmDialogProps) {
+  const { setScrollLocked } = useSmoothScroll();
+
   useEffect(() => {
     if (!open) return;
 
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
+    setScrollLocked(true);
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape" && !loading) {
@@ -46,100 +51,114 @@ export function ConfirmDialog({
     return () => {
       window.removeEventListener("keydown", handleKeyDown);
       document.body.style.overflow = prevOverflow;
+      setScrollLocked(false);
     };
-  }, [loading, onCancel, open]);
-
-  if (!open) return null;
+  }, [loading, onCancel, open, setScrollLocked]);
 
   const iconBoxClass =
     variant === "danger"
-      ? "bg-red-50 text-red-700 border-red-300"
+      ? "bg-red-50 text-error border-red-200 rounded-full"
       : variant === "warning"
-        ? "bg-turmeric/25 text-pine border-pine/40"
-        : "bg-pine/10 text-pine border-pine/30";
+        ? "bg-canvas-mint text-ink border-ink rounded-full"
+        : "bg-primary text-on-primary border-ink rounded-full";
 
   const confirmBtnClass =
     variant === "danger"
-      ? "inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-bold bg-red-700 text-ivory border border-red-800 hover:bg-red-800 rounded-sm cursor-pointer disabled:opacity-60 transition-colors"
+      ? "inline-flex items-center justify-center gap-1.5 px-5 py-2 text-xs font-semibold bg-error text-on-dark border border-error hover:bg-red-700 rounded-full cursor-pointer disabled:opacity-60 transition-colors"
       : variant === "warning"
-        ? "inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-bold bg-turmeric text-pine border border-pine hover:bg-turmeric-hover rounded-sm cursor-pointer disabled:opacity-60 transition-colors"
-        : "editorial-btn-primary inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs rounded-sm cursor-pointer disabled:opacity-60";
+        ? "jr-btn-green inline-flex items-center justify-center gap-1.5 px-5 py-2 text-xs cursor-pointer disabled:opacity-60"
+        : "editorial-btn-primary inline-flex items-center justify-center gap-1.5 px-5 py-2 text-xs cursor-pointer disabled:opacity-60";
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="kalapaper-confirm-title"
-      onClick={() => {
-        if (!loading) onCancel();
-      }}
-      className="fixed inset-0 z-50 bg-charcoal/55 backdrop-blur-[1px] flex items-center justify-center p-4"
-    >
-      <div
-        onClick={(e) => e.stopPropagation()}
-        className="max-w-md w-full paper-card bg-offwhite p-6 space-y-5"
-      >
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex items-start gap-3">
-            <div
-              className={`w-9 h-9 shrink-0 border flex items-center justify-center ${iconBoxClass}`}
-            >
-              {variant === "danger" ? (
-                <Trash2 className="w-4 h-4" />
-              ) : variant === "warning" ? (
-                <AlertTriangle className="w-4 h-4" />
-              ) : (
-                <CheckCircle2 className="w-4 h-4" />
-              )}
-            </div>
-            <div>
-              <p className="text-[10px] font-mono uppercase tracking-[0.18em] text-muted">
-                {eyebrow}
-              </p>
-              <h3
-                id="kalapaper-confirm-title"
-                className="font-serif text-lg font-bold text-pine mt-0.5 leading-snug"
+    <AnimatePresence>
+      {open && (
+        <motion.div
+          key="confirm-dialog-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="kalapaper-confirm-title"
+          data-lenis-prevent
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.18 }}
+          onClick={() => {
+            if (!loading) onCancel();
+          }}
+          className="fixed inset-0 z-50 bg-charcoal/55 backdrop-blur-[2px] flex items-center justify-center p-4"
+        >
+          <motion.div
+            key="confirm-dialog-card"
+            initial={{ opacity: 0, scale: 0.94, y: 12 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.96, y: 8 }}
+            transition={{ type: "spring", stiffness: 420, damping: 32 }}
+            onClick={(e) => e.stopPropagation()}
+            className="max-w-md w-full bg-canvas border border-hairline rounded-[24px] shadow-[0_14px_40px_rgba(0,0,0,0.16)] p-6 space-y-5"
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-start gap-3">
+                <div
+                  className={`w-9 h-9 shrink-0 border flex items-center justify-center ${iconBoxClass}`}
+                >
+                  {variant === "danger" ? (
+                    <Trash2 className="w-4 h-4" />
+                  ) : variant === "warning" ? (
+                    <AlertTriangle className="w-4 h-4" />
+                  ) : (
+                    <CheckCircle2 className="w-4 h-4" />
+                  )}
+                </div>
+                <div>
+                  <p className="text-[10px] font-mono uppercase tracking-[0.18em] text-muted">
+                    {eyebrow}
+                  </p>
+                  <h3
+                    id="kalapaper-confirm-title"
+                    className="font-serif text-lg font-bold text-pine mt-0.5 leading-snug"
+                  >
+                    {title}
+                  </h3>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                disabled={loading}
+                onClick={onCancel}
+                aria-label="Tutup dialog konfirmasi"
+                className="p-1 text-muted hover:text-pine cursor-pointer disabled:opacity-40"
               >
-                {title}
-              </h3>
+                <X className="w-4 h-4" />
+              </button>
             </div>
-          </div>
 
-          <button
-            type="button"
-            disabled={loading}
-            onClick={onCancel}
-            aria-label="Tutup dialog konfirmasi"
-            className="p-1 text-muted hover:text-pine cursor-pointer disabled:opacity-40"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
+            <div className="text-xs sm:text-sm text-charcoal/85 leading-relaxed">
+              {description}
+            </div>
 
-        <div className="text-xs sm:text-sm text-charcoal/85 leading-relaxed">
-          {description}
-        </div>
-
-        <div className="flex flex-wrap items-center justify-end gap-2 pt-3 border-t border-pine/15">
-          <button
-            type="button"
-            disabled={loading}
-            onClick={onCancel}
-            className="editorial-btn-secondary px-4 py-2 text-xs rounded-sm cursor-pointer disabled:opacity-50"
-          >
-            {cancelLabel}
-          </button>
-          <button
-            type="button"
-            disabled={loading}
-            onClick={onConfirm}
-            className={confirmBtnClass}
-          >
-            {loading && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-            {confirmLabel}
-          </button>
-        </div>
-      </div>
-    </div>
+            <div className="flex flex-wrap items-center justify-end gap-2 pt-3 border-t border-hairline">
+              <button
+                type="button"
+                disabled={loading}
+                onClick={onCancel}
+                className="editorial-btn-secondary px-5 py-2 text-xs cursor-pointer disabled:opacity-50"
+              >
+                {cancelLabel}
+              </button>
+              <button
+                type="button"
+                disabled={loading}
+                onClick={onConfirm}
+                className={confirmBtnClass}
+              >
+                {loading && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                {confirmLabel}
+              </button>
+            </div>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 }

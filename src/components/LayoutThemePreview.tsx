@@ -25,11 +25,11 @@ export function ThemeMiniThumb({
   themeId: LayoutThemeId;
   selected: boolean;
 }) {
-  const pageBg = selected ? "bg-ivory" : "bg-offwhite";
-  const borderCol = selected ? "border-turmeric/80" : "border-pine/30";
-  const blockBg = selected ? "bg-pine/25" : "bg-pine/20";
-  const accentBg = selected ? "bg-turmeric/75" : "bg-pine/45";
-  const lineBg = selected ? "bg-pine/30" : "bg-pine/25";
+  const pageBg = selected ? "bg-canvas" : "bg-surface-soft";
+  const borderCol = selected ? "border-ink" : "border-hairline";
+  const blockBg = selected ? "bg-ink/15" : "bg-ink/10";
+  const accentBg = selected ? "bg-primary" : "bg-ink/30";
+  const lineBg = selected ? "bg-ink/25" : "bg-ink/15";
 
   return (
     <div

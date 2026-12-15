@@ -279,37 +279,37 @@ export function OrderTrackerClient() {
                   return (
                     <li
                       key={step.key}
-                      className={`flex items-start gap-4 p-4 border transition-colors ${
+                      className={`flex items-start gap-4 p-4 rounded-[16px] border transition-colors ${
                         isCurrent || isCompletedFinal
-                          ? "bg-ivory border-pine ring-1 ring-pine/20"
+                          ? "bg-canvas-mint/65 border-2 border-ink"
                           : isDone
-                            ? "bg-offwhite border-pine/25"
-                            : "bg-offwhite/50 border-pine/15 opacity-60"
+                            ? "bg-surface-soft border-hairline"
+                            : "bg-surface-soft/60 border-hairline opacity-60"
                       }`}
                     >
                       <div
-                        className={`w-8 h-8 shrink-0 flex items-center justify-center border font-mono text-xs font-bold ${
+                        className={`w-8 h-8 rounded-full shrink-0 flex items-center justify-center border font-mono text-xs font-semibold ${
                           isDone
-                            ? "bg-pine text-turmeric border-pine"
+                            ? "bg-ink text-on-dark border-ink"
                             : isCurrent
-                              ? "bg-turmeric text-pine border-pine"
-                              : "bg-ivory text-muted border-pine/30"
+                              ? "bg-primary text-on-primary border-ink"
+                              : "bg-canvas text-muted border-hairline"
                         }`}
                       >
                         {isDone ? <Check className="w-4 h-4" /> : index + 1}
                       </div>
                       <div className="space-y-0.5">
                         <div className="flex flex-wrap items-center gap-2">
-                          <p className="font-serif font-bold text-base text-pine">
+                          <p className="font-display font-bold text-lg text-ink">
                             {step.label}
                           </p>
                           {isCompletedFinal && (
-                            <span className="text-[10px] font-mono uppercase tracking-widest bg-pine text-turmeric px-2 py-0.5 font-bold">
+                            <span className="text-[10px] font-semibold uppercase tracking-wider bg-ink text-on-dark rounded-full px-2.5 py-0.5">
                               Pesanan Selesai
                             </span>
                           )}
                           {isCurrent && (
-                            <span className="text-[10px] font-mono uppercase tracking-widest bg-pine text-turmeric px-2 py-0.5 font-bold">
+                            <span className="text-[10px] font-semibold uppercase tracking-wider bg-primary text-on-primary border border-ink rounded-full px-2.5 py-0.5">
                               Tahap Saat Ini
                             </span>
                           )}
@@ -327,27 +327,27 @@ export function OrderTrackerClient() {
 
           {/* Resi Pengiriman jika sudah dikirim */}
           {order.tracking_number && (
-            <div className="bg-pine text-ivory p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="bg-ink text-on-dark rounded-[20px] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-center gap-3">
-                <Truck className="w-6 h-6 text-turmeric shrink-0" />
+                <Truck className="w-6 h-6 text-primary shrink-0" />
                 <div>
-                  <p className="text-[11px] font-mono uppercase tracking-[0.18em] text-turmeric">
+                  <p className="text-[11px] font-mono uppercase tracking-[0.14em] text-on-dark/70">
                     Nomor Resi Pengiriman
                   </p>
                   <div className="flex flex-wrap items-center gap-2.5 mt-0.5">
-                    <p className="font-mono text-lg font-bold tracking-wider">
+                    <p className="font-mono text-lg font-semibold tracking-wider text-on-dark">
                       {order.tracking_number}
                     </p>
                     <button
                       type="button"
                       onClick={() => handleCopyTracking(order.tracking_number!)}
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-mono font-semibold bg-ivory/15 hover:bg-ivory/25 text-ivory border border-ivory/30 rounded-sm transition-colors cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-3 py-1 text-[11px] font-semibold bg-on-dark/15 hover:bg-on-dark/25 text-on-dark border border-on-dark/25 rounded-full transition-colors cursor-pointer"
                       aria-label="Salin nomor resi pengiriman"
                     >
                       {copiedTracking ? (
                         <>
-                          <Check className="w-3.5 h-3.5 text-turmeric" />
-                          <span className="text-turmeric">Tersalin</span>
+                          <Check className="w-3.5 h-3.5 text-primary" />
+                          <span className="text-primary">Tersalin</span>
                         </>
                       ) : (
                         <>
@@ -360,7 +360,7 @@ export function OrderTrackerClient() {
                       href={`https://cekresi.com/?noresi=${encodeURIComponent(order.tracking_number)}`}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-mono font-semibold bg-turmeric text-pine hover:bg-turmeric-hover border border-turmeric rounded-sm transition-colors"
+                      className="jr-btn-green inline-flex items-center gap-1.5 px-3.5 py-1 text-[11px]"
                     >
                       <span>Lacak di CekResi</span>
                       <ExternalLink className="w-3 h-3" />
@@ -368,7 +368,7 @@ export function OrderTrackerClient() {
                   </div>
                 </div>
               </div>
-              <span className="text-xs text-ivory/75">
+              <span className="text-xs text-on-dark/70">
                 {order.order_status === "completed"
                   ? "Paket telah diterima & pesanan selesai"
                   : order.order_status === "cancelled"
@@ -380,12 +380,12 @@ export function OrderTrackerClient() {
 
           {/* Lanjutkan Pembayaran jika masih pending */}
           {order.payment_status === "pending_payment" && order.payment_url && (
-            <div className="bg-turmeric/15 border border-pine/25 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="bg-canvas-mint border border-ink/20 rounded-[20px] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="space-y-1">
-                <p className="font-serif text-base font-bold text-pine">
+                <p className="font-display text-lg font-bold text-ink">
                   Menunggu Pembayaran DOKU
                 </p>
-                <p className="text-xs text-charcoal/80">
+                <p className="text-xs text-ink/80">
                   Total {formatIDR(order.total_amount)} — selesaikan pembayaran agar pesanan segera
                   diproses.
                 </p>
@@ -394,7 +394,7 @@ export function OrderTrackerClient() {
                 href={order.payment_url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="editorial-btn-primary inline-flex items-center justify-center gap-2 px-5 py-2.5 text-xs rounded-sm shrink-0"
+                className="jr-btn-green inline-flex items-center justify-center gap-2 px-6 py-2.5 text-xs shrink-0"
               >
                 Bayar Sekarang
                 <ExternalLink className="w-3.5 h-3.5" />
@@ -403,9 +403,9 @@ export function OrderTrackerClient() {
           )}
 
           {/* Ringkasan Item Zine */}
-          <div className="pt-4 border-t border-dashed border-pine/30 space-y-3">
-            <h3 className="text-xs font-bold uppercase tracking-[0.2em] text-pine flex items-center gap-2">
-              <Package className="w-4 h-4 text-turmeric" />
+          <div className="pt-4 border-t border-hairline space-y-3">
+            <h3 className="text-xs font-semibold uppercase tracking-[0.14em] text-ink flex items-center gap-2">
+              <Package className="w-4 h-4 text-ink" />
               Detail Buku Zine
             </h3>
             {order.items.map((item, idx) => (

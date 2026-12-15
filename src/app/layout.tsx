@@ -1,21 +1,21 @@
 import type { Metadata } from "next";
-import { Fraunces, Plus_Jakarta_Sans } from "next/font/google";
+import { Inter, Titillium_Web } from "next/font/google";
 import { AnalyticsTracker } from "@/components/AnalyticsTracker";
+import { SmoothScrollProvider } from "@/components/motion/SmoothScrollProvider";
 import { getSiteUrl } from "@/lib/site";
 import "./globals.css";
 
-const fraunces = Fraunces({
-  variable: "--font-fraunces",
+const titilliumWeb = Titillium_Web({
+  variable: "--font-titillium-web",
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800"],
-  style: ["normal", "italic"],
+  weight: ["600", "700"],
   display: "swap",
 });
 
-const plusJakarta = Plus_Jakarta_Sans({
-  variable: "--font-plus-jakarta",
+const inter = Inter({
+  variable: "--font-inter",
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800"],
+  weight: ["300", "400", "500", "600", "700"],
   display: "swap",
 });
 
@@ -71,11 +71,11 @@ export default function RootLayout({
   return (
     <html
       lang="id"
-      className={`${fraunces.variable} ${plusJakarta.variable} h-full antialiased`}
+      className={`${titilliumWeb.variable} ${inter.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col bg-ivory text-charcoal font-sans">
+      <body className="min-h-full flex flex-col bg-canvas text-ink font-sans">
         <AnalyticsTracker />
-        {children}
+        <SmoothScrollProvider>{children}</SmoothScrollProvider>
       </body>
     </html>
   );

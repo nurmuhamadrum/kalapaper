@@ -483,7 +483,7 @@ export function ZinePageRenderer({
                       : "scale-[0.6] origin-bottom opacity-90"
                   }
                 >
-                  <BrandLogo variant="horizontal" showSubtext={false} size="sm" />
+                  <BrandLogo variant="horizontal" showSubtext={false} size="sm" theme="print" />
                 </div>
               )}
             </div>
@@ -625,7 +625,7 @@ export function ZinePageRenderer({
                       : "scale-[0.6] origin-bottom opacity-90"
                   }
                 >
-                  <BrandLogo variant="horizontal" showSubtext={false} size="sm" />
+                  <BrandLogo variant="horizontal" showSubtext={false} size="sm" theme="print" />
                 </div>
               )}
             </div>
