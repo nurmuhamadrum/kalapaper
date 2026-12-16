@@ -12,9 +12,9 @@ interface BrandLogoProps {
 
 /**
  * Emblem vektor Kalapaper: buku saku terbuka dengan jahitan benang punggung & ikon kamera.
- * - theme="ui" (default): palet Jobright (#000000 stroke + #00F0A0 Spring Mint cover mark)
- * - theme="dark": untuk pita hitam Jobright (#000000) dengan garis putih + #00F0A0 Spring Mint
- * - theme="print": mempertahankan warna cetak fisik Kalapaper (#1E4D36 + #E5A91A)
+ * Seluruh tema kini menggunakan identitas baru Spring Mint (#00F0A0) + Hitam (#000000):
+ * - theme="ui" / theme="print": garis & kamera #000000 + cover buku #00F0A0 Spring Mint
+ * - theme="dark": untuk latar gelap/cover foto penuh (#FFFFFF garis + #00F0A0 Spring Mint)
  */
 export function BrandEmblem({
   className = "w-10 h-10",
@@ -23,12 +23,9 @@ export function BrandEmblem({
   className?: string;
   theme?: BrandLogoTheme;
 }) {
-  const stroke =
-    theme === "print" ? "#1E4D36" : theme === "dark" ? "#FFFFFF" : "#000000";
-  const pageFill =
-    theme === "print" ? "#FAF8F3" : theme === "dark" ? "#1A1A1A" : "#FFFFFF";
-  const coverFill =
-    theme === "print" ? "#E5A91A" : "#00F0A0";
+  const stroke = theme === "dark" ? "#FFFFFF" : "#000000";
+  const pageFill = theme === "dark" ? "#1A1A1A" : "#FFFFFF";
+  const coverFill = "#00F0A0";
   const lensBg = theme === "dark" ? "#000000" : "#FFFFFF";
 
   return (
@@ -90,7 +87,7 @@ export function BrandEmblem({
       {/* Saddle-stitched dashed spine thread */}
       <path
         d="M32 38V57"
-        stroke={theme === "print" ? "#1E4D36" : "#000000"}
+        stroke="#000000"
         strokeWidth="2.2"
         strokeDasharray="3.2 2.4"
         strokeLinecap="round"
@@ -107,22 +104,14 @@ export function BrandLogo({
   className = "",
 }: BrandLogoProps) {
   const firstWordClass =
-    theme === "print"
-      ? "text-[#E5A91A]"
-      : theme === "dark"
-        ? "text-primary"
-        : "text-ink";
+    theme === "dark" ? "text-primary" : "text-[#000000]";
   const secondWordClass =
-    theme === "print"
-      ? "text-[#1E4D36]"
-      : theme === "dark"
-        ? "text-on-dark"
-        : "text-ink";
+    theme === "dark" ? "text-on-dark" : "text-[#000000]";
   const subtextClass =
-    theme === "print"
-      ? "text-[#2B2B2B]/80"
-      : theme === "dark"
-        ? "text-on-dark/70"
+    theme === "dark"
+      ? "text-on-dark/70"
+      : theme === "print"
+        ? "text-[#000000]/75"
         : "text-muted";
 
   if (variant === "stacked") {
@@ -146,7 +135,7 @@ export function BrandLogo({
           <span className={`block ${firstWordClass}`}>kala</span>
           <span className={`block ${secondWordClass}`}>
             paper
-            {theme !== "print" && <span className="text-primary">.</span>}
+            <span className="text-[#00F0A0]">.</span>
           </span>
         </div>
         {showSubtext && (
@@ -176,12 +165,10 @@ export function BrandLogo({
         <div className={`font-display font-bold tracking-tight ${wordSize}`}>
           <span className={firstWordClass}>kala</span>
           <span className={secondWordClass}>paper</span>
-          {theme !== "print" && (
-            <span
-              className="inline-block w-1.5 h-1.5 rounded-full bg-primary ml-0.5 align-baseline"
-              aria-hidden="true"
-            />
-          )}
+          <span
+            className="inline-block w-1.5 h-1.5 rounded-full bg-[#00F0A0] ml-0.5 align-baseline"
+            aria-hidden="true"
+          />
         </div>
         {showSubtext && (
           <span

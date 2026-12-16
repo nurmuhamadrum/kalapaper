@@ -1625,20 +1625,37 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
 
                 {/* Small Centered Horizontal Brand Logo at Bottom */}
                 <div className="relative z-10 pl-2 flex items-center justify-center pt-2">
-                  <div
-                    className={`inline-flex items-center gap-1 select-none ${
-                      isCustomPhotoZine && coverImageStyle === "full"
-                        ? "brightness-0 invert opacity-95"
-                        : ""
-                    }`}
-                  >
-                    <BrandEmblem className="w-4 h-4 shrink-0" theme="print" />
+                  <div className="inline-flex items-center gap-1 select-none">
+                    <BrandEmblem
+                      className="w-4 h-4 shrink-0"
+                      theme={
+                        isCustomPhotoZine && coverImageStyle === "full"
+                          ? "dark"
+                          : "print"
+                      }
+                    />
                     <div className="flex flex-col leading-none">
-                      <span className="font-sans text-[10px] font-extrabold tracking-tight leading-none">
-                        <span className="text-[#E5A91A]">kala</span>{" "}
-                        <span className="text-[#1E4D36]">paper</span>
+                      <span className="font-display text-[10px] font-bold tracking-tight leading-none">
+                        {isCustomPhotoZine && coverImageStyle === "full" ? (
+                          <>
+                            <span className="text-[#00F0A0]">kala</span>
+                            <span className="text-[#FFFFFF]">paper</span>
+                            <span className="text-[#00F0A0]">.</span>
+                          </>
+                        ) : (
+                          <>
+                            <span className="text-[#000000]">kalapaper</span>
+                            <span className="text-[#00F0A0]">.</span>
+                          </>
+                        )}
                       </span>
-                      <span className="text-[4.5px] font-semibold uppercase tracking-[0.18em] text-charcoal/80 mt-[2px]">
+                      <span
+                        className={`text-[4.5px] font-semibold uppercase tracking-[0.18em] mt-[2px] ${
+                          isCustomPhotoZine && coverImageStyle === "full"
+                            ? "text-[#FFFFFF]/80"
+                            : "text-[#000000]/75"
+                        }`}
+                      >
                         MEMORIES &amp; STORIES
                       </span>
                     </div>
