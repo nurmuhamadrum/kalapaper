@@ -50,19 +50,19 @@ const GALLERY_ITEMS = [
     aspect: "aspect-[4/3]",
   },
   {
-    src: "/images/gallery-covers-pastel-v2.jpg",
+    src: "/images/gallery-covers-pastel-v3.jpg",
     alt: "Empat varian warna cover kertas bertekstur Concorde Linen Pastel 220 gsm Kalapaper: Kuning, Biru, Hijau, dan Merah Muda",
     caption: "Empat warna cover kertas bertekstur Concorde / Linen 220 gsm.",
     aspect: "aspect-[4/3]",
   },
   {
-    src: "/images/gallery-finished-v2.jpg",
+    src: "/images/gallery-finished-v3.jpg",
     alt: "Hasil jadi buku saku photo zine Kalapaper ukuran A5 dan A6 dalam 4 pilihan warna cover pastel siap dibawa atau dihadiahkan",
     caption: "Format saku A6 dan editorial A5, ringkas dibawa dan awet disimpan di rak.",
     aspect: "aspect-[4/3]",
   },
   {
-    src: "/images/gallery-cover-full.jpg",
+    src: "/images/gallery-cover-full-v3.jpg",
     alt: "Contoh photo zine Kalapaper dengan cover foto penuh (full bleed) dan cover foto berbingkai jilid jahit tangan",
     caption: "Opsi cover foto penuh (full bleed) maupun foto berbingkai dengan jahit benang punggung.",
     aspect: "aspect-[4/3]",

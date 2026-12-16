@@ -40,14 +40,14 @@ function getCatalogBookImage(
 ): string {
   const prefix = size === "A6" ? "zine-a6" : "zine";
   if (viewMode === "full") {
-    return `/images/catalog/${prefix}-cover-full.jpg`;
+    return `/images/catalog/${prefix}-cover-full-v3.jpg`;
   }
   const safeColor = BUILT_IN_COVER_COLOR_IDS.has(color) ? color : "kuning";
   if (viewMode === "open") {
     return `/images/catalog/${prefix}-open-${safeColor}.jpg`;
   }
   const thickness = pageCount >= 32 ? 32 : 24;
-  return `/images/catalog/${prefix}-${thickness}-${safeColor}-v2.jpg`;
+  return `/images/catalog/${prefix}-${thickness}-${safeColor}-v3.jpg`;
 }
 
 function getDimensionShort(product: Product): string {

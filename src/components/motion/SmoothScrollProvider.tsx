@@ -4,17 +4,9 @@ import React, {
   createContext,
   useCallback,
   useContext,
-  useEffect,
   useMemo,
-  useRef,
 } from "react";
-import { usePathname } from "next/navigation";
-import Lenis from "lenis";
-import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { MotionConfig } from "motion/react";
-
-gsap.registerPlugin(ScrollTrigger);
 
 interface SmoothScrollContextValue {
   scrollToElement: (targetId: string, offset?: number) => boolean;
@@ -30,83 +22,30 @@ export function useSmoothScroll() {
   return useContext(SmoothScrollContext);
 }
 
+/**
+ * Global motion provider using native browser scrolling (Lenis disabled for zero wheel lag).
+ * Keeps GSAP ScrollTrigger & Motion reducedMotion support active.
+ */
 export function SmoothScrollProvider({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const pathname = usePathname();
-  const lenisRef = useRef<Lenis | null>(null);
-
-  const isDisabledRoute = pathname.startsWith("/admin");
-
-  useEffect(() => {
-    if (isDisabledRoute) {
-      lenisRef.current?.destroy();
-      lenisRef.current = null;
-      return;
-    }
-
-    const prefersReducedMotion = window.matchMedia(
-      "(prefers-reduced-motion: reduce)"
-    ).matches;
-    if (prefersReducedMotion) {
-      return;
-    }
-
-    const lenis = new Lenis({
-      duration: 1.05,
-      easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
-      smoothWheel: true,
-      touchMultiplier: 1.5,
-      autoRaf: false,
-    });
-
-    lenisRef.current = lenis;
-
-    // Sync Lenis scroll events with GSAP ScrollTrigger
-    lenis.on("scroll", ScrollTrigger.update);
-
-    const onTick = (time: number) => {
-      lenis.raf(time * 1000);
-    };
-
-    gsap.ticker.add(onTick);
-    gsap.ticker.lagSmoothing(0);
-
-    return () => {
-      gsap.ticker.remove(onTick);
-      lenis.off("scroll", ScrollTrigger.update);
-      lenis.destroy();
-      lenisRef.current = null;
-    };
-  }, [isDisabledRoute]);
-
   const scrollToElement = useCallback((targetId: string, offset = -76) => {
     const el = document.getElementById(targetId);
     if (!el) return false;
 
-    const lenis = lenisRef.current;
-    if (lenis) {
-      lenis.scrollTo(el, {
-        offset,
-        duration: 1.05,
-      });
-      return true;
-    }
-
-    el.scrollIntoView({ behavior: "smooth", block: "start" });
+    const top = el.getBoundingClientRect().top + window.scrollY + offset;
+    window.scrollTo({
+      top: Math.max(0, top),
+      behavior: "smooth",
+    });
     return true;
   }, []);
 
-  const setScrollLocked = useCallback((locked: boolean) => {
-    const lenis = lenisRef.current;
-    if (!lenis) return;
-    if (locked) {
-      lenis.stop();
-    } else {
-      lenis.start();
-    }
+  const setScrollLocked = useCallback((_locked: boolean) => {
+    // Native body overflow locking is handled directly by modal components.
+    void _locked;
   }, []);
 
   const value = useMemo(
