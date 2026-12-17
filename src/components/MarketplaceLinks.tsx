@@ -87,7 +87,7 @@ export function MarketplaceLinks({ variant }: MarketplaceLinksProps) {
         <div className="bg-surface-soft border border-hairline rounded-[28px] p-6 sm:p-10 space-y-8">
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5 pb-6 border-b border-hairline">
             <div className="space-y-2.5 max-w-2xl">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-primary text-on-primary border border-ink px-3 py-1 text-xs font-semibold">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-primary text-on-primary px-3 py-1 text-xs font-semibold">
                 <Truck className="w-3.5 h-3.5 shrink-0" />
                 <span>Gratis Ongkir Khusus Order via Website</span>
               </span>
@@ -140,7 +140,7 @@ export function MarketplaceLinks({ variant }: MarketplaceLinksProps) {
                     </p>
                   </div>
                 </div>
-                <span className="inline-flex items-center gap-0.5 text-xs font-semibold text-ink bg-surface-soft group-hover:bg-primary group-hover:border-ink border border-hairline rounded-full px-3 py-1.5 transition-colors shrink-0">
+                <span className="inline-flex items-center gap-0.5 text-xs font-semibold text-ink bg-surface-soft group-hover:bg-primary group-hover:text-on-primary group-hover:border-primary border border-hairline rounded-full px-3 py-1.5 transition-colors shrink-0">
                   Buka
                   <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
                 </span>

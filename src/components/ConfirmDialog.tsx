@@ -60,7 +60,7 @@ export function ConfirmDialog({
       ? "bg-red-50 text-error border-red-200 rounded-full"
       : variant === "warning"
         ? "bg-canvas-mint text-ink border-ink rounded-full"
-        : "bg-primary text-on-primary border-ink rounded-full";
+        : "bg-primary text-on-primary border-primary-hover rounded-full";
 
   const confirmBtnClass =
     variant === "danger"

@@ -354,7 +354,7 @@ export const PAYMENT_STATUS_META: Record<
   },
   paid: {
     label: "Lunas",
-    badgeClass: "bg-primary text-on-primary border-ink",
+    badgeClass: "bg-primary text-on-primary border-primary-hover",
   },
   expired: {
     label: "Kedaluwarsa",
@@ -388,7 +388,7 @@ export const ORDER_STATUS_META: Record<
   },
   shipped: {
     label: "Dikirim",
-    badgeClass: "bg-primary text-on-primary border-ink",
+    badgeClass: "bg-primary text-on-primary border-primary-hover",
   },
   completed: {
     label: "Selesai",

@@ -2,16 +2,16 @@
 @import "./design-tokens.css";
 
 :root {
-  /* Compatibility aliases mapped cleanly to Jobright DESIGN.md palette */
-  --ivory: #ffffff;
-  --offwhite: #f2f4f5;
-  --pine: #000000;
-  --pine-dark: #18181b;
-  --turmeric: #00f0a0;
-  --turmeric-hover: #00d98f;
-  --charcoal: #000000;
-  --muted: #86909c;
-  --border-subtle: #e5e7eb;
+  /* Compatibility aliases mapped to Qavo Terracotta & Warm Cream palette */
+  --ivory: #fffdf9;
+  --offwhite: #f4efea;
+  --pine: #2b1a17;
+  --pine-dark: #1d110f;
+  --turmeric: #ac3024;
+  --turmeric-hover: #8e241a;
+  --charcoal: #2b1a17;
+  --muted: #7a635c;
+  --border-subtle: #e8dcd0;
 }
 
 @theme inline {
@@ -24,7 +24,7 @@
   --color-charcoal: var(--charcoal);
   --color-muted: var(--muted);
 
-  /* Jobright Font Pairing: Titillium Web for display/headings, Inter for UI & body */
+  /* Font Pairing: Titillium Web for display/headings, Inter for UI & body */
   --font-display: var(--font-titillium-web), "Arial Narrow", system-ui, sans-serif;
   --font-serif: var(--font-titillium-web), "Arial Narrow", system-ui, sans-serif;
   --font-sans: var(--font-inter), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
@@ -50,19 +50,19 @@ h4,
 }
 
 /* ==========================================================================
-   Jobright Surface & Card Utilities
+   Warm Surface & Card Utilities
    ========================================================================== */
 .paper-card {
   background-color: var(--color-canvas);
   border: 1px solid var(--color-hairline);
   border-radius: 24px;
-  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.04);
+  box-shadow: 0 8px 30px rgba(43, 26, 23, 0.05);
   transition: border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
 }
 
 .paper-card-hover:hover {
-  border-color: rgba(0, 0, 0, 0.25);
-  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.07);
+  border-color: rgba(172, 48, 36, 0.35);
+  box-shadow: 0 12px 34px rgba(43, 26, 23, 0.08);
 }
 
 .paper-card-subtle {
@@ -71,19 +71,19 @@ h4,
   border-radius: 20px;
 }
 
-/* Signature Jobright asymmetric 40px product/feature mockup card floating on mint */
+/* Asymmetric 40px product/feature mockup card floating on warm cream band */
 .jr-feature-card {
   background-color: var(--color-canvas);
   border: 1px solid var(--color-hairline);
   border-radius: 0px 40px 40px 40px;
-  box-shadow: 0 10px 32px rgba(0, 0, 0, 0.05);
+  box-shadow: 0 10px 32px rgba(43, 26, 23, 0.06);
 }
 
 /* ==========================================================================
-   Jobright Dual Pill CTA System
+   Dual Pill CTA System (Deep Espresso Primary + Terracotta Brick Signature)
    ========================================================================== */
 
-/* Primary CTA — High-contrast Black Pill (#000000 fill, #FFFFFF label) */
+/* Primary CTA — Deep Espresso Pill (#2B1A17 fill, #FFF6EB label, hovers to Terracotta) */
 .editorial-btn-primary {
   background-color: var(--color-ink);
   color: var(--color-on-dark);
@@ -94,34 +94,35 @@ h4,
 }
 
 .editorial-btn-primary:hover {
-  background-color: #1f1f1f;
-  border-color: #1f1f1f;
+  background-color: var(--color-primary);
+  border-color: var(--color-primary);
 }
 
 .editorial-btn-primary:active {
   transform: translateY(1px);
 }
 
-/* Signature Accent CTA — Spring Mint Pill (#00F0A0 fill, #000000 label, 1px black border) */
+/* Signature Accent CTA — Terracotta Brick Red Pill (#AC3024 fill, #FFF6EB label) */
 .jr-btn-green {
   background-color: var(--color-primary);
   color: var(--color-on-primary);
-  border: 1px solid var(--color-ink);
+  border: 1px solid var(--color-primary-hover);
   border-radius: 36px;
   font-weight: 600;
-  transition: background-color 150ms ease, transform 150ms ease, box-shadow 150ms ease;
+  transition: background-color 150ms ease, border-color 150ms ease, transform 150ms ease, box-shadow 150ms ease;
 }
 
 .jr-btn-green:hover {
   background-color: var(--color-primary-hover);
-  box-shadow: 0 6px 20px rgba(0, 240, 160, 0.28);
+  border-color: var(--color-primary-hover);
+  box-shadow: 0 6px 20px rgba(172, 48, 36, 0.28);
 }
 
 .jr-btn-green:active {
   transform: translateY(1px);
 }
 
-/* Secondary Outline Pill — Crisp White + 1px Black Outline */
+/* Secondary Outline Pill — Warm Ivory + Deep Espresso Outline */
 .editorial-btn-secondary {
   background-color: var(--color-canvas);
   color: var(--color-ink);
@@ -132,7 +133,9 @@ h4,
 }
 
 .editorial-btn-secondary:hover {
-  background-color: var(--color-surface-soft);
+  background-color: var(--color-canvas-cream);
+  border-color: var(--color-primary);
+  color: var(--color-primary);
 }
 
 /* Dividers */
@@ -146,7 +149,7 @@ h4,
   width: 1px;
 }
 
-/* Continuous Marquee Ticker (Jobright black scrolling band) */
+/* Continuous Marquee Ticker */
 @keyframes jr-marquee {
   0% {
     transform: translateX(0%);
@@ -173,7 +176,7 @@ h4,
 }
 
 ::selection {
-  background-color: var(--color-primary);
+  background-color: var(--color-accent-cream);
   color: var(--color-ink);
 }
 

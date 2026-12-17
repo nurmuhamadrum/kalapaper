@@ -544,7 +544,7 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
     return (
       <div className="max-w-2xl mx-auto paper-card p-7 sm:p-10 space-y-6">
         <div className="flex items-start gap-4">
-          <div className="w-12 h-12 bg-primary text-on-primary border border-ink rounded-full flex items-center justify-center shrink-0">
+          <div className="w-12 h-12 bg-primary text-on-primary border border-primary-hover rounded-full flex items-center justify-center shrink-0">
             <CheckCircle2 className="w-6 h-6" />
           </div>
           <div className="space-y-1">
@@ -651,7 +651,7 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
         <section className="paper-card p-6 sm:p-7 space-y-5">
           <div className="flex items-center justify-between border-b border-hairline pb-4">
             <div>
-              <span className="inline-flex items-center rounded-full bg-primary text-on-primary border border-ink px-3 py-0.5 text-[11px] font-semibold">
+              <span className="inline-flex items-center rounded-full bg-primary text-on-primary px-3 py-0.5 text-[11px] font-semibold">
                 Langkah 01
               </span>
               <h2 className="font-display text-2xl sm:text-[28px] font-bold text-ink mt-2">
@@ -711,8 +711,8 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
                         <div className="flex items-center justify-between">
                           <span className="font-display text-2xl font-bold">{opt}</span>
                           {selected && (
-                            <span className="w-5 h-5 rounded-full bg-primary border border-ink flex items-center justify-center">
-                              <Check className="w-3 h-3 text-ink" />
+                            <span className="w-5 h-5 rounded-full bg-primary flex items-center justify-center">
+                              <Check className="w-3 h-3 text-on-primary" />
                             </span>
                           )}
                         </div>
@@ -750,8 +750,8 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
                         <div className="flex items-center justify-between">
                           <span className="font-display text-2xl font-bold">{opt} Hal</span>
                           {selected && (
-                            <span className="w-5 h-5 rounded-full bg-primary border border-ink flex items-center justify-center">
-                              <Check className="w-3 h-3 text-ink" />
+                            <span className="w-5 h-5 rounded-full bg-primary flex items-center justify-center">
+                              <Check className="w-3 h-3 text-on-primary" />
                             </span>
                           )}
                         </div>
@@ -806,7 +806,7 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
         {activeProductKind !== "standard_goods" && (
         <section className="paper-card p-6 sm:p-7 space-y-5">
           <div className="border-b border-hairline pb-4">
-            <span className="inline-flex items-center rounded-full bg-primary text-on-primary border border-ink px-3 py-0.5 text-[11px] font-semibold">
+            <span className="inline-flex items-center rounded-full bg-primary text-on-primary px-3 py-0.5 text-[11px] font-semibold">
               Langkah 02
             </span>
             <h2 className="font-display text-2xl sm:text-[28px] font-bold text-ink mt-2">
@@ -969,7 +969,7 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
         {isCustomPhotoZine && (
         <section className="paper-card p-6 sm:p-7 space-y-5">
           <div className="border-b border-hairline pb-4">
-            <span className="inline-flex items-center rounded-full bg-primary text-on-primary border border-ink px-3 py-0.5 text-[11px] font-semibold">
+            <span className="inline-flex items-center rounded-full bg-primary text-on-primary px-3 py-0.5 text-[11px] font-semibold">
               Langkah 03
             </span>
             <h2 className="font-display text-2xl sm:text-[28px] font-bold text-ink mt-2">
@@ -998,8 +998,8 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
                         {theme.name}
                       </h3>
                       {selected && (
-                        <span className="w-5 h-5 rounded-full bg-primary border border-ink flex items-center justify-center shrink-0 mt-0.5">
-                          <Check className="w-3 h-3 text-ink" />
+                        <span className="w-5 h-5 rounded-full bg-primary flex items-center justify-center shrink-0 mt-0.5">
+                          <Check className="w-3 h-3 text-on-primary" />
                         </span>
                       )}
                     </div>
@@ -1066,8 +1066,8 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
                           {opt.title}
                         </span>
                         {selected && (
-                          <span className="w-5 h-5 rounded-full bg-primary border border-ink flex items-center justify-center shrink-0">
-                            <Check className="w-3 h-3 text-ink" />
+                          <span className="w-5 h-5 rounded-full bg-primary flex items-center justify-center shrink-0">
+                            <Check className="w-3 h-3 text-on-primary" />
                           </span>
                         )}
                       </div>
@@ -1143,7 +1143,7 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
         {activeProductKind !== "standard_goods" && (
         <section className="paper-card p-6 sm:p-7 space-y-5">
           <div className="border-b border-hairline pb-4">
-            <span className="inline-flex items-center rounded-full bg-primary text-on-primary border border-ink px-3 py-0.5 text-[11px] font-semibold">
+            <span className="inline-flex items-center rounded-full bg-primary text-on-primary px-3 py-0.5 text-[11px] font-semibold">
               Langkah 04
             </span>
             <h2 className="font-display text-2xl sm:text-[28px] font-bold text-ink mt-2">
@@ -1201,7 +1201,7 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
         <section className="paper-card p-6 sm:p-7 space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline pb-4">
             <div>
-              <span className="inline-flex items-center rounded-full bg-primary text-on-primary border border-ink px-3 py-0.5 text-[11px] font-semibold">
+              <span className="inline-flex items-center rounded-full bg-primary text-on-primary px-3 py-0.5 text-[11px] font-semibold">
                 Langkah 05
               </span>
               <h2 className="font-display text-2xl sm:text-[28px] font-bold text-ink mt-2">
@@ -1305,7 +1305,7 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
                               {String(idx + 1).padStart(2, "0")}
                             </span>
                             {zip && (
-                              <span className="inline-flex items-center gap-1 font-mono text-[10px] font-semibold bg-primary text-on-primary border border-ink rounded-full px-2 py-0.5 shrink-0">
+                              <span className="inline-flex items-center gap-1 font-mono text-[10px] font-semibold bg-primary text-on-primary rounded-full px-2 py-0.5 shrink-0">
                                 <FileArchive className="w-3 h-3" />
                                 ZIP
                               </span>
@@ -1392,7 +1392,7 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
         {/* STEP 6: DATA PEMESAN & ALAMAT PENGIRIMAN */}
         <section className="paper-card p-6 sm:p-7 space-y-5">
           <div className="border-b border-hairline pb-4">
-            <span className="inline-flex items-center rounded-full bg-primary text-on-primary border border-ink px-3 py-0.5 text-[11px] font-semibold">
+            <span className="inline-flex items-center rounded-full bg-primary text-on-primary px-3 py-0.5 text-[11px] font-semibold">
               Langkah 06
             </span>
             <h2 className="font-display text-2xl sm:text-[28px] font-bold text-ink mt-2">
@@ -1638,22 +1638,23 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
                       <span className="font-display text-[10px] font-bold tracking-tight leading-none">
                         {isCustomPhotoZine && coverImageStyle === "full" ? (
                           <>
-                            <span className="text-[#00F0A0]">kala</span>
-                            <span className="text-[#FFFFFF]">paper</span>
-                            <span className="text-[#00F0A0]">.</span>
+                            <span className="text-[#F6D6AF]">kala</span>
+                            <span className="text-[#FFF6EB]">paper</span>
+                            <span className="text-[#F6D6AF]">.</span>
                           </>
                         ) : (
                           <>
-                            <span className="text-[#000000]">kalapaper</span>
-                            <span className="text-[#00F0A0]">.</span>
+                            <span className="text-[#AC3024]">kala</span>
+                            <span className="text-[#2B1A17]">paper</span>
+                            <span className="text-[#AC3024]">.</span>
                           </>
                         )}
                       </span>
                       <span
                         className={`text-[4.5px] font-semibold uppercase tracking-[0.18em] mt-[2px] ${
                           isCustomPhotoZine && coverImageStyle === "full"
-                            ? "text-[#FFFFFF]/80"
-                            : "text-[#000000]/75"
+                            ? "text-[#FFF6EB]/80"
+                            : "text-[#2B1A17]/75"
                         }`}
                       >
                         MEMORIES &amp; STORIES

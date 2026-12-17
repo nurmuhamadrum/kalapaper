@@ -4,15 +4,18 @@ name: Jobright Analysis
 description: An analysis of Jobright's design language — an AI job-hunting platform built on an energetic spring-mint green against black and white, with pale-mint section bands carrying the page rhythm. Bold condensed Titillium Web display headings pair with a clean Inter UI, and the CTA system runs on high-contrast pill buttons — black pills for primary actions, a mint-green pill for the signature accent. Rounded product-mockup cards, a scrolling black job ticker, and generous whitespace give it a friendly, high-energy startup feel.
 
 colors:
-  primary: "#00f0a0"
-  on-primary: "#000000"
-  ink: "#000000"
-  on-dark: "#ffffff"
-  canvas: "#ffffff"
-  canvas-mint: "#ecffe0"
-  muted: "#86909c"
-  hairline: "#e5e7eb"
-  surface-soft: "#f2f4f5"
+  primary: "#ac3024"
+  primary-hover: "#8e241a"
+  on-primary: "#fff6eb"
+  accent-cream: "#f6d6af"
+  ink: "#2b1a17"
+  on-dark: "#fff6eb"
+  canvas: "#fffdf9"
+  canvas-mint: "#fbf0e1"
+  canvas-cream: "#fbf0e1"
+  muted: "#7a635c"
+  hairline: "#e8dcd0"
+  surface-soft: "#f4efea"
 
 typography:
   display:

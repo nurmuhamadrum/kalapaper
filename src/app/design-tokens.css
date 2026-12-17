@@ -1,22 +1,25 @@
-/* Design tokens from DESIGN.md: jobright. Generated via getdesign.md export_tokens.
+/* Design tokens for Kalapaper — Warm Terracotta & Butter Cream Palette (Qavo reference)
+ * paired with Jobright's typography scale, rounded geometry, and band rhythm.
  * Note: Tailwind v4 default container/spacing sizes (xs, sm, md, lg, xl) and default radii are preserved;
- * Jobright custom radii & spacing use --radius-jr-* and --spacing-jr-* prefixes to prevent collisions.
+ * custom radii & spacing use --radius-jr-* and --spacing-jr-* prefixes to prevent collisions.
  */
 @theme {
-  /* Jobright Core Colors */
-  --color-primary: #00f0a0;
-  --color-primary-hover: #00d98f;
-  --color-on-primary: #000000;
-  --color-ink: #000000;
-  --color-on-dark: #ffffff;
-  --color-canvas: #ffffff;
-  --color-canvas-mint: #ecffe0;
-  --color-muted: #86909c;
-  --color-hairline: #e5e7eb;
-  --color-surface-soft: #f2f4f5;
-  --color-error: #e11d48;
+  /* Core Brand & Surface Palette (Extracted from Qavo Reference) */
+  --color-primary: #ac3024;
+  --color-primary-hover: #8e241a;
+  --color-on-primary: #fff6eb;
+  --color-accent-cream: #f6d6af;
+  --color-ink: #2b1a17;
+  --color-on-dark: #fff6eb;
+  --color-canvas: #fffdf9;
+  --color-canvas-mint: #fbf0e1;
+  --color-canvas-cream: #fbf0e1;
+  --color-muted: #7a635c;
+  --color-hairline: #e8dcd0;
+  --color-surface-soft: #f4efea;
+  --color-error: #b91c1c;
 
-  /* Jobright Type Scale */
+  /* Type Scale */
   --text-display: 80px;
   --text-display--line-height: 1.05;
   --text-display--letter-spacing: -1px;
@@ -62,7 +65,7 @@
   --text-caption--letter-spacing: 0;
   --text-caption--font-weight: 500;
 
-  /* Jobright Custom Radii */
+  /* Custom Radii */
   --radius-jr-sm: 12px;
   --radius-jr-md: 16px;
   --radius-jr-lg: 24px;
@@ -71,6 +74,6 @@
   --radius-jr-pill: 36px;
   --radius-jr-card: 40px;
 
-  /* Jobright Custom Spacing */
+  /* Custom Spacing */
   --spacing-jr-section: 96px;
 }
