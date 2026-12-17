@@ -292,7 +292,7 @@ export function OrderTrackerClient() {
                           isDone
                             ? "bg-ink text-on-dark border-ink"
                             : isCurrent
-                              ? "bg-primary text-on-primary border-ink"
+                              ? "bg-primary text-on-primary border-ink/40"
                               : "bg-canvas text-muted border-hairline"
                         }`}
                       >
@@ -309,7 +309,7 @@ export function OrderTrackerClient() {
                             </span>
                           )}
                           {isCurrent && (
-                            <span className="text-[10px] font-semibold uppercase tracking-wider bg-primary text-on-primary border border-ink rounded-full px-2.5 py-0.5">
+                            <span className="text-[10px] font-semibold uppercase tracking-wider bg-primary text-on-primary border border-ink/30 rounded-full px-2.5 py-0.5">
                               Tahap Saat Ini
                             </span>
                           )}
@@ -329,7 +329,7 @@ export function OrderTrackerClient() {
           {order.tracking_number && (
             <div className="bg-ink text-on-dark rounded-[20px] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-center gap-3">
-                <Truck className="w-6 h-6 text-primary shrink-0" />
+                <Truck className="w-6 h-6 text-accent-cream shrink-0" />
                 <div>
                   <p className="text-[11px] font-mono uppercase tracking-[0.14em] text-on-dark/70">
                     Nomor Resi Pengiriman
@@ -346,8 +346,8 @@ export function OrderTrackerClient() {
                     >
                       {copiedTracking ? (
                         <>
-                          <Check className="w-3.5 h-3.5 text-primary" />
-                          <span className="text-primary">Tersalin</span>
+                          <Check className="w-3.5 h-3.5 text-accent-cream" />
+                          <span className="text-accent-cream">Tersalin</span>
                         </>
                       ) : (
                         <>

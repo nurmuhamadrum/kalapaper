@@ -1,22 +1,31 @@
-/* Design tokens from DESIGN.md: jobright. Generated via getdesign.md export_tokens.
+/* Design tokens for Kalapaper — Original Classic Pine Green & Turmeric Editorial Palette
+ * Color System for Hand-Stitched Photo Zines & Pocket Photobooks.
  * Note: Tailwind v4 default container/spacing sizes (xs, sm, md, lg, xl) and default radii are preserved;
- * Jobright custom radii & spacing use --radius-jr-* and --spacing-jr-* prefixes to prevent collisions.
+ * custom radii & spacing use --radius-jr-* and --spacing-jr-* prefixes to prevent collisions.
  */
 @theme {
-  /* Jobright Core Colors */
-  --color-primary: #00f0a0;
-  --color-primary-hover: #00d98f;
-  --color-on-primary: #000000;
-  --color-ink: #000000;
-  --color-on-dark: #ffffff;
-  --color-canvas: #ffffff;
-  --color-canvas-mint: #ecffe0;
-  --color-muted: #86909c;
-  --color-hairline: #e5e7eb;
-  --color-surface-soft: #f2f4f5;
-  --color-error: #e11d48;
+  /* Core Brand & Surface Palette (Classic Kalapaper Pine Green & Turmeric) */
+  --color-primary: #e5a91a;
+  --color-primary-hover: #d49812;
+  --color-on-primary: #1e4d36;
+  --color-accent-cream: #e5a91a;
+  --color-ink: #1e4d36;
+  --color-on-dark: #faf8f3;
+  --color-canvas: #faf8f3;
+  --color-canvas-mint: #f1ece1;
+  --color-canvas-cream: #f1ece1;
+  --color-muted: #5c5952;
+  --color-hairline: #d6ddd4;
+  --color-surface-soft: #f5f2eb;
+  --color-error: #b91c1c;
 
-  /* Jobright Type Scale */
+  /* Cover Accents (Original Pastel Textured Covers) */
+  --color-cover-kuning: #d4d49e;
+  --color-cover-biru: #8dcada;
+  --color-cover-hijau: #8ec69c;
+  --color-cover-merah-muda: #dacfd8;
+
+  /* Type Scale */
   --text-display: 80px;
   --text-display--line-height: 1.05;
   --text-display--letter-spacing: -1px;
@@ -62,7 +71,7 @@
   --text-caption--letter-spacing: 0;
   --text-caption--font-weight: 500;
 
-  /* Jobright Custom Radii */
+  /* Custom Radii */
   --radius-jr-sm: 12px;
   --radius-jr-md: 16px;
   --radius-jr-lg: 24px;
@@ -71,6 +80,6 @@
   --radius-jr-pill: 36px;
   --radius-jr-card: 40px;
 
-  /* Jobright Custom Spacing */
+  /* Custom Spacing */
   --spacing-jr-section: 96px;
 }
