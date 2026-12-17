@@ -50,19 +50,19 @@ const GALLERY_ITEMS = [
     aspect: "aspect-[4/3]",
   },
   {
-    src: "/images/gallery-covers-pastel-v4.jpg",
+    src: "/images/gallery-covers-pastel-v5.jpg",
     alt: "Empat varian warna cover kertas bertekstur Concorde Linen Pastel 220 gsm Kalapaper: Kuning, Biru, Hijau, dan Merah Muda",
     caption: "Empat warna cover kertas bertekstur Concorde / Linen 220 gsm.",
     aspect: "aspect-[4/3]",
   },
   {
-    src: "/images/gallery-finished-v4.jpg",
+    src: "/images/gallery-finished-v5.jpg",
     alt: "Hasil jadi buku saku photo zine Kalapaper ukuran A5 dan A6 dalam 4 pilihan warna cover pastel siap dibawa atau dihadiahkan",
     caption: "Format saku A6 dan editorial A5, ringkas dibawa dan awet disimpan di rak.",
     aspect: "aspect-[4/3]",
   },
   {
-    src: "/images/gallery-cover-full-v4.jpg",
+    src: "/images/gallery-cover-full-v5.jpg",
     alt: "Contoh photo zine Kalapaper dengan cover foto penuh (full bleed) dan cover foto berbingkai jilid jahit tangan",
     caption: "Opsi cover foto penuh (full bleed) maupun foto berbingkai dengan jahit benang punggung.",
     aspect: "aspect-[4/3]",
@@ -135,7 +135,7 @@ export default async function HomePage() {
       <main className="flex-1">
         <HomeScrollAnimations>
         {/* ================================================================
-            HERO BAND — Jobright Pale-Mint Wash (#ECFFE0) + Black Pill CTA
+            HERO BAND — Warm Ivory Paper (#F1ECE1) + Pine Green & Turmeric CTA
            ================================================================ */}
         <section data-gsap-hero-section className="bg-canvas-mint border-b border-hairline">
           <div className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 pt-14 pb-16 sm:pt-20 sm:pb-20">
@@ -169,13 +169,13 @@ export default async function HomePage() {
                   dijilid jahit benang manual.
                 </p>
 
-                {/* Primary Black Pill + Secondary White Outline Pill */}
+                {/* Primary Turmeric CTA Pill + Secondary Pine Outline Pill */}
                 <div data-gsap-hero className="flex flex-wrap items-center gap-3.5 pt-1">
                   <NavButton
                     href="/order"
                     trackSource="hero"
                     loadingLabel="Membuka form..."
-                    className="editorial-btn-primary inline-flex items-center justify-center gap-2 px-8 py-3.5 text-[15px]"
+                    className="jr-btn-green inline-flex items-center justify-center gap-2 px-8 py-3.5 text-[15px]"
                   >
                     <span>Pesan Sekarang</span>
                     <ArrowRight className="w-4 h-4" />
@@ -260,11 +260,11 @@ export default async function HomePage() {
         </section>
 
         {/* ================================================================
-            FULL-WIDTH TERRACOTTA MARQUEE TICKER (Qavo Brick Red #AC3024 + Butter Cream)
+            FULL-WIDTH PINE GREEN MARQUEE TICKER (#1E4D36 + Turmeric Dots)
            ================================================================ */}
         <div
           aria-label="Keunggulan Kalapaper"
-          className="bg-primary text-on-primary py-3.5 overflow-hidden select-none"
+          className="bg-ink text-on-dark py-3.5 overflow-hidden select-none"
         >
           <div className="jr-marquee-track items-center gap-8">
             {[...TICKER_ITEMS, ...TICKER_ITEMS].map((item, idx) => (
@@ -273,7 +273,7 @@ export default async function HomePage() {
                 className="inline-flex items-center gap-3 text-sm font-medium tracking-wide whitespace-nowrap pr-4"
               >
                 <span
-                  className="w-2 h-2 rounded-full bg-accent-cream shrink-0"
+                  className="w-2 h-2 rounded-full bg-primary shrink-0"
                   aria-hidden="true"
                 />
                 <span>{item}</span>
@@ -288,7 +288,7 @@ export default async function HomePage() {
         <CatalogSection products={products} />
 
         {/* ================================================================
-            SECTION: ALUR PEMESANAN — Jobright Pale-Mint Feature Band (#ECFFE0)
+            SECTION: ALUR PEMESANAN — Warm Ivory Paper Feature Band (#F1ECE1)
            ================================================================ */}
         <section id="proses" className="bg-canvas-mint border-y border-hairline py-20 sm:py-24 scroll-mt-20">
           <div className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8">
@@ -427,34 +427,34 @@ export default async function HomePage() {
         <MarketplaceLinks variant="banner" />
 
         {/* ================================================================
-            TERRACOTTA FEATURED QUOTE BAND (Qavo Brick Red #AC3024 + Butter Cream)
+            PINE GREEN FEATURED QUOTE BAND (#1E4D36 + Turmeric Accent)
            ================================================================ */}
-        <section className="bg-primary text-on-primary py-20 sm:py-24">
+        <section className="bg-ink text-on-dark py-20 sm:py-24">
           <div className="max-w-[1000px] mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-6">
             <span
               data-gsap-dark-band
-              className="inline-flex items-center gap-2 rounded-full bg-on-primary/10 border border-accent-cream/35 px-4 py-1 text-xs font-semibold text-accent-cream"
+              className="inline-flex items-center gap-2 rounded-full bg-on-dark/10 border border-on-dark/20 px-4 py-1 text-xs font-semibold text-accent-cream"
             >
-              <span className="w-2 h-2 rounded-full bg-accent-cream" aria-hidden="true" />
+              <span className="w-2 h-2 rounded-full bg-primary" aria-hidden="true" />
               Janji Kualitas Bengkel Kalapaper
             </span>
             <blockquote
               data-gsap-dark-band
-              className="font-display text-[28px] sm:text-[38px] lg:text-[42px] font-semibold leading-[1.2] text-on-primary"
+              className="font-display text-[28px] sm:text-[38px] lg:text-[42px] font-semibold leading-[1.2] text-on-dark"
             >
               &ldquo;Foto terbaik tidak seharusnya hanya diam di galeri ponsel. Setiap zine kami
               cetak pada kertas matte hangat dan{" "}
-              <span className="text-accent-cream">dijahit benang tangan satu per satu</span> agar
+              <span className="text-primary">dijahit benang tangan satu per satu</span> agar
               layak disimpan bertahun-tahun.&rdquo;
             </blockquote>
-            <p data-gsap-dark-band className="text-sm text-on-primary/80 font-medium">
+            <p data-gsap-dark-band className="text-sm text-on-dark/75 font-medium">
               Kalapaper — Penerbit Mikro &amp; Bengkel Jilid Tangan Indonesia
             </p>
           </div>
         </section>
 
         {/* ================================================================
-            SECTION: FAQ + CLOSING CTA — Jobright Pale-Mint Band (#ECFFE0)
+            SECTION: FAQ + CLOSING CTA — Warm Ivory Paper Band (#F1ECE1)
            ================================================================ */}
         <section className="bg-canvas-mint py-20 sm:py-24">
           <div className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 space-y-16">

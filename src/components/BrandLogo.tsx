@@ -12,9 +12,9 @@ interface BrandLogoProps {
 
 /**
  * Emblem vektor Kalapaper: buku saku terbuka dengan jahitan benang punggung & ikon kamera.
- * Palet Terracotta Brick Red (#AC3024) + Butter Cream (#F6D6AF) + Deep Espresso (#2B1A17):
- * - theme="ui" / theme="print": garis & kamera #2B1A17 + cover buku #AC3024 Terracotta
- * - theme="dark": untuk latar gelap/merah bata/cover foto penuh (#FFF6EB garis + #F6D6AF Butter Cream)
+ * Palet Klasik Kalapaper (Hijau Pinus #1E4D36 + Kuning Kunyit #E5A91A + Ivory #FAF8F3):
+ * - theme="ui" / theme="print": garis & kamera #1E4D36 + cover buku #E5A91A + jahitan #1E4D36
+ * - theme="dark": untuk latar Hijau Pinus / cover foto penuh (#FAF8F3 garis + #E5A91A cover buku)
  */
 export function BrandEmblem({
   className = "w-10 h-10",
@@ -23,11 +23,11 @@ export function BrandEmblem({
   className?: string;
   theme?: BrandLogoTheme;
 }) {
-  const stroke = theme === "dark" ? "#FFF6EB" : "#2B1A17";
-  const pageFill = theme === "dark" ? "#3A1F1B" : "#FFFDF9";
-  const coverFill = theme === "dark" ? "#F6D6AF" : "#AC3024";
-  const lensBg = theme === "dark" ? "#2B1A17" : "#FFFDF9";
-  const stitchStroke = theme === "dark" ? "#2B1A17" : "#FFF6EB";
+  const stroke = theme === "dark" ? "#FAF8F3" : "#1E4D36";
+  const pageFill = theme === "dark" ? "#153827" : "#FAF8F3";
+  const coverFill = "#E5A91A";
+  const lensBg = theme === "dark" ? "#1E4D36" : "#FAF8F3";
+  const stitchStroke = "#1E4D36";
 
   return (
     <svg
@@ -104,19 +104,16 @@ export function BrandLogo({
   theme = "ui",
   className = "",
 }: BrandLogoProps) {
-  const firstWordClass =
-    theme === "dark" ? "text-[#F6D6AF]" : "text-[#AC3024]";
+  const firstWordClass = "text-[#E5A91A]";
   const secondWordClass =
-    theme === "dark" ? "text-[#FFF6EB]" : "text-[#2B1A17]";
-  const dotClass =
-    theme === "dark" ? "bg-[#F6D6AF]" : "bg-[#AC3024]";
-  const dotTextClass =
-    theme === "dark" ? "text-[#F6D6AF]" : "text-[#AC3024]";
+    theme === "dark" ? "text-[#FAF8F3]" : "text-[#1E4D36]";
+  const dotClass = "bg-[#E5A91A]";
+  const dotTextClass = "text-[#E5A91A]";
   const subtextClass =
     theme === "dark"
-      ? "text-[#FFF6EB]/75"
+      ? "text-[#FAF8F3]/75"
       : theme === "print"
-        ? "text-[#2B1A17]/75"
+        ? "text-[#1E4D36]/75"
         : "text-muted";
 
   if (variant === "stacked") {

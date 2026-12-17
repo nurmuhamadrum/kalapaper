@@ -1,23 +1,29 @@
-/* Design tokens for Kalapaper — Warm Terracotta & Butter Cream Palette (Qavo reference)
- * paired with Jobright's typography scale, rounded geometry, and band rhythm.
+/* Design tokens for Kalapaper — Original Classic Pine Green & Turmeric Editorial Palette
+ * Color System for Hand-Stitched Photo Zines & Pocket Photobooks.
  * Note: Tailwind v4 default container/spacing sizes (xs, sm, md, lg, xl) and default radii are preserved;
  * custom radii & spacing use --radius-jr-* and --spacing-jr-* prefixes to prevent collisions.
  */
 @theme {
-  /* Core Brand & Surface Palette (Extracted from Qavo Reference) */
-  --color-primary: #ac3024;
-  --color-primary-hover: #8e241a;
-  --color-on-primary: #fff6eb;
-  --color-accent-cream: #f6d6af;
-  --color-ink: #2b1a17;
-  --color-on-dark: #fff6eb;
-  --color-canvas: #fffdf9;
-  --color-canvas-mint: #fbf0e1;
-  --color-canvas-cream: #fbf0e1;
-  --color-muted: #7a635c;
-  --color-hairline: #e8dcd0;
-  --color-surface-soft: #f4efea;
+  /* Core Brand & Surface Palette (Classic Kalapaper Pine Green & Turmeric) */
+  --color-primary: #e5a91a;
+  --color-primary-hover: #d49812;
+  --color-on-primary: #1e4d36;
+  --color-accent-cream: #e5a91a;
+  --color-ink: #1e4d36;
+  --color-on-dark: #faf8f3;
+  --color-canvas: #faf8f3;
+  --color-canvas-mint: #f1ece1;
+  --color-canvas-cream: #f1ece1;
+  --color-muted: #5c5952;
+  --color-hairline: #d6ddd4;
+  --color-surface-soft: #f5f2eb;
   --color-error: #b91c1c;
+
+  /* Cover Accents (Original Pastel Textured Covers) */
+  --color-cover-kuning: #d4d49e;
+  --color-cover-biru: #8dcada;
+  --color-cover-hijau: #8ec69c;
+  --color-cover-merah-muda: #dacfd8;
 
   /* Type Scale */
   --text-display: 80px;

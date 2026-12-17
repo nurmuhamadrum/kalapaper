@@ -40,14 +40,14 @@ function getCatalogBookImage(
 ): string {
   const prefix = size === "A6" ? "zine-a6" : "zine";
   if (viewMode === "full") {
-    return `/images/catalog/${prefix}-cover-full-v4.jpg`;
+    return `/images/catalog/${prefix}-cover-full-v5.jpg`;
   }
   const safeColor = BUILT_IN_COVER_COLOR_IDS.has(color) ? color : "kuning";
   if (viewMode === "open") {
     return `/images/catalog/${prefix}-open-${safeColor}.jpg`;
   }
   const thickness = pageCount >= 32 ? 32 : 24;
-  return `/images/catalog/${prefix}-${thickness}-${safeColor}-v4.jpg`;
+  return `/images/catalog/${prefix}-${thickness}-${safeColor}-v5.jpg`;
 }
 
 function getDimensionShort(product: Product): string {
@@ -179,7 +179,7 @@ function CatalogProductCard({
             </span>
           )}
           {!isOutOfStock && (isPopular || product.badge) && (
-            <span className="rounded-full bg-primary text-on-primary border border-primary-hover px-2.5 py-0.5 text-[11px] font-semibold">
+            <span className="rounded-full bg-primary text-on-primary border border-ink/30 px-2.5 py-0.5 text-[11px] font-semibold">
               {isPopular ? "Populer" : product.badge}
             </span>
           )}

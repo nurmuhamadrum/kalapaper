@@ -544,7 +544,7 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
     return (
       <div className="max-w-2xl mx-auto paper-card p-7 sm:p-10 space-y-6">
         <div className="flex items-start gap-4">
-          <div className="w-12 h-12 bg-primary text-on-primary border border-primary-hover rounded-full flex items-center justify-center shrink-0">
+          <div className="w-12 h-12 bg-primary text-on-primary border border-ink/30 rounded-full flex items-center justify-center shrink-0">
             <CheckCircle2 className="w-6 h-6" />
           </div>
           <div className="space-y-1">
@@ -1638,23 +1638,23 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
                       <span className="font-display text-[10px] font-bold tracking-tight leading-none">
                         {isCustomPhotoZine && coverImageStyle === "full" ? (
                           <>
-                            <span className="text-[#F6D6AF]">kala</span>
-                            <span className="text-[#FFF6EB]">paper</span>
-                            <span className="text-[#F6D6AF]">.</span>
+                            <span className="text-[#E5A91A]">kala</span>
+                            <span className="text-[#FAF8F3]">paper</span>
+                            <span className="text-[#E5A91A]">.</span>
                           </>
                         ) : (
                           <>
-                            <span className="text-[#AC3024]">kala</span>
-                            <span className="text-[#2B1A17]">paper</span>
-                            <span className="text-[#AC3024]">.</span>
+                            <span className="text-[#E5A91A]">kala</span>
+                            <span className="text-[#1E4D36]">paper</span>
+                            <span className="text-[#E5A91A]">.</span>
                           </>
                         )}
                       </span>
                       <span
                         className={`text-[4.5px] font-semibold uppercase tracking-[0.18em] mt-[2px] ${
                           isCustomPhotoZine && coverImageStyle === "full"
-                            ? "text-[#FFF6EB]/80"
-                            : "text-[#2B1A17]/75"
+                            ? "text-[#FAF8F3]/80"
+                            : "text-[#1E4D36]/75"
                         }`}
                       >
                         MEMORIES &amp; STORIES

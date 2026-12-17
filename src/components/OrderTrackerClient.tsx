@@ -292,7 +292,7 @@ export function OrderTrackerClient() {
                           isDone
                             ? "bg-ink text-on-dark border-ink"
                             : isCurrent
-                              ? "bg-primary text-on-primary border-primary"
+                              ? "bg-primary text-on-primary border-ink/40"
                               : "bg-canvas text-muted border-hairline"
                         }`}
                       >
@@ -309,7 +309,7 @@ export function OrderTrackerClient() {
                             </span>
                           )}
                           {isCurrent && (
-                            <span className="text-[10px] font-semibold uppercase tracking-wider bg-primary text-on-primary rounded-full px-2.5 py-0.5">
+                            <span className="text-[10px] font-semibold uppercase tracking-wider bg-primary text-on-primary border border-ink/30 rounded-full px-2.5 py-0.5">
                               Tahap Saat Ini
                             </span>
                           )}
