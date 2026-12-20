@@ -44,8 +44,8 @@ export function MascotFigure({
     ? undefined
     : variant === "peek"
       ? {
-          y: [0, -3, 0],
-          rotate: [0, -1.2, 0],
+          y: [0, -1.5, 0],
+          rotate: [0, -1.5, 0],
         }
       : variant === "float"
         ? {
