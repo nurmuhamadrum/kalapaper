@@ -3,6 +3,7 @@
 import React from "react";
 import { ArrowRight, ChevronRight, Truck } from "lucide-react";
 import { NavButton } from "@/components/NavButton";
+import { MascotFigure } from "@/components/motion/MascotFigure";
 import { sendAnalyticsEvent } from "@/lib/analytics";
 import { MARKETPLACE_STORES, type MarketplaceStoreLink } from "@/lib/site";
 
@@ -85,24 +86,35 @@ export function MarketplaceLinks({ variant }: MarketplaceLinksProps) {
     >
       <div className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8">
         <div className="bg-surface-soft border border-hairline rounded-[28px] p-6 sm:p-10 space-y-8">
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5 pb-6 border-b border-hairline">
-            <div className="space-y-2.5 max-w-2xl">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-primary text-on-primary border border-ink/30 px-3 py-1 text-xs font-semibold">
-                <Truck className="w-3.5 h-3.5 shrink-0" />
-                <span>Gratis Ongkir Khusus Order via Website</span>
-              </span>
-              <h2 className="font-display text-[28px] sm:text-[34px] font-bold text-ink leading-[1.15]">
-                Pesan langsung di sini, atau lewat marketplace favoritmu
-              </h2>
-              <p className="text-sm text-muted leading-relaxed">
-                Order langsung lewat website mendapatkan{" "}
-                <strong className="text-ink font-semibold">gratis ongkir ke seluruh Indonesia</strong>{" "}
-                tanpa minimal belanja + pratinjau cover interaktif. Lebih nyaman pakai akun marketplace?
-                Kunjungi toko resmi kami di bawah (ongkir mengikuti ketentuan marketplace).
-              </p>
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 pb-6 border-b border-hairline">
+            <div className="flex flex-col sm:flex-row items-center sm:items-start lg:items-center gap-5 max-w-3xl">
+              <MascotFigure
+                src="/images/mascot/mascot-delivery-box.png"
+                alt="Maskot Kalapaper memeluk paket amplop kraft gratis ongkir"
+                width={525}
+                height={720}
+                variant="float"
+                sizes="(max-width: 640px) 120px, 144px"
+                className="w-[120px] sm:w-[132px] lg:w-[144px] shrink-0"
+              />
+              <div className="space-y-2.5 text-center sm:text-left">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-primary text-on-primary border border-ink/30 px-3 py-1 text-xs font-semibold">
+                  <Truck className="w-3.5 h-3.5 shrink-0" />
+                  <span>Gratis Ongkir Khusus Order via Website</span>
+                </span>
+                <h2 className="font-display text-[28px] sm:text-[34px] font-bold text-ink leading-[1.15]">
+                  Pesan langsung di sini, atau lewat marketplace favoritmu
+                </h2>
+                <p className="text-sm text-muted leading-relaxed">
+                  Order langsung lewat website mendapatkan{" "}
+                  <strong className="text-ink font-semibold">gratis ongkir ke seluruh Indonesia</strong>{" "}
+                  tanpa minimal belanja + pratinjau cover interaktif. Lebih nyaman pakai akun marketplace?
+                  Kunjungi toko resmi kami di bawah (ongkir mengikuti ketentuan marketplace).
+                </p>
+              </div>
             </div>
 
-            <div className="shrink-0">
+            <div className="shrink-0 flex justify-center lg:justify-end">
               <NavButton
                 href="/order"
                 trackSource="bottom_cta"
