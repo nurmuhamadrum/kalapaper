@@ -20,6 +20,7 @@ import { HashScrollHandler } from "@/components/HashScrollHandler";
 import { AnchorLink } from "@/components/AnchorLink";
 import { FaqAccordion } from "@/components/FaqAccordion";
 import { HomeScrollAnimations } from "@/components/motion/HomeScrollAnimations";
+import { MascotFigure } from "@/components/motion/MascotFigure";
 import { getActiveProducts } from "@/lib/products";
 import { getSiteUrl } from "@/lib/site";
 
@@ -152,11 +153,23 @@ export default async function HomePage() {
 
                 <h1
                   data-gsap-hero
-                  className="font-display text-[44px] sm:text-[58px] lg:text-[68px] font-bold text-ink leading-[1.05] tracking-[-0.02em]"
+                  className="font-display text-[36px] sm:text-[54px] lg:text-[64px] font-bold text-ink leading-[1.06] tracking-[-0.02em] pt-2 sm:pt-3"
                 >
-                  Buku saku foto,{" "}
-                  <span className="underline decoration-primary decoration-[6px] underline-offset-[6px]">
-                    dijahit tangan.
+                  <span className="block">Buku saku foto,</span>
+                  <span className="inline-flex items-end gap-2 sm:gap-3 border-b-[5px] sm:border-b-[6px] border-primary pb-1 max-w-full">
+                    <span className="whitespace-nowrap">dijahit tangan.</span>
+                    <span className="relative inline-block w-[82px] sm:w-[116px] lg:w-[124px] xl:w-[144px] h-[34px] sm:h-[48px] lg:h-[56px] shrink-0">
+                      <MascotFigure
+                        src="/images/mascot/mascot-hero-peek.png"
+                        alt="Maskot Kalapaper mengintip ceria di samping judul"
+                        width={621}
+                        height={720}
+                        variant="peek"
+                        priority
+                        sizes="(max-width: 640px) 82px, (max-width: 1024px) 116px, 144px"
+                        className="absolute bottom-0 left-0 w-full -mb-[11px] sm:-mb-[15px] lg:-mb-[16px] xl:-mb-[18px] z-10"
+                      />
+                    </span>
                   </span>
                 </h1>
 
@@ -193,9 +206,12 @@ export default async function HomePage() {
                 </div>
               </div>
 
-              {/* Right Showcase Column — Jobright Video Card (16px radius, 1px black border) */}
+              {/* Right Showcase Column — Jobright Video Card (16px radius, 1px border) */}
               <div className="lg:col-span-5" data-gsap-hero>
-                <figure data-gsap-hero-video className="mx-auto max-w-md lg:max-w-none space-y-3">
+                <figure
+                  data-gsap-hero-video
+                  className="mx-auto max-w-md lg:max-w-none space-y-3"
+                >
                   <div className="bg-canvas border border-ink rounded-[16px] overflow-hidden shadow-[0_14px_36px_rgba(0,0,0,0.08)]">
                     <HeroProcessVideo
                       src="/videos/hero-zine-process.mp4"
@@ -477,34 +493,34 @@ export default async function HomePage() {
               </div>
             </div>
 
-            {/* Closing CTA Card with Signature Jobright Spring-Mint Pill (jr-btn-green) */}
+            {/* Closing CTA Card with Signature Turmeric Pill */}
             <div
               data-gsap-reveal
-              className="jr-feature-card p-8 sm:p-12 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-8"
+              className="jr-feature-card p-6 sm:p-10 lg:p-12 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6 lg:gap-8"
             >
               <div className="space-y-3 max-w-2xl">
-                <h2 className="font-display text-[32px] sm:text-[44px] font-bold text-ink leading-[1.12]">
+                <h2 className="font-display text-[30px] sm:text-[42px] lg:text-[44px] font-bold text-ink leading-[1.12]">
                   Siap ubah galeri fotomu jadi buku saku nyata?
                 </h2>
-                <p className="text-base font-light text-muted">
+                <p className="text-sm sm:text-base font-light text-muted leading-relaxed">
                   Pilih ukuran A6 atau A5, lihat simulasi cover secara langsung, dan nikmati gratis
                   ongkir ke seluruh Indonesia khusus pemesanan di website.
                 </p>
               </div>
-              <div className="flex flex-wrap items-center gap-3 shrink-0">
+              <div className="w-full lg:w-auto flex flex-col sm:flex-row items-stretch sm:items-center gap-3 shrink-0">
                 <NavButton
                   href="/order"
                   trackSource="bottom_cta"
                   loadingLabel="Membuka form..."
-                  className="jr-btn-green inline-flex items-center justify-center gap-2 px-9 py-4 text-[16px]"
+                  className="jr-btn-green w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 sm:px-9 py-3.5 sm:py-4 text-[15px] sm:text-[16px] whitespace-nowrap"
                 >
                   <span>Mulai Buat Zine</span>
-                  <ArrowRight className="w-4 h-4" />
+                  <ArrowRight className="w-4 h-4 shrink-0" />
                 </NavButton>
                 <NavButton
                   href="/track"
                   loadingLabel="Membuka..."
-                  className="editorial-btn-secondary inline-flex items-center justify-center gap-1.5 px-6 py-4 text-[15px]"
+                  className="editorial-btn-secondary w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-6 py-3.5 sm:py-4 text-[15px] whitespace-nowrap"
                 >
                   Lacak Pesanan
                 </NavButton>
