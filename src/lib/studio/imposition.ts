@@ -1,6 +1,9 @@
+import { getHardwareColorMeta, normalizeBindingType } from "@/lib/catalog";
 import type {
+  BindingType,
   CoverLayoutConfig,
   DuplexPrintMode,
+  HardwareColorId,
   LayoutThemeId,
   OrderItem,
   PageCount,
@@ -14,6 +17,28 @@ import type {
   ZineLayoutConfig,
   ZineSize,
 } from "@/types/database";
+
+export function isLooseLeafBinding(
+  bindingType?: BindingType | string | null
+): boolean {
+  const normalized = normalizeBindingType(bindingType);
+  return (
+    normalized === "post_bound_binder" ||
+    normalized === "ring_binder_6" ||
+    normalized === "refill_pack"
+  );
+}
+
+export function getPrintPageSide(
+  pageNumber: number,
+  slotSide: "left" | "right",
+  isLooseLeaf: boolean
+): "left" | "right" {
+  if (!isLooseLeaf) return slotSide;
+  // Pada loose-leaf binder: halaman ganjil = halaman kanan buku (lubang di tepi kiri -> side "right"),
+  // halaman genap = halaman kiri buku (lubang di tepi kanan -> side "left").
+  return pageNumber % 2 === 1 ? "right" : "left";
+}
 
 export interface StudioPhoto {
   id: string;
@@ -291,11 +316,47 @@ export function buildSaddleStitchSheets(pageCount: PageCount): SaddleStitchSheet
   return sheets;
 }
 
+export interface LooseLeafUnit {
+  /** Nomor unit pasangan 2 lembar (1..Math.ceil(N/4)) */
+  sheetNumber: number;
+  front: { left: number | null; right: number | null };
+  back: { left: number | null; right: number | null };
+}
+
+/**
+ * Menghitung imposisi lembar lepas (loose-leaf cut-sheet duplex) untuk seri Archival Binder
+ * (Post-Bound, 6-Ring) dan Refill Pack (20, 40, atau 60 halaman).
+ * Setiap 1 unit berisi 2 lembar fisik (4 halaman) yang dipotong lurus di tengah (TIDAK dilipat):
+ * - Sisi Depan: [Kiri = p (ganjil), Kanan = p+2 (ganjil)]
+ * - Sisi Belakang (setelah balik horizontal): [Kiri = p+3 (genap), Kanan = p+1 (genap)]
+ * Setelah dipotong vertikal di tengah: potongan kiri = Hal p/p+1, potongan kanan = Hal p+2/p+3.
+ */
+export function buildLooseLeafUnits(pageCount: PageCount): LooseLeafUnit[] {
+  const units: LooseLeafUnit[] = [];
+  let unitNum = 1;
+
+  for (let p = 1; p <= pageCount; p += 4) {
+    const p1 = p <= pageCount ? p : null;
+    const p2 = p + 1 <= pageCount ? p + 1 : null;
+    const p3 = p + 2 <= pageCount ? p + 2 : null;
+    const p4 = p + 3 <= pageCount ? p + 3 : null;
+
+    units.push({
+      sheetNumber: unitNum++,
+      front: { left: p1, right: p3 },
+      back: { left: p4, right: p2 },
+    });
+  }
+
+  return units;
+}
+
 export interface PhysicalPrintHalf {
   label: string;
   sheetNumber: number;
-  leftPage: number;
-  rightPage: number;
+  leftPage: number | null;
+  rightPage: number | null;
+  isLooseLeaf?: boolean;
 }
 
 export interface PhysicalPrintSheet {
@@ -306,6 +367,7 @@ export interface PhysicalPrintSheet {
   pageWidthMm: number;
   pageHeightMm: number;
   orientation: "landscape" | "portrait";
+  isLooseLeaf?: boolean;
   halves: PhysicalPrintHalf[];
 }
 
@@ -313,17 +375,24 @@ export function getDefaultPaperMode(size: ZineSize): PrintPaperMode {
   return size === "A5" ? "a4_landscape" : "a4_portrait_2up";
 }
 
-export function getAllowedPaperModes(size: ZineSize): Array<{
+export function getAllowedPaperModes(
+  size: ZineSize,
+  bindingType?: BindingType | string | null
+): Array<{
   id: PrintPaperMode;
   label: string;
   detail: string;
 }> {
+  const looseLeaf = isLooseLeafBinding(bindingType);
+
   if (size === "A5") {
     return [
       {
         id: "a4_landscape",
         label: "A4 Landscape (297 × 210 mm)",
-        detail: "Standar bengkel A5 — 1 lembar lipat per A4, langsung lipat & jahit.",
+        detail: looseLeaf
+          ? "Standar bengkel A5 Binder — 2 lembar A5 per A4, potong lurus di tengah (jangan dilipat)."
+          : "Standar bengkel A5 — 1 lembar lipat per A4, langsung lipat & jahit.",
       },
     ];
   }
@@ -331,13 +400,19 @@ export function getAllowedPaperModes(size: ZineSize): Array<{
   return [
     {
       id: "a4_portrait_2up",
-      label: "A4 Portrait 2-Up (210 × 297 mm)",
-      detail: "Hemat kertas — 1 A4 isi 2 lipatan atas & bawah, lalu potong tengah.",
+      label: looseLeaf
+        ? "A4 Portrait 4-Up (210 × 297 mm)"
+        : "A4 Portrait 2-Up (210 × 297 mm)",
+      detail: looseLeaf
+        ? "Hemat kertas — 1 A4 isi 4 lembar A6 (potong horizontal + vertikal)."
+        : "Hemat kertas — 1 A4 isi 2 lipatan atas & bawah, lalu potong tengah.",
     },
     {
       id: "a5_precut",
       label: "A5 Landscape Pre-Cut (210 × 148 mm)",
-      detail: "Untuk kertas A4 yang sudah dipotong dua sebelum masuk printer.",
+      detail: looseLeaf
+        ? "Untuk kertas A4 yang sudah dipotong dua — 2 lembar A6 per A5, potong vertikal tengah."
+        : "Untuk kertas A4 yang sudah dipotong dua sebelum masuk printer.",
     },
   ];
 }
@@ -347,19 +422,74 @@ export interface PrinterGuide {
   scaleNote: string;
   marginNote: string;
   duplexFlip: string;
+  impositionModeLabel: string;
   postPrintSteps: string[];
 }
 
 export function getPrinterGuide(
   size: ZineSize,
-  paperMode: PrintPaperMode
+  paperMode: PrintPaperMode,
+  bindingType?: BindingType | string | null,
+  hardwareColor?: HardwareColorId | null
 ): PrinterGuide {
+  const normalized = normalizeBindingType(bindingType);
+  const looseLeaf = isLooseLeafBinding(normalized);
+  const hardwareLabel =
+    normalized === "post_bound_binder"
+      ? getHardwareColorMeta(hardwareColor).name
+      : null;
+
+  if (looseLeaf) {
+    const isA5 = size === "A5" || paperMode === "a4_landscape";
+    const isA6Portrait4Up = !isA5 && paperMode === "a4_portrait_2up";
+    const cutStep = isA5
+      ? "Potong lurus vertikal di garis tengah (148,5 mm) menjadi 2 lembar A5 per A4 — JANGAN dilipat."
+      : isA6Portrait4Up
+        ? "Potong lurus horizontal (148,5 mm) lalu potong vertikal (105 mm) menjadi 4 lembar A6 per A4 — JANGAN dilipat."
+        : "Potong lurus vertikal di garis tengah (105 mm) menjadi 2 lembar A6 per A5 — JANGAN dilipat.";
+
+    const punchAndBindSteps =
+      normalized === "post_bound_binder"
+        ? [
+            "Susun seluruh lembar secara berurutan (Hal 1/2 paling atas hingga halaman terakhir).",
+            "Lubangi 2 titik sisi jilid (tepi kiri pada Hal ganjil / tepi kanan pada Hal genap) sesuai pola Chicago Screw.",
+            `Pasang hardcover papan tebal Concorde/Linen dan kencangkan 2 baut Chicago Screw (${hardwareLabel ?? "sesuai pesanan"}).`,
+          ]
+        : normalized === "ring_binder_6"
+          ? [
+              "Susun seluruh lembar secara berurutan (Hal 1/2 paling atas hingga halaman terakhir).",
+              `Lubangi 6 lubang standar ${size} pada sisi jilid (tepi kiri Hal ganjil / tepi kanan Hal genap).`,
+              "Pasang seluruh lembar ke mekanisme 6-ring pada hardcover dan uji bukaan 180°.",
+            ]
+          : [
+              "Susun seluruh lembar Refill Pack secara berurutan (Hal 1/2 paling atas hingga Hal 20).",
+              `Lubangi sisi jilid sesuai tipe Archival Binder ${size} pelanggan (cek catatan order untuk Post-Bound 2 lubang atau 6-Ring).`,
+              "Kemas dalam plastik/amplop pelindung kaku (tanpa cover) agar ujung kertas tetap rapi.",
+            ];
+
+    return {
+      paperLabel: isA5
+        ? "A4 Landscape (297 × 210 mm)"
+        : isA6Portrait4Up
+          ? "A4 Portrait 4-Up (210 × 297 mm)"
+          : "A5 Landscape (210 × 148 mm)",
+      scaleNote: "100% / Actual Size (Jangan Fit to Page)",
+      marginNote: "None / 0 mm (Borderless jika printer mendukung)",
+      duplexFlip: isA6Portrait4Up
+        ? "Flip on Long Edge (Balik Sisi Panjang)"
+        : "Flip on Short Edge (Balik Sisi Pendek)",
+      impositionModeLabel: "Imposisi Lembar Lepas (Loose-Leaf Cut-Sheet Duplex)",
+      postPrintSteps: [cutStep, ...punchAndBindSteps],
+    };
+  }
+
   if (size === "A5" || paperMode === "a4_landscape") {
     return {
       paperLabel: "A4 Landscape (297 × 210 mm)",
       scaleNote: "100% / Actual Size (Jangan Fit to Page)",
       marginNote: "None / 0 mm (Borderless jika printer mendukung)",
       duplexFlip: "Flip on Short Edge (Balik Sisi Pendek)",
+      impositionModeLabel: "Imposisi Booklet Lipat (Saddle-Stitch)",
       postPrintSteps: [
         "Tumpuk seluruh lembar berurutan (Lembar 1 paling luar, Lembar tengah paling dalam).",
         "Lipat dua memanjang di garis tengah & ratakan dengan bone folder.",
@@ -374,6 +504,7 @@ export function getPrinterGuide(
       scaleNote: "100% / Actual Size (Jangan Fit to Page)",
       marginNote: "None / 0 mm",
       duplexFlip: "Flip on Long Edge (Balik Sisi Panjang)",
+      impositionModeLabel: "Imposisi Booklet Lipat 2-Up (Saddle-Stitch)",
       postPrintSteps: [
         "Potong lurus di garis putus horizontal tengah (148,5 mm) menjadi 2 lembar A5 per A4.",
         "Susun urutan sesuai nomor Lipatan (Lipatan 1 terluar, lipatan terakhir paling tengah).",
@@ -387,6 +518,7 @@ export function getPrinterGuide(
     scaleNote: "100% / Actual Size",
     marginNote: "None / 0 mm",
     duplexFlip: "Flip on Short Edge (Balik Sisi Pendek)",
+    impositionModeLabel: "Imposisi Booklet Lipat Pre-Cut (Saddle-Stitch)",
     postPrintSteps: [
       "Tumpuk semua lembar A5 sesuai nomor Lipatan (1 paling luar, terakhir paling tengah).",
       "Gabungkan dengan cover, lipat tengah, dan jahit benang manual pada 3 titik punggung.",
@@ -395,7 +527,7 @@ export function getPrinterGuide(
 }
 
 /**
- * Menyusun lembar fisik siap print berdasarkan mode kertas & mode duplex (Auto / Depan / Belakang).
+ * Menyusun lembar fisik siap print berdasarkan jenis jilid, mode kertas, & mode duplex (Auto / Depan / Belakang).
  */
 export function buildPhysicalPrintSheets(params: {
   pageCount: PageCount;
@@ -403,6 +535,7 @@ export function buildPhysicalPrintSheets(params: {
   paperMode: PrintPaperMode;
   duplexMode: DuplexPrintMode;
   reverseBackOrder?: boolean;
+  bindingType?: BindingType | string | null;
 }): PhysicalPrintSheet[] {
   const {
     pageCount,
@@ -410,65 +543,99 @@ export function buildPhysicalPrintSheets(params: {
     paperMode: requestedPaperMode,
     duplexMode,
     reverseBackOrder = false,
+    bindingType,
   } = params;
 
+  const looseLeaf = isLooseLeafBinding(bindingType);
   const paperMode: PrintPaperMode =
-    size === "A5" ? "a4_landscape" : requestedPaperMode === "a4_landscape" ? "a4_portrait_2up" : requestedPaperMode;
+    size === "A5"
+      ? "a4_landscape"
+      : requestedPaperMode === "a4_landscape"
+        ? "a4_portrait_2up"
+        : requestedPaperMode;
 
-  const foldSheets = buildSaddleStitchSheets(pageCount);
+  const baseUnits: Array<{
+    sheetNumber: number;
+    front: { left: number | null; right: number | null };
+    back: { left: number | null; right: number | null };
+  }> = looseLeaf
+    ? buildLooseLeafUnits(pageCount)
+    : buildSaddleStitchSheets(pageCount);
+
   const frontSheets: PhysicalPrintSheet[] = [];
   const backSheets: PhysicalPrintSheet[] = [];
 
-  if (paperMode === "a4_portrait_2up") {
-    const physicalCount = Math.ceil(foldSheets.length / 2);
-    for (let i = 0; i < physicalCount; i++) {
-      const top = foldSheets[i * 2];
-      const bottom = foldSheets[i * 2 + 1];
+  const fmtHalfPages = (l: number | null, r: number | null) =>
+    `${l ?? "—"} | ${r ?? "—"}`;
 
+  if (paperMode === "a4_portrait_2up") {
+    const physicalCount = Math.ceil(baseUnits.length / 2);
+    for (let i = 0; i < physicalCount; i++) {
+      const top = baseUnits[i * 2];
+      const bottom = baseUnits[i * 2 + 1];
+
+      const unitPrefix = looseLeaf ? "Baris" : "Lipatan";
       const frontHalves: PhysicalPrintHalf[] = [
         {
-          label: `Lipatan ${top.sheetNumber}`,
+          label: `${unitPrefix} ${top.sheetNumber}`,
           sheetNumber: top.sheetNumber,
           leftPage: top.front.left,
           rightPage: top.front.right,
+          isLooseLeaf: looseLeaf,
         },
       ];
       const backHalves: PhysicalPrintHalf[] = [
         {
-          label: `Lipatan ${top.sheetNumber}`,
+          label: `${unitPrefix} ${top.sheetNumber}`,
           sheetNumber: top.sheetNumber,
           leftPage: top.back.left,
           rightPage: top.back.right,
+          isLooseLeaf: looseLeaf,
         },
       ];
 
       if (bottom) {
         frontHalves.push({
-          label: `Lipatan ${bottom.sheetNumber}`,
+          label: `${unitPrefix} ${bottom.sheetNumber}`,
           sheetNumber: bottom.sheetNumber,
           leftPage: bottom.front.left,
           rightPage: bottom.front.right,
+          isLooseLeaf: looseLeaf,
         });
         backHalves.push({
-          label: `Lipatan ${bottom.sheetNumber}`,
+          label: `${unitPrefix} ${bottom.sheetNumber}`,
           sheetNumber: bottom.sheetNumber,
           leftPage: bottom.back.left,
           rightPage: bottom.back.right,
+          isLooseLeaf: looseLeaf,
         });
       }
 
-      const lipatanNames = bottom
-        ? `Lipatan ${top.sheetNumber} & ${bottom.sheetNumber}`
-        : `Lipatan ${top.sheetNumber}`;
+      const frontDesc = looseLeaf
+        ? bottom
+          ? `Hal ${fmtHalfPages(top.front.left, top.front.right)} & ${fmtHalfPages(bottom.front.left, bottom.front.right)}`
+          : `Hal ${fmtHalfPages(top.front.left, top.front.right)}`
+        : bottom
+          ? `Lipatan ${top.sheetNumber} & ${bottom.sheetNumber}`
+          : `Lipatan ${top.sheetNumber}`;
+
+      const backDesc = looseLeaf
+        ? bottom
+          ? `Hal ${fmtHalfPages(top.back.left, top.back.right)} & ${fmtHalfPages(bottom.back.left, bottom.back.right)}`
+          : `Hal ${fmtHalfPages(top.back.left, top.back.right)}`
+        : bottom
+          ? `Lipatan ${top.sheetNumber} & ${bottom.sheetNumber}`
+          : `Lipatan ${top.sheetNumber}`;
 
       frontSheets.push({
         key: `a4p-${i + 1}-front`,
         sheetIndex: i + 1,
         side: "front",
-        label: `A4 #${i + 1} — Sisi Depan (${lipatanNames})`,
+        label: `A4 #${i + 1} — Sisi Depan (${frontDesc})`,
         pageWidthMm: 210,
         pageHeightMm: 297,
         orientation: "portrait",
+        isLooseLeaf: looseLeaf,
         halves: frontHalves,
       });
 
@@ -476,10 +643,11 @@ export function buildPhysicalPrintSheets(params: {
         key: `a4p-${i + 1}-back`,
         sheetIndex: i + 1,
         side: "back",
-        label: `A4 #${i + 1} — Sisi Belakang (${lipatanNames})`,
+        label: `A4 #${i + 1} — Sisi Belakang (${backDesc})`,
         pageWidthMm: 210,
         pageHeightMm: 297,
         orientation: "portrait",
+        isLooseLeaf: looseLeaf,
         halves: backHalves,
       });
     }
@@ -488,22 +656,28 @@ export function buildPhysicalPrintSheets(params: {
     const pageWidthMm = isA5Precut ? 210 : 297;
     const pageHeightMm = isA5Precut ? 148 : 210;
 
-    foldSheets.forEach((sheet, idx) => {
+    baseUnits.forEach((sheet, idx) => {
       const sheetTag = isA5Precut ? `A5 #${idx + 1}` : `A4 #${idx + 1}`;
+      const unitLabel = looseLeaf
+        ? `Potong #${sheet.sheetNumber}`
+        : `Lipatan ${sheet.sheetNumber}`;
+
       frontSheets.push({
         key: `sheet-${sheet.sheetNumber}-front`,
         sheetIndex: idx + 1,
         side: "front",
-        label: `${sheetTag} — Sisi Depan (Hal ${sheet.front.left} | ${sheet.front.right})`,
+        label: `${sheetTag} — Sisi Depan (Hal ${fmtHalfPages(sheet.front.left, sheet.front.right)})`,
         pageWidthMm,
         pageHeightMm,
         orientation: "landscape",
+        isLooseLeaf: looseLeaf,
         halves: [
           {
-            label: `Lipatan ${sheet.sheetNumber}`,
+            label: unitLabel,
             sheetNumber: sheet.sheetNumber,
             leftPage: sheet.front.left,
             rightPage: sheet.front.right,
+            isLooseLeaf: looseLeaf,
           },
         ],
       });
@@ -512,16 +686,18 @@ export function buildPhysicalPrintSheets(params: {
         key: `sheet-${sheet.sheetNumber}-back`,
         sheetIndex: idx + 1,
         side: "back",
-        label: `${sheetTag} — Sisi Belakang (Hal ${sheet.back.left} | ${sheet.back.right})`,
+        label: `${sheetTag} — Sisi Belakang (Hal ${fmtHalfPages(sheet.back.left, sheet.back.right)})`,
         pageWidthMm,
         pageHeightMm,
         orientation: "landscape",
+        isLooseLeaf: looseLeaf,
         halves: [
           {
-            label: `Lipatan ${sheet.sheetNumber}`,
+            label: unitLabel,
             sheetNumber: sheet.sheetNumber,
             leftPage: sheet.back.left,
             rightPage: sheet.back.right,
+            isLooseLeaf: looseLeaf,
           },
         ],
       });
@@ -879,7 +1055,8 @@ export function generateAutoLayout(
 ): ZineLayoutConfig {
   const theme = overrideTheme ?? item.layout_theme;
   const pageCount = item.page_count;
-  const innerCount = pageCount - 2; // Hal 2..N-1
+  const isRefillPack = normalizeBindingType(item.binding_type) === "refill_pack";
+  const innerCount = isRefillPack ? pageCount : pageCount - 2; // Refill: Hal 1..N penuh foto; Zine/Binder: Hal 2..N-1
   const defaultPhotoFilter: PhotoFilterId =
     item.print_color_mode === "bw" ? "bw" : "none";
 
@@ -1097,19 +1274,21 @@ export function generateAutoLayout(
   const pages: PageLayoutConfig[] = [];
   let quoteCursor = 0;
 
-  // Halaman 1: Pembuka
-  pages.push({
-    pageNumber: 1,
-    template: "title_page",
-    slots: [],
-    heading: cover.title,
-    caption: cover.subtitle,
-    showPageNumber: false,
-  });
+  // Halaman 1: Pembuka (kecuali Refill Pack yang langsung isi foto mulai Hal 1)
+  if (!isRefillPack) {
+    pages.push({
+      pageNumber: 1,
+      template: "title_page",
+      slots: [],
+      heading: cover.title,
+      caption: cover.subtitle,
+      showPageNumber: false,
+    });
+  }
 
-  // Halaman 2 .. N-1: Isi Foto & Halaman Kata-Kata
+  // Halaman Isi Foto & Halaman Kata-Kata (Hal 1..N untuk Refill Pack, Hal 2..N-1 untuk Zine/Binder)
   for (let i = 0; i < innerCount; i++) {
-    const pageNumber = i + 2;
+    const pageNumber = isRefillPack ? i + 1 : i + 2;
     const entry = finalEntries[i];
 
     if (!entry) {
@@ -1194,15 +1373,17 @@ export function generateAutoLayout(
     });
   }
 
-  // Halaman N: Kolofon Penutup
-  pages.push({
-    pageNumber: pageCount,
-    template: "closing_note",
-    slots: [],
-    heading: cover.title,
-    caption: cover.colophon || "",
-    showPageNumber: false,
-  });
+  // Halaman N: Kolofon Penutup (tidak dipakai pada Refill Pack)
+  if (!isRefillPack) {
+    pages.push({
+      pageNumber: pageCount,
+      template: "closing_note",
+      slots: [],
+      heading: cover.title,
+      caption: cover.colophon || "",
+      showPageNumber: false,
+    });
+  }
 
   return {
     version: 1,

@@ -3,8 +3,11 @@
 import React from "react";
 import { ZineCoverRenderer } from "@/components/studio/ZineCoverRenderer";
 import { ZinePageRenderer } from "@/components/studio/ZinePageRenderer";
+import { normalizeBindingType } from "@/lib/catalog";
 import {
   buildPhysicalPrintSheets,
+  getPrintPageSide,
+  isLooseLeafBinding,
   type StudioPhoto,
 } from "@/lib/studio/imposition";
 import type {
@@ -62,6 +65,13 @@ function SpineStitchOverlay({
   );
 }
 
+function LooseLeafCutOverlay({ showCutLine }: { showCutLine: boolean }) {
+  if (!showCutLine) return null;
+  return (
+    <div className="pointer-events-none absolute left-1/2 top-0 bottom-0 w-0 -translate-x-1/2 border-l border-dashed border-[#1E4D36]/45 z-20" />
+  );
+}
+
 export function PrintSheetDocument({
   printJob,
   item,
@@ -72,6 +82,10 @@ export function PrintSheetDocument({
   if (!printJob) {
     return null;
   }
+
+  const bindingType = normalizeBindingType(item.binding_type);
+  const isLooseLeaf = isLooseLeafBinding(bindingType);
+  const isRefillPack = bindingType === "refill_pack";
 
   const pageByNumber = new Map<number, PageLayoutConfig>();
   for (const p of layout.pages) {
@@ -89,6 +103,10 @@ export function PrintSheetDocument({
   const safeMarginMm = layout.printSafeMarginMm ?? 0;
 
   if (printJob.kind === "cover") {
+    if (isRefillPack) {
+      return null;
+    }
+
     const isA6Portrait2Up =
       item.size === "A6" && layout.paperMode !== "a5_precut";
     const widthMm = isA6Portrait2Up ? 210 : item.size === "A6" ? 210 : 297;
@@ -116,6 +134,8 @@ export function PrintSheetDocument({
                 cover={layout.cover}
                 size="A6"
                 mode="print"
+                bindingType={bindingType}
+                hardwareColor={item.hardware_color}
                 orderCode={orderCode}
                 photoMap={photoMap}
               />
@@ -132,7 +152,8 @@ export function PrintSheetDocument({
               className="relative w-full"
               style={{
                 height: "148.5mm",
-                paddingBottom: safeMarginMm > 0 ? `${safeMarginMm}mm` : undefined,
+                paddingBottom:
+                  safeMarginMm > 0 ? `${safeMarginMm}mm` : undefined,
                 paddingLeft: safeMarginMm > 0 ? `${safeMarginMm}mm` : undefined,
                 paddingRight: safeMarginMm > 0 ? `${safeMarginMm}mm` : undefined,
               }}
@@ -142,6 +163,8 @@ export function PrintSheetDocument({
                   cover={layout.cover}
                   size="A6"
                   mode="print"
+                  bindingType={bindingType}
+                  hardwareColor={item.hardware_color}
                   orderCode={orderCode}
                   photoMap={photoMap}
                 />
@@ -163,6 +186,8 @@ export function PrintSheetDocument({
               cover={layout.cover}
               size={item.size}
               mode="print"
+              bindingType={bindingType}
+              hardwareColor={item.hardware_color}
               orderCode={orderCode}
               photoMap={photoMap}
             />
@@ -178,6 +203,7 @@ export function PrintSheetDocument({
     paperMode: layout.paperMode,
     duplexMode: printJob.duplexMode,
     reverseBackOrder: printJob.reverseBackOrder,
+    bindingType,
   });
 
   const totalFoldSheets = item.page_count / 4;
@@ -186,14 +212,40 @@ export function PrintSheetDocument({
   const pageHeightMm = first?.pageHeightMm ?? 210;
   const isTwoUp = item.size === "A6" && layout.paperMode === "a4_portrait_2up";
 
-  const hasPanoramaInHalf = (leftPage: number, rightPage: number) => {
-    const lTpl = fallbackPage(leftPage).template;
-    const rTpl = fallbackPage(rightPage).template;
+  const hasPanoramaInHalf = (
+    leftPage: number | null,
+    rightPage: number | null
+  ) => {
+    const lTpl = leftPage !== null ? fallbackPage(leftPage).template : null;
+    const rTpl = rightPage !== null ? fallbackPage(rightPage).template : null;
     return (
       lTpl === "panorama_left" ||
       lTpl === "panorama_right" ||
       rTpl === "panorama_left" ||
       rTpl === "panorama_right"
+    );
+  };
+
+  const renderPageSlot = (
+    pageNumber: number | null,
+    slotSide: "left" | "right"
+  ) => {
+    if (pageNumber === null) {
+      return <div className="w-full h-full bg-white" />;
+    }
+    return (
+      <ZinePageRenderer
+        page={fallbackPage(pageNumber)}
+        theme={layout.theme}
+        size={item.size}
+        photoMap={photoMap}
+        side={getPrintPageSide(pageNumber, slotSide, isLooseLeaf)}
+        mode="print"
+        bindingType={bindingType}
+        hardwareColor={item.hardware_color}
+        showGlobalPageNumbers={layout.showGlobalPageNumbers}
+        showPrintPunchMarks={layout.showInnerFoldMarks}
+      />
     );
   };
 
@@ -206,12 +258,14 @@ export function PrintSheetDocument({
         const half1 = sheet.halves[1];
 
         const half0ShowDots =
+          !isLooseLeaf &&
           layout.showInnerFoldMarks &&
           sheet.side === "back" &&
           half0.sheetNumber === totalFoldSheets &&
           !hasPanoramaInHalf(half0.leftPage, half0.rightPage);
 
         const half1ShowDots =
+          !isLooseLeaf &&
           Boolean(half1) &&
           layout.showInnerFoldMarks &&
           sheet.side === "back" &&
@@ -235,42 +289,35 @@ export function PrintSheetDocument({
                   className="relative w-full grid grid-cols-2"
                   style={{
                     height: "148.5mm",
-                    paddingTop: safeMarginMm > 0 ? `${safeMarginMm}mm` : undefined,
-                    paddingLeft: safeMarginMm > 0 ? `${safeMarginMm}mm` : undefined,
-                    paddingRight: safeMarginMm > 0 ? `${safeMarginMm}mm` : undefined,
+                    paddingTop:
+                      safeMarginMm > 0 ? `${safeMarginMm}mm` : undefined,
+                    paddingLeft:
+                      safeMarginMm > 0 ? `${safeMarginMm}mm` : undefined,
+                    paddingRight:
+                      safeMarginMm > 0 ? `${safeMarginMm}mm` : undefined,
                   }}
                 >
-                  <SpineStitchOverlay
-                    showFoldTicks={layout.showInnerFoldMarks}
-                    showStitchDots={half0ShowDots}
-                  />
-                  <ZinePageRenderer
-                    page={fallbackPage(half0.leftPage)}
-                    theme={layout.theme}
-                    size={item.size}
-                    photoMap={photoMap}
-                    side="left"
-                    mode="print"
-                    showGlobalPageNumbers={layout.showGlobalPageNumbers}
-                  />
-                  <ZinePageRenderer
-                    page={fallbackPage(half0.rightPage)}
-                    theme={layout.theme}
-                    size={item.size}
-                    photoMap={photoMap}
-                    side="right"
-                    mode="print"
-                    showGlobalPageNumbers={layout.showGlobalPageNumbers}
-                  />
+                  {isLooseLeaf ? (
+                    <LooseLeafCutOverlay showCutLine={layout.showInnerFoldMarks} />
+                  ) : (
+                    <SpineStitchOverlay
+                      showFoldTicks={layout.showInnerFoldMarks}
+                      showStitchDots={half0ShowDots}
+                    />
+                  )}
+                  {renderPageSlot(half0.leftPage, "left")}
+                  {renderPageSlot(half0.rightPage, "right")}
                 </div>
 
                 <div className="relative w-full h-0 border-t border-dashed border-[#1E4D36]/40 z-20">
                   <span className="absolute left-2 -top-2.5 text-[5.5px] font-mono uppercase tracking-wider text-[#1E4D36]/65 bg-white/85 px-1">
-                    Atas: L{half0.sheetNumber} ({half0.leftPage}|{half0.rightPage})
+                    Atas: {isLooseLeaf ? "Hal" : `L${half0.sheetNumber}`} (
+                    {half0.leftPage ?? "—"}|{half0.rightPage ?? "—"})
                   </span>
                   {half1 && (
                     <span className="absolute left-2 top-0.5 text-[5.5px] font-mono uppercase tracking-wider text-[#1E4D36]/65 bg-white/85 px-1">
-                      Bawah: L{half1.sheetNumber} ({half1.leftPage}|{half1.rightPage})
+                      Bawah: {isLooseLeaf ? "Hal" : `L${half1.sheetNumber}`} (
+                      {half1.leftPage ?? "—"}|{half1.rightPage ?? "—"})
                     </span>
                   )}
                 </div>
@@ -281,34 +328,26 @@ export function PrintSheetDocument({
                     height: "148.5mm",
                     paddingBottom:
                       safeMarginMm > 0 ? `${safeMarginMm}mm` : undefined,
-                    paddingLeft: safeMarginMm > 0 ? `${safeMarginMm}mm` : undefined,
-                    paddingRight: safeMarginMm > 0 ? `${safeMarginMm}mm` : undefined,
+                    paddingLeft:
+                      safeMarginMm > 0 ? `${safeMarginMm}mm` : undefined,
+                    paddingRight:
+                      safeMarginMm > 0 ? `${safeMarginMm}mm` : undefined,
                   }}
                 >
                   {half1 ? (
                     <>
-                      <SpineStitchOverlay
-                        showFoldTicks={layout.showInnerFoldMarks}
-                        showStitchDots={half1ShowDots}
-                      />
-                      <ZinePageRenderer
-                        page={fallbackPage(half1.leftPage)}
-                        theme={layout.theme}
-                        size={item.size}
-                        photoMap={photoMap}
-                        side="left"
-                        mode="print"
-                        showGlobalPageNumbers={layout.showGlobalPageNumbers}
-                      />
-                      <ZinePageRenderer
-                        page={fallbackPage(half1.rightPage)}
-                        theme={layout.theme}
-                        size={item.size}
-                        photoMap={photoMap}
-                        side="right"
-                        mode="print"
-                        showGlobalPageNumbers={layout.showGlobalPageNumbers}
-                      />
+                      {isLooseLeaf ? (
+                        <LooseLeafCutOverlay
+                          showCutLine={layout.showInnerFoldMarks}
+                        />
+                      ) : (
+                        <SpineStitchOverlay
+                          showFoldTicks={layout.showInnerFoldMarks}
+                          showStitchDots={half1ShowDots}
+                        />
+                      )}
+                      {renderPageSlot(half1.leftPage, "left")}
+                      {renderPageSlot(half1.rightPage, "right")}
                     </>
                   ) : (
                     <div className="col-span-2 w-full h-full bg-white" />
@@ -317,28 +356,16 @@ export function PrintSheetDocument({
               </>
             ) : (
               <div className="relative w-full h-full grid grid-cols-2">
-                <SpineStitchOverlay
-                  showFoldTicks={layout.showInnerFoldMarks}
-                  showStitchDots={half0ShowDots}
-                />
-                <ZinePageRenderer
-                  page={fallbackPage(half0.leftPage)}
-                  theme={layout.theme}
-                  size={item.size}
-                  photoMap={photoMap}
-                  side="left"
-                  mode="print"
-                  showGlobalPageNumbers={layout.showGlobalPageNumbers}
-                />
-                <ZinePageRenderer
-                  page={fallbackPage(half0.rightPage)}
-                  theme={layout.theme}
-                  size={item.size}
-                  photoMap={photoMap}
-                  side="right"
-                  mode="print"
-                  showGlobalPageNumbers={layout.showGlobalPageNumbers}
-                />
+                {isLooseLeaf ? (
+                  <LooseLeafCutOverlay showCutLine={layout.showInnerFoldMarks} />
+                ) : (
+                  <SpineStitchOverlay
+                    showFoldTicks={layout.showInnerFoldMarks}
+                    showStitchDots={half0ShowDots}
+                  />
+                )}
+                {renderPageSlot(half0.leftPage, "left")}
+                {renderPageSlot(half0.rightPage, "right")}
               </div>
             )}
           </div>

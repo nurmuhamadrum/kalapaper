@@ -41,9 +41,12 @@ import {
   COVER_IMAGE_STYLES,
   LAYOUT_THEMES,
   ORDER_STATUS_META,
+  getBindingTypeMeta,
   getCoverImageStyleMeta,
+  getHardwareColorMeta,
   getLayoutThemeMeta,
   getOrderChannelMeta,
+  normalizeBindingType,
 } from "@/lib/catalog";
 import {
   PAGE_TEMPLATES,
@@ -58,9 +61,11 @@ import {
   generateAutoLayout,
   getAllowedPaperModes,
   getPhotoFilterMeta,
+  getPrintPageSide,
   getPrinterGuide,
   getSlotCountForTemplate,
   getThemeQuote,
+  isLooseLeafBinding,
   naturalSortPhotos,
   type StudioPhoto,
 } from "@/lib/studio/imposition";
@@ -211,6 +216,16 @@ export function AdminPrintStudioClient({
 }: AdminPrintStudioClientProps) {
   const router = useRouter();
   const storageKey = `kalapaper_studio_layout_${initialItem.id}`;
+  const bindingType = normalizeBindingType(initialItem.binding_type);
+  const bindingMeta = getBindingTypeMeta(bindingType);
+  const isLooseLeaf = isLooseLeafBinding(bindingType);
+  const isPostBound = bindingType === "post_bound_binder";
+  const isRingBinder = bindingType === "ring_binder_6";
+  const isBinder = isPostBound || isRingBinder;
+  const isRefillPack = bindingType === "refill_pack";
+  const hardwareMeta = isPostBound
+    ? getHardwareColorMeta(initialItem.hardware_color)
+    : null;
   const isOrderBW = initialItem.print_color_mode === "bw";
   const defaultOrderFilter: PhotoFilterId = isOrderBW ? "bw" : "none";
 
@@ -235,7 +250,11 @@ export function AdminPrintStudioClient({
   const [autoLayoutRunning, setAutoLayoutRunning] = useState<boolean>(false);
   const [preparingPrint, setPreparingPrint] = useState<boolean>(false);
 
-  const [activeTab, setActiveTab] = useState<StudioTab>("cover");
+  const [activeTab, setActiveTab] = useState<StudioTab>(() =>
+    normalizeBindingType(initialItem.binding_type) === "refill_pack"
+      ? "spread"
+      : "cover"
+  );
   const [activeSpreadIndex, setActiveSpreadIndex] = useState<number>(0);
   const [selectedPageNumber, setSelectedPageNumber] = useState<number>(1);
   const [selectedSlotIndex, setSelectedSlotIndex] = useState<number | null>(0);
@@ -345,7 +364,7 @@ export function AdminPrintStudioClient({
       setSelectedSlotIndex(pageObj && pageObj.slots.length > 0 ? 0 : null);
       setActiveTab("spread");
     },
-    [spreads]
+    [spreads, setActiveTab]
   );
 
   // Peringatan sebelum menutup/refresh tab bila masih ada perubahan belum disimpan
@@ -1377,13 +1396,24 @@ export function AdminPrintStudioClient({
   };
 
   const allowedPaperModes = useMemo(
-    () => getAllowedPaperModes(initialItem.size),
-    [initialItem.size]
+    () => getAllowedPaperModes(initialItem.size, initialItem.binding_type),
+    [initialItem.binding_type, initialItem.size]
   );
 
   const printerGuide = useMemo(
-    () => getPrinterGuide(initialItem.size, layout.paperMode),
-    [initialItem.size, layout.paperMode]
+    () =>
+      getPrinterGuide(
+        initialItem.size,
+        layout.paperMode,
+        initialItem.binding_type,
+        initialItem.hardware_color
+      ),
+    [
+      initialItem.binding_type,
+      initialItem.hardware_color,
+      initialItem.size,
+      layout.paperMode,
+    ]
   );
 
   const previewPhysicalSheets = useMemo(() => {
@@ -1392,10 +1422,17 @@ export function AdminPrintStudioClient({
       size: initialItem.size,
       paperMode: layout.paperMode,
       duplexMode: "all",
+      bindingType: initialItem.binding_type,
     });
     if (impositionFilter === "all") return all;
     return all.filter((s) => s.side === impositionFilter);
-  }, [impositionFilter, initialItem.page_count, initialItem.size, layout.paperMode]);
+  }, [
+    impositionFilter,
+    initialItem.binding_type,
+    initialItem.page_count,
+    initialItem.size,
+    layout.paperMode,
+  ]);
 
   const pageMap = useMemo(() => {
     const map: Record<number, PageLayoutConfig> = {};
@@ -1458,6 +1495,21 @@ export function AdminPrintStudioClient({
                 <span className="text-xs font-semibold text-pine">
                   {initialItem.product_name} ({initialItem.size} · {initialItem.page_count}{" "}
                   Hal · {initialItem.quantity} eks)
+                </span>
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold bg-canvas-mint text-ink border border-ink/25 px-2 py-0.5 rounded-full">
+                  <span>{bindingMeta.shortLabel}</span>
+                  {hardwareMeta && (
+                    <>
+                      <span
+                        className="w-2.5 h-2.5 rounded-full border shrink-0"
+                        style={{
+                          backgroundColor: hardwareMeta.hex,
+                          borderColor: hardwareMeta.ringHex,
+                        }}
+                      />
+                      <span>Baut {hardwareMeta.shortName}</span>
+                    </>
+                  )}
                 </span>
                 {isOrderBW && (
                   <span className="text-[11px] font-mono font-semibold bg-charcoal text-ivory px-2 py-0.5">
@@ -1535,14 +1587,16 @@ export function AdminPrintStudioClient({
                 {isDirty ? "Simpan Draft •" : "Simpan Draft"}
               </button>
 
-              <button
-                type="button"
-                onClick={() => setPrintModalKind("cover")}
-                className="editorial-btn-secondary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-sm cursor-pointer"
-              >
-                <Printer className="w-3.5 h-3.5" />
-                Print Cover
-              </button>
+              {!isRefillPack && (
+                <button
+                  type="button"
+                  onClick={() => setPrintModalKind("cover")}
+                  className="editorial-btn-secondary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-sm cursor-pointer"
+                >
+                  <Printer className="w-3.5 h-3.5" />
+                  Print Cover
+                </button>
+              )}
 
               <button
                 type="button"
@@ -1869,18 +1923,20 @@ export function AdminPrintStudioClient({
             {/* Bar Tabs Utama */}
             <div className="bg-offwhite border-b border-pine/20 px-4 py-2 flex flex-wrap items-center justify-between gap-2">
               <div className="inline-flex border border-pine/30 bg-ivory p-0.5">
-                <button
-                  type="button"
-                  onClick={() => setActiveTab("cover")}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold cursor-pointer ${
-                    activeTab === "cover"
-                      ? "bg-pine text-ivory"
-                      : "text-pine hover:bg-offwhite"
-                  }`}
-                >
-                  <BookOpen className="w-3.5 h-3.5" />
-                  Editor Cover
-                </button>
+                {!isRefillPack && (
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab("cover")}
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold cursor-pointer ${
+                      activeTab === "cover"
+                        ? "bg-pine text-ivory"
+                        : "text-pine hover:bg-offwhite"
+                    }`}
+                  >
+                    <BookOpen className="w-3.5 h-3.5" />
+                    {isBinder ? "Editor Hardcover" : "Editor Cover"}
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => setActiveTab("spread")}
@@ -1969,11 +2025,13 @@ export function AdminPrintStudioClient({
 
             {/* Area Kanvas */}
             <div className="flex-1 overflow-y-auto p-4 md:p-6 flex flex-col items-center justify-center">
-              {activeTab === "cover" && (
+              {activeTab === "cover" && !isRefillPack && (
                 <div className="w-full max-w-[780px] space-y-3">
                   <div className="flex items-center justify-between text-[11px] font-mono text-muted px-1">
                     <span>← SISI KIRI: COVER BELAKANG (KOLOFON)</span>
-                    <span className="text-pine font-bold">LIPATAN PUNGGUNG</span>
+                    <span className="text-pine font-bold">
+                      {isBinder ? "POTONG PEMISAH HARDCOVER" : "LIPATAN PUNGGUNG"}
+                    </span>
                     <span>SISI KANAN: COVER DEPAN →</span>
                   </div>
                   <div
@@ -1983,15 +2041,19 @@ export function AdminPrintStudioClient({
                       cover={layout.cover}
                       size={initialItem.size}
                       mode="editor"
+                      bindingType={bindingType}
+                      hardwareColor={initialItem.hardware_color}
                       orderCode={order.order_code}
                       photoMap={photoMap}
                       onDropCoverPhoto={handleAssignCoverPhoto}
                     />
                   </div>
                   <p className="text-[11px] text-center text-muted">
-                    {layout.cover.inkOnlyPrint
-                      ? "Mode Tinta Saja AKTIF: Saat dicetak, background warna kertas otomatis transparan/putih agar pas dicetak di kertas Concorde/Linen berwarna fisik."
-                      : "Mode Background Penuh: Saat dicetak, warna pastel ikut tercetak di atas kertas putih polos."}
+                    {isBinder
+                      ? `Mode Hardcover ${bindingMeta.shortLabel}${hardwareMeta ? ` (Baut ${hardwareMeta.name})` : ""}: Cover Depan & Belakang dipotong terpisah di garis tengah untuk dilapis ke papan hardcover.`
+                      : layout.cover.inkOnlyPrint
+                        ? "Mode Tinta Saja AKTIF: Saat dicetak, background warna kertas otomatis transparan/putih agar pas dicetak di kertas Concorde/Linen berwarna fisik."
+                        : "Mode Background Penuh: Saat dicetak, warna pastel ikut tercetak di atas kertas putih polos."}
                   </p>
                 </div>
               )}
@@ -2048,6 +2110,8 @@ export function AdminPrintStudioClient({
                           photoMap={photoMap}
                           side="left"
                           mode="editor"
+                          bindingType={bindingType}
+                          hardwareColor={initialItem.hardware_color}
                           showGlobalPageNumbers={layout.showGlobalPageNumbers}
                           showSafetyGuides={showSafetyGuides}
                           isPageSelected={
@@ -2097,6 +2161,8 @@ export function AdminPrintStudioClient({
                           photoMap={photoMap}
                           side="right"
                           mode="editor"
+                          bindingType={bindingType}
+                          hardwareColor={initialItem.hardware_color}
                           showGlobalPageNumbers={layout.showGlobalPageNumbers}
                           showSafetyGuides={showSafetyGuides}
                           isPageSelected={
@@ -2144,7 +2210,8 @@ export function AdminPrintStudioClient({
                   <div className="paper-card p-3.5 flex flex-wrap items-center justify-between gap-3 text-xs">
                     <div>
                       <p className="font-bold text-pine">
-                        Susunan Lembar Cetak Fisik ({previewPhysicalSheets.length} Halaman Print)
+                        Susunan Lembar Cetak Fisik ({previewPhysicalSheets.length} Halaman Print) ·{" "}
+                        <span className="text-ink/80">{printerGuide.impositionModeLabel}</span>
                       </p>
                       <p className="text-muted">
                         Format: <strong>{printerGuide.paperLabel}</strong> · Duplex:{" "}
@@ -2200,42 +2267,58 @@ export function AdminPrintStudioClient({
                                 )}
                                 <div className="relative flex-1 grid grid-cols-2 min-h-0">
                                   <div className="pointer-events-none absolute left-1/2 top-0 bottom-0 w-px -translate-x-1/2 border-l border-dashed border-pine/35 z-10" />
-                                  <ZinePageRenderer
-                                    page={
-                                      pageMap[half.leftPage] ?? {
-                                        pageNumber: half.leftPage,
-                                        template: "blank",
-                                        slots: [],
-                                        showPageNumber: false,
+                                  {half.leftPage !== null ? (
+                                    <ZinePageRenderer
+                                      page={
+                                        pageMap[half.leftPage] ?? {
+                                          pageNumber: half.leftPage,
+                                          template: "blank",
+                                          slots: [],
+                                          showPageNumber: false,
+                                        }
                                       }
-                                    }
-                                    theme={layout.theme}
-                                    size={initialItem.size}
-                                    photoMap={photoMap}
-                                    side="left"
-                                    mode="thumb"
-                                  />
-                                  <ZinePageRenderer
-                                    page={
-                                      pageMap[half.rightPage] ?? {
-                                        pageNumber: half.rightPage,
-                                        template: "blank",
-                                        slots: [],
-                                        showPageNumber: false,
+                                      theme={layout.theme}
+                                      size={initialItem.size}
+                                      photoMap={photoMap}
+                                      side={getPrintPageSide(half.leftPage, "left", isLooseLeaf)}
+                                      mode="thumb"
+                                      bindingType={bindingType}
+                                      hardwareColor={initialItem.hardware_color}
+                                    />
+                                  ) : (
+                                    <div className="w-full h-full bg-white" />
+                                  )}
+                                  {half.rightPage !== null ? (
+                                    <ZinePageRenderer
+                                      page={
+                                        pageMap[half.rightPage] ?? {
+                                          pageNumber: half.rightPage,
+                                          template: "blank",
+                                          slots: [],
+                                          showPageNumber: false,
+                                        }
                                       }
-                                    }
-                                    theme={layout.theme}
-                                    size={initialItem.size}
-                                    photoMap={photoMap}
-                                    side="right"
-                                    mode="thumb"
-                                  />
-                                  <span className="absolute top-1 left-1 bg-pine/85 text-ivory text-[9px] font-mono px-1">
-                                    Hal {half.leftPage}
-                                  </span>
-                                  <span className="absolute top-1 right-1 bg-pine/85 text-ivory text-[9px] font-mono px-1">
-                                    Hal {half.rightPage}
-                                  </span>
+                                      theme={layout.theme}
+                                      size={initialItem.size}
+                                      photoMap={photoMap}
+                                      side={getPrintPageSide(half.rightPage, "right", isLooseLeaf)}
+                                      mode="thumb"
+                                      bindingType={bindingType}
+                                      hardwareColor={initialItem.hardware_color}
+                                    />
+                                  ) : (
+                                    <div className="w-full h-full bg-white" />
+                                  )}
+                                  {half.leftPage !== null && (
+                                    <span className="absolute top-1 left-1 bg-pine/85 text-ivory text-[9px] font-mono px-1">
+                                      Hal {half.leftPage}
+                                    </span>
+                                  )}
+                                  {half.rightPage !== null && (
+                                    <span className="absolute top-1 right-1 bg-pine/85 text-ivory text-[9px] font-mono px-1">
+                                      Hal {half.rightPage}
+                                    </span>
+                                  )}
                                 </div>
                               </React.Fragment>
                             ))}
@@ -2250,17 +2333,19 @@ export function AdminPrintStudioClient({
 
             {/* BOTTOM SPREAD STRIP NAVIGATOR */}
             <div className="bg-offwhite border-t border-pine/20 px-3 py-2 flex items-center gap-1.5 overflow-x-auto">
-              <button
-                type="button"
-                onClick={() => setActiveTab("cover")}
-                className={`shrink-0 px-2.5 py-1.5 text-[11px] font-semibold border cursor-pointer ${
-                  activeTab === "cover"
-                    ? "bg-primary text-on-primary border-ink"
-                    : "bg-canvas text-ink border-hairline hover:border-ink/40"
-                }`}
-              >
-                Cover
-              </button>
+              {!isRefillPack && (
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("cover")}
+                  className={`shrink-0 px-2.5 py-1.5 text-[11px] font-semibold border cursor-pointer ${
+                    activeTab === "cover"
+                      ? "bg-primary text-on-primary border-ink"
+                      : "bg-canvas text-ink border-hairline hover:border-ink/40"
+                  }`}
+                >
+                  Cover
+                </button>
+              )}
 
               {spreads.map((sp) => {
                 const isSelected =
@@ -2682,7 +2767,11 @@ export function AdminPrintStudioClient({
                         }
                         className="mt-0.5 accent-pine"
                       />
-                      <span>Cetak garis lipat &amp; 3 titik tusuk jarum di punggung</span>
+                      <span>
+                        {isBinder
+                          ? "Cetak garis potong pemisah & tanda titik lubang hardcover"
+                          : "Cetak garis lipat & 3 titik tusuk jarum di punggung"}
+                      </span>
                     </label>
 
                     {initialItem.size === "A6" &&
@@ -2780,7 +2869,11 @@ export function AdminPrintStudioClient({
                         }
                         className="accent-pine"
                       />
-                      <span>Cetak garis lipat &amp; 3 titik jahit pada lembar isi</span>
+                      <span>
+                        {isLooseLeaf
+                          ? "Cetak garis potong vertikal & tanda titik lubang binder pada lembar isi"
+                          : "Cetak garis lipat & 3 titik jahit pada lembar isi"}
+                      </span>
                     </label>
                   </div>
                 </div>
@@ -3344,7 +3437,15 @@ export function AdminPrintStudioClient({
                         : ""}
                     </p>
                     <p>
-                      <strong>Garis Lipat &amp; 3 Titik Jahit:</strong>{" "}
+                      <strong>Jenis Jilid:</strong> {bindingMeta.label}
+                      {hardwareMeta ? ` — Baut ${hardwareMeta.name}` : ""}
+                    </p>
+                    <p>
+                      <strong>
+                        {isBinder
+                          ? "Garis Potong & Tanda Lubang Hardcover:"
+                          : "Garis Lipat & 3 Titik Jahit:"}
+                      </strong>{" "}
                       {layout.cover.showFoldAndStitchMarks ? "Aktif" : "Nonaktif"}
                     </p>
                   </div>

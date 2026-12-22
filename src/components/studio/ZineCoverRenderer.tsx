@@ -3,12 +3,18 @@
 import React, { useState } from "react";
 import { ImagePlus } from "lucide-react";
 import { BrandLogo } from "@/components/BrandLogo";
-import { getCoverColorMeta } from "@/lib/catalog";
+import {
+  getCoverColorMeta,
+  getHardwareColorMeta,
+  normalizeBindingType,
+} from "@/lib/catalog";
 import { getPhotoFilterCss, type StudioPhoto } from "@/lib/studio/imposition";
 import type {
+  BindingType,
   CoverImageOverlay,
   CoverImageStyle,
   CoverLayoutConfig,
+  HardwareColorId,
   ZineSize,
 } from "@/types/database";
 
@@ -16,6 +22,8 @@ interface ZineCoverRendererProps {
   cover: CoverLayoutConfig;
   size: ZineSize;
   mode: "editor" | "print" | "thumb";
+  bindingType?: BindingType | string | null;
+  hardwareColor?: HardwareColorId | null;
   orderCode?: string;
   photoMap?: Record<string, StudioPhoto>;
   onDropCoverPhoto?: (photoId: string) => void;
@@ -33,12 +41,19 @@ export function ZineCoverRenderer({
   cover,
   size,
   mode,
+  bindingType,
+  hardwareColor,
   photoMap,
   onDropCoverPhoto,
 }: ZineCoverRendererProps) {
   const [dragOver, setDragOver] = useState(false);
 
   const colorMeta = getCoverColorMeta(cover.coverColor);
+  const normalizedBinding = normalizeBindingType(bindingType);
+  const isPostBound = normalizedBinding === "post_bound_binder";
+  const isRingBinder = normalizedBinding === "ring_binder_6";
+  const isBinder = isPostBound || isRingBinder;
+  const hardwareMeta = getHardwareColorMeta(hardwareColor);
   const isPrint = mode === "print";
   const isEditor = mode === "editor";
   const useInkOnly = isPrint && cover.inkOnlyPrint;
@@ -117,7 +132,44 @@ export function ZineCoverRenderer({
       className="relative w-full h-full grid grid-cols-2 overflow-hidden select-none"
     >
       {/* SISI KIRI: COVER BELAKANG (BACK COVER) */}
-      <div className="relative h-full flex flex-col justify-between px-[10%] py-[10%] text-center">
+      <div
+        className={`relative h-full flex flex-col justify-between py-[10%] text-center ${
+          isBinder ? "pl-[10%] pr-[15%]" : "px-[10%]"
+        }`}
+      >
+        {/* Strip engsel/baut hardcover pada tepi kanan Back Cover (editor preview) */}
+        {isEditor && isBinder && (
+          <div
+            className="pointer-events-none absolute right-0 top-0 bottom-0 w-[9%] bg-ink/[0.06] border-l border-dashed border-ink/25 flex flex-col items-center justify-between py-[18%] z-10"
+            aria-hidden="true"
+          >
+            {isPostBound ? (
+              <>
+                <span
+                  className="w-2.5 h-2.5 rounded-full border"
+                  style={{
+                    backgroundColor: hardwareMeta.hex,
+                    borderColor: hardwareMeta.ringHex,
+                  }}
+                />
+                <span
+                  className="w-2.5 h-2.5 rounded-full border"
+                  style={{
+                    backgroundColor: hardwareMeta.hex,
+                    borderColor: hardwareMeta.ringHex,
+                  }}
+                />
+              </>
+            ) : (
+              [0, 1, 2, 3, 4, 5].map((r) => (
+                <span
+                  key={r}
+                  className="w-2 h-2 rounded-full border border-ink/50 bg-canvas/80"
+                />
+              ))
+            )}
+          </div>
+        )}
         <div className="flex-1" />
 
         <div className="px-2">
@@ -151,9 +203,9 @@ export function ZineCoverRenderer({
         onDragLeave={handleDragLeave}
         onDrop={handleDrop}
         style={{ color: frontTextColor }}
-        className={`relative h-full flex flex-col justify-between px-[11%] py-[10%] text-center overflow-hidden ${
-          dragOver ? "ring-2 ring-inset ring-turmeric" : ""
-        }`}
+        className={`relative h-full flex flex-col justify-between py-[10%] text-center overflow-hidden ${
+          isBinder ? "pl-[16%] pr-[10%]" : "px-[11%]"
+        } ${dragOver ? "ring-2 ring-inset ring-turmeric" : ""}`}
       >
         {/* LAYER FOTO FULL BLEED */}
         {isFullPhotoActive && coverPhoto && (
@@ -179,8 +231,8 @@ export function ZineCoverRenderer({
           </>
         )}
 
-        {/* Garis bantu punggung / lipatan + 3 titik tusuk jahit */}
-        {cover.showFoldAndStitchMarks && (
+        {/* Garis bantu punggung: Saddle-Stitch (3 titik jahit) vs Binder (garis potong + engsel baut/6-ring) */}
+        {cover.showFoldAndStitchMarks && !isBinder && (
           <div className="pointer-events-none absolute left-0 top-0 bottom-0 -translate-x-1/2 flex flex-col items-center justify-between z-20">
             <span className="w-[1px] h-[3.5mm] bg-[#1E4D36]/55" />
             <div className="flex-1 flex flex-col items-center justify-evenly py-[18%]">
@@ -192,7 +244,69 @@ export function ZineCoverRenderer({
           </div>
         )}
 
-        {/* Garis bantu lipat tipis di editor */}
+        {cover.showFoldAndStitchMarks && isBinder && (
+          <div className="pointer-events-none absolute left-0 top-0 bottom-0 w-0 border-l border-dashed border-[#1E4D36]/55 z-20" />
+        )}
+
+        {/* Strip engsel/baut hardcover pada tepi kiri Cover Depan */}
+        {isBinder && (isEditor || cover.showFoldAndStitchMarks) && (
+          <div
+            className={`pointer-events-none absolute left-0 top-0 bottom-0 flex flex-col items-center justify-between py-[18%] z-20 ${
+              isEditor
+                ? "w-[9%] bg-ink/[0.06] border-r border-dashed border-ink/25"
+                : "w-[9mm]"
+            }`}
+            aria-hidden="true"
+          >
+            {isPostBound ? (
+              <>
+                <span
+                  className={
+                    isEditor
+                      ? "w-2.5 h-2.5 rounded-full border shadow-2xs"
+                      : "w-[1.4mm] h-[1.4mm] rounded-full border border-[#1E4D36]/55 bg-white/70"
+                  }
+                  style={
+                    isEditor
+                      ? {
+                          backgroundColor: hardwareMeta.hex,
+                          borderColor: hardwareMeta.ringHex,
+                        }
+                      : undefined
+                  }
+                />
+                <span
+                  className={
+                    isEditor
+                      ? "w-2.5 h-2.5 rounded-full border shadow-2xs"
+                      : "w-[1.4mm] h-[1.4mm] rounded-full border border-[#1E4D36]/55 bg-white/70"
+                  }
+                  style={
+                    isEditor
+                      ? {
+                          backgroundColor: hardwareMeta.hex,
+                          borderColor: hardwareMeta.ringHex,
+                        }
+                      : undefined
+                  }
+                />
+              </>
+            ) : (
+              [0, 1, 2, 3, 4, 5].map((r) => (
+                <span
+                  key={r}
+                  className={
+                    isEditor
+                      ? "w-2 h-2 rounded-full border border-ink/55 bg-canvas/85"
+                      : "w-[1.2mm] h-[1.2mm] rounded-full border border-[#1E4D36]/50 bg-white/70"
+                  }
+                />
+              ))
+            )}
+          </div>
+        )}
+
+        {/* Garis bantu lipat/potong tipis di editor */}
         {isEditor && (
           <div className="pointer-events-none absolute left-0 top-0 bottom-0 w-px border-l border-dashed border-[#1E4D36]/35 z-20" />
         )}
