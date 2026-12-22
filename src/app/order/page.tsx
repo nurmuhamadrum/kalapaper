@@ -40,12 +40,12 @@ export default async function OrderPage() {
                 Custom Order · Gratis Ongkir Seluruh Indonesia
               </span>
               <h1 className="font-display text-3xl sm:text-5xl font-bold text-ink leading-[1.08] tracking-tight">
-                Rancang Custom Photo Zine Kamu
+                Rancang Photo Zine &amp; Archival Binder Kamu
               </h1>
               <p className="text-sm sm:text-base font-light text-ink/80 leading-relaxed">
-                Pilih spesifikasi buku saku, warna kertas cover bertekstur, tema layout, lalu unggah
-                foto kenanganmu. Pembayaran otomatis terhubung dengan DOKU &amp; gratis ongkir ke
-                seluruh Indonesia.
+                Pilih seri jilid (Stitch Zine, Post-Bound Binder, 6-Ring Binder, atau Refill Pack),
+                tentukan warna cover &amp; hardware, tema layout, lalu unggah foto kenanganmu.
+                Pembayaran otomatis terhubung dengan DOKU &amp; gratis ongkir ke seluruh Indonesia.
               </p>
             </div>
           </div>

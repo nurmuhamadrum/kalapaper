@@ -1,8 +1,25 @@
 export type ZineSize = "A6" | "A5";
-export type PageCount = 24 | 32;
+export type ZinePageCount = 24 | 32;
+export type PageCount = 20 | 24 | 32 | 40 | 60;
+
+export type BindingType =
+  | "saddle_stitch"
+  | "post_bound_binder"
+  | "ring_binder_6"
+  | "refill_pack";
+
+export type HardwareColorId = "brass" | "silver" | "matte_black";
+
+export type CatalogSeriesFilter =
+  | "all"
+  | "stitch_zine"
+  | "binder"
+  | "refill_pack";
 
 export type ProductCategory =
   | "photo_zine"
+  | "archival_binder"
+  | "refill_pack"
   | "notebook"
   | "stationery"
   | "art_print"
@@ -164,7 +181,7 @@ export interface Product {
   photo_slot_count: string;
   cover_paper: string;
   inner_paper: string;
-  binding_type: string;
+  binding_type: BindingType | (string & {});
   image_url?: string | null;
   price_idr: number;
   badge: string | null;
@@ -182,6 +199,8 @@ export interface OrderItem {
   product_name: string;
   size: ZineSize;
   page_count: PageCount;
+  binding_type?: BindingType;
+  hardware_color?: HardwareColorId | null;
   cover_color: CoverColorId;
   cover_image_style?: CoverImageStyle;
   layout_theme: LayoutThemeId;
@@ -236,6 +255,8 @@ export interface OrderTrackingPayload {
     product_name: string;
     size: ZineSize;
     page_count: PageCount;
+    binding_type?: BindingType;
+    hardware_color?: HardwareColorId | null;
     cover_color: CoverColorId;
     cover_image_style?: CoverImageStyle;
     layout_theme: LayoutThemeId;

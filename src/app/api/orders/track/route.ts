@@ -5,7 +5,8 @@ import {
   isSupabaseServerConfigured,
 } from "@/lib/supabase/server";
 import { syncOrderPaymentWithDoku } from "@/lib/doku-sync";
-import type { OrderTrackingPayload } from "@/types/database";
+import { normalizeBindingType } from "@/lib/catalog";
+import type { HardwareColorId, OrderTrackingPayload } from "@/types/database";
 
 /**
  * GET /api/orders/track?code=KLP-2026001
@@ -50,7 +51,8 @@ export async function GET(request: NextRequest) {
         payload.items.some(
           (it) =>
             it.print_color_mode === undefined ||
-            it.cover_image_style === undefined
+            it.cover_image_style === undefined ||
+            it.binding_type === undefined
         ) &&
         process.env.SUPABASE_SERVICE_ROLE_KEY
       ) {
@@ -62,23 +64,54 @@ export async function GET(request: NextRequest) {
           .maybeSingle();
 
         if (orderMeta?.id) {
-          const { data: itemModes, error: modeErr } = await adminClient
+          let { data: itemModes, error: modeErr } = await adminClient
             .from("order_items")
-            .select("print_color_mode, cover_image_style")
+            .select("print_color_mode, cover_image_style, binding_type, hardware_color")
             .eq("order_id", orderMeta.id)
             .order("created_at", { ascending: true });
 
+          if (
+            modeErr &&
+            (modeErr.code === "42703" ||
+              /binding_type|hardware_color/i.test(modeErr.message))
+          ) {
+            const retry = await adminClient
+              .from("order_items")
+              .select("print_color_mode, cover_image_style")
+              .eq("order_id", orderMeta.id)
+              .order("created_at", { ascending: true });
+            itemModes = retry.data as typeof itemModes;
+            modeErr = retry.error;
+          }
+
           if (!modeErr && itemModes) {
-            payload.items = payload.items.map((it, idx) => ({
-              ...it,
-              print_color_mode:
-                itemModes[idx]?.print_color_mode === "bw" ? "bw" : "color",
-              cover_image_style:
-                itemModes[idx]?.cover_image_style === "full" ||
-                itemModes[idx]?.cover_image_style === "framed"
-                  ? itemModes[idx].cover_image_style
-                  : "none",
-            }));
+            payload.items = payload.items.map((it, idx) => {
+              const row = itemModes?.[idx] as
+                | {
+                    print_color_mode?: string;
+                    cover_image_style?: string;
+                    binding_type?: string;
+                    hardware_color?: string | null;
+                  }
+                | undefined;
+              const rawHw = row?.hardware_color;
+              const hw: HardwareColorId | null =
+                rawHw === "brass" || rawHw === "silver" || rawHw === "matte_black"
+                  ? rawHw
+                  : null;
+              return {
+                ...it,
+                binding_type: it.binding_type ?? normalizeBindingType(row?.binding_type),
+                hardware_color: it.hardware_color ?? hw,
+                print_color_mode:
+                  row?.print_color_mode === "bw" ? "bw" : "color",
+                cover_image_style:
+                  row?.cover_image_style === "full" ||
+                  row?.cover_image_style === "framed"
+                    ? row.cover_image_style
+                    : "none",
+              };
+            });
           }
         }
       }
@@ -104,6 +137,8 @@ export async function GET(request: NextRequest) {
             product_name,
             size,
             page_count,
+            binding_type,
+            hardware_color,
             cover_color,
             cover_image_style,
             layout_theme,
@@ -149,7 +184,9 @@ export async function GET(request: NextRequest) {
       if (
         orderErr &&
         (orderErr.code === "42703" ||
-          /print_color_mode|cover_image_style/i.test(orderErr.message))
+          /binding_type|hardware_color|print_color_mode|cover_image_style/i.test(
+            orderErr.message
+          ))
       ) {
         const retry = await adminClient
           .from("orders")
@@ -188,22 +225,35 @@ export async function GET(request: NextRequest) {
         paid_at: orderRow.paid_at,
         created_at: orderRow.created_at,
         updated_at: orderRow.updated_at,
-        items: (orderRow.order_items || []).map((item) => ({
-          product_name: item.product_name,
-          size: item.size,
-          page_count: item.page_count,
-          cover_color: item.cover_color,
-          cover_image_style:
-            item.cover_image_style === "full" || item.cover_image_style === "framed"
-              ? item.cover_image_style
-              : "none",
-          layout_theme: item.layout_theme,
-          print_color_mode: item.print_color_mode === "bw" ? "bw" : "color",
-          cover_title: item.cover_title,
-          quantity: item.quantity,
-          photo_count: Array.isArray(item.photo_urls) ? item.photo_urls.length : 0,
-          photo_source: item.photo_source,
-        })),
+        items: (orderRow.order_items || []).map((item) => {
+          const ext = item as typeof item & {
+            binding_type?: string;
+            hardware_color?: string | null;
+          };
+          const rawHw = ext.hardware_color;
+          const hardwareColor: HardwareColorId | null =
+            rawHw === "brass" || rawHw === "silver" || rawHw === "matte_black"
+              ? rawHw
+              : null;
+          return {
+            product_name: item.product_name,
+            size: item.size,
+            page_count: item.page_count,
+            binding_type: normalizeBindingType(ext.binding_type),
+            hardware_color: hardwareColor,
+            cover_color: item.cover_color,
+            cover_image_style:
+              item.cover_image_style === "full" || item.cover_image_style === "framed"
+                ? item.cover_image_style
+                : "none",
+            layout_theme: item.layout_theme,
+            print_color_mode: item.print_color_mode === "bw" ? "bw" : "color",
+            cover_title: item.cover_title,
+            quantity: item.quantity,
+            photo_count: Array.isArray(item.photo_urls) ? item.photo_urls.length : 0,
+            photo_source: item.photo_source,
+          };
+        }),
       };
 
       return NextResponse.json({ order: formatted });

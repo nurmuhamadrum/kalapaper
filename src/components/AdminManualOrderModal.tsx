@@ -32,10 +32,10 @@ import type {
   Order,
   OrderChannelId,
   OrderStatus,
-  PageCount,
   PaymentStatus,
   PrintColorMode,
   Product,
+  ZinePageCount,
   ZineSize,
 } from "@/types/database";
 
@@ -93,7 +93,7 @@ export function AdminManualOrderModal({
   const [size, setSize] = useState<ZineSize>(
     defaultProduct?.size === "A6" ? "A6" : "A5"
   );
-  const [pageCount, setPageCount] = useState<PageCount>(
+  const [pageCount, setPageCount] = useState<ZinePageCount>(
     defaultProduct?.page_count === 32 ? 32 : 24
   );
   const [productName, setProductName] = useState<string>(
@@ -155,7 +155,7 @@ export function AdminManualOrderModal({
     const found = zineProducts.find((p) => p.id === prodId);
     if (found) {
       const nextSize: ZineSize = found.size === "A6" ? "A6" : "A5";
-      const nextPages: PageCount = found.page_count === 32 ? 32 : 24;
+      const nextPages: ZinePageCount = found.page_count === 32 ? 32 : 24;
       setSize(nextSize);
       setPageCount(nextPages);
       setProductName(found.name);
@@ -168,7 +168,7 @@ export function AdminManualOrderModal({
     }
   };
 
-  const handleSizeOrPageChange = (nextSize: ZineSize, nextPages: PageCount) => {
+  const handleSizeOrPageChange = (nextSize: ZineSize, nextPages: ZinePageCount) => {
     setSize(nextSize);
     setPageCount(nextPages);
     const matched = zineProducts.find(
@@ -563,7 +563,7 @@ export function AdminManualOrderModal({
                     ))}
                   </div>
                   <div className="flex border border-hairline rounded-[12px] overflow-hidden bg-canvas">
-                    {([24, 32] as PageCount[]).map((pg) => (
+                    {([24, 32] as ZinePageCount[]).map((pg) => (
                       <button
                         key={pg}
                         type="button"

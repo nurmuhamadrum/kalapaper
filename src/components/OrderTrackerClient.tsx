@@ -19,9 +19,12 @@ import {
   ORDER_STATUS_STEPS,
   PAYMENT_STATUS_META,
   formatIDR,
+  getBindingTypeMeta,
   getCoverColorMeta,
   getCoverImageStyleMeta,
+  getHardwareColorMeta,
   getLayoutThemeMeta,
+  normalizeBindingType,
 } from "@/lib/catalog";
 import { useRecentOrders } from "@/lib/recent-orders";
 import type { OrderStatus, OrderTrackingPayload } from "@/types/database";
@@ -408,7 +411,16 @@ export function OrderTrackerClient() {
               <Package className="w-4 h-4 text-ink" />
               Detail Buku Zine
             </h3>
-            {order.items.map((item, idx) => (
+            {order.items.map((item, idx) => {
+              const bindingType = normalizeBindingType(item.binding_type);
+              const bindingMeta = getBindingTypeMeta(bindingType);
+              const isPostBound = bindingType === "post_bound_binder";
+              const isRefillPack = bindingType === "refill_pack";
+              const hardwareMeta =
+                isPostBound && item.hardware_color
+                  ? getHardwareColorMeta(item.hardware_color)
+                  : null;
+              return (
               <div
                 key={idx}
                 className="bg-ivory border border-pine/25 p-4 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs"
@@ -420,16 +432,32 @@ export function OrderTrackerClient() {
                   </strong>
                 </div>
                 <div>
-                  <span className="text-muted block">Judul Cover Depan</span>
+                  <span className="text-muted block">Jenis Jilid</span>
+                  <strong className="text-charcoal text-sm">
+                    {bindingMeta.shortLabel}
+                    {hardwareMeta ? ` • Baut ${hardwareMeta.name}` : ""}
+                  </strong>
+                </div>
+                <div>
+                  <span className="text-muted block">
+                    {isRefillPack ? "Label Referensi Refill" : "Judul Cover Depan"}
+                  </span>
                   <strong className="text-charcoal text-sm">
                     &ldquo;{item.cover_title}&rdquo;
                   </strong>
                 </div>
                 <div>
-                  <span className="text-muted block">Cover 220 gsm</span>
+                  <span className="text-muted block">
+                    {isRefillPack
+                      ? "Cover"
+                      : isPostBound || bindingType === "ring_binder_6"
+                        ? "Hardcover 220 gsm"
+                        : "Cover 220 gsm"}
+                  </span>
                   <span className="font-semibold text-charcoal">
-                    {getCoverColorMeta(item.cover_color).name} ·{" "}
-                    {getCoverImageStyleMeta(item.cover_image_style).shortLabel}
+                    {isRefillPack
+                      ? "Tanpa Cover (Isi Ulang)"
+                      : `${getCoverColorMeta(item.cover_color).name} · ${getCoverImageStyleMeta(item.cover_image_style).shortLabel}`}
                   </span>
                 </div>
                 <div>
@@ -455,7 +483,8 @@ export function OrderTrackerClient() {
                   <span className="font-bold text-pine">Gratis Ongkir (Seluruh Indonesia)</span>
                 </div>
               </div>
-            ))}
+              );
+            })}
           </div>
 
           {/* Bantuan Pelanggan */}

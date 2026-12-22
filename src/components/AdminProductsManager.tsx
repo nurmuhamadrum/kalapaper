@@ -15,12 +15,14 @@ import {
   Trash2,
 } from "lucide-react";
 import {
+  BINDING_TYPES,
   PRODUCT_CATEGORIES,
   PRODUCT_KINDS,
   formatIDR,
   getDefaultProductColors,
   getProductCategoryLabel,
   isProductEffectivelyOutOfStock,
+  normalizeBindingType,
   pickContrastTextOnCover,
   resolveProductColors,
   resolveProductKind,
@@ -28,6 +30,7 @@ import {
 import { AdminDropdown } from "@/components/AdminDropdown";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import type {
+  BindingType,
   Product,
   ProductCategory,
   ProductColorOption,
@@ -249,6 +252,9 @@ export function AdminProductsManager({ initialProducts }: AdminProductsManagerPr
   const [editKind, setEditKind] = useState<ProductKind>(
     resolveProductKind(selectedProduct)
   );
+  const [editBindingType, setEditBindingType] = useState<BindingType>(
+    normalizeBindingType(selectedProduct?.binding_type)
+  );
   const [editSize, setEditSize] = useState<string>(selectedProduct?.size ?? "A5");
   const [editDimensions, setEditDimensions] = useState<string>(
     selectedProduct?.dimensions_label ?? ""
@@ -274,6 +280,7 @@ export function AdminProductsManager({ initialProducts }: AdminProductsManagerPr
   const [newName, setNewName] = useState("");
   const [newCategory, setNewCategory] = useState<ProductCategory>("photo_zine");
   const [newKind, setNewKind] = useState<ProductKind>("custom_photo_zine");
+  const [newBindingType, setNewBindingType] = useState<BindingType>("saddle_stitch");
   const [newSize, setNewSize] = useState<string>("A5");
   const [newDimensions, setNewDimensions] = useState<string>("");
   const [newPages, setNewPages] = useState<string>("24");
@@ -296,6 +303,7 @@ export function AdminProductsManager({ initialProducts }: AdminProductsManagerPr
     setEditName(p.name);
     setEditCategory(p.category ?? "photo_zine");
     setEditKind(resolveProductKind(p));
+    setEditBindingType(normalizeBindingType(p.binding_type));
     setEditSize(p.size);
     setEditDimensions(p.dimensions_label ?? "");
     setEditPages(String(p.page_count));
@@ -325,6 +333,7 @@ export function AdminProductsManager({ initialProducts }: AdminProductsManagerPr
           name: editName.trim(),
           category: editCategory,
           product_kind: editKind,
+          binding_type: editBindingType,
           size: editSize.trim(),
           dimensions_label: editDimensions.trim() || null,
           page_count: Number(editPages) || 0,
@@ -426,6 +435,7 @@ export function AdminProductsManager({ initialProducts }: AdminProductsManagerPr
           name: newName.trim(),
           category: newCategory,
           product_kind: newKind,
+          binding_type: newBindingType,
           size: newSize.trim(),
           dimensions_label: newDimensions.trim() || null,
           page_count: Number(newPages) || 0,
@@ -571,6 +581,17 @@ export function AdminProductsManager({ initialProducts }: AdminProductsManagerPr
                 description: k.description,
               }))}
               onChange={setNewKind}
+              bgClass="bg-ivory"
+            />
+            <AdminDropdown
+              label="Jenis Jilid (Binding Type)"
+              value={newBindingType}
+              options={BINDING_TYPES.map((b) => ({
+                value: b.id,
+                label: b.shortLabel,
+                description: b.tagline,
+              }))}
+              onChange={setNewBindingType}
               bgClass="bg-ivory"
             />
             <div>
@@ -859,6 +880,20 @@ export function AdminProductsManager({ initialProducts }: AdminProductsManagerPr
                   onChange={setEditKind}
                   bgClass="bg-ivory"
                 />
+
+                <div className="sm:col-span-2">
+                  <AdminDropdown
+                    label="Jenis Jilid (Binding Type)"
+                    value={editBindingType}
+                    options={BINDING_TYPES.map((b) => ({
+                      value: b.id,
+                      label: b.label,
+                      description: b.tagline,
+                    }))}
+                    onChange={setEditBindingType}
+                    bgClass="bg-ivory"
+                  />
+                </div>
 
                 <div>
                   <label className="block text-[11px] font-bold uppercase tracking-wider text-pine mb-1">

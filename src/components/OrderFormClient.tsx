@@ -20,15 +20,21 @@ import {
   Copy,
 } from "lucide-react";
 import {
+  BINDING_TYPES,
   COVER_IMAGE_STYLES,
+  HARDWARE_COLORS,
   LAYOUT_THEMES,
   buildVariantPricingMap,
+  findCatalogVariantProduct,
   formatIDR,
+  getBindingTypeMeta,
   getCoverColorMeta,
   getCoverImageStyleMeta,
+  getHardwareColorMeta,
   getLayoutThemeMeta,
   getProductCategoryLabel,
   isProductEffectivelyOutOfStock,
+  normalizeBindingType,
   resolveProductColors,
   resolveProductKind,
 } from "@/lib/catalog";
@@ -38,13 +44,16 @@ import { LayoutSpreadPreview, ThemeMiniThumb } from "@/components/LayoutThemePre
 import { BrandEmblem } from "@/components/BrandLogo";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import type {
+  BindingType,
   CoverColorId,
   CoverImageStyle,
+  HardwareColorId,
   LayoutThemeId,
   PageCount,
   PhotoSource,
   PrintColorMode,
   Product,
+  ZinePageCount,
   ZineSize,
 } from "@/types/database";
 
@@ -86,6 +95,26 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
   const initialPagesParam = Number(searchParams.get("pages"));
   const initialColorParam = searchParams.get("color")?.toLowerCase();
   const initialCoverStyleParam = searchParams.get("coverStyle")?.toLowerCase();
+  const initialBindingParam = searchParams.get("binding")?.toLowerCase();
+  const initialHardwareParam = searchParams.get("hardware")?.toLowerCase();
+
+  const resolvedInitialBinding: BindingType = initialMatchedProduct
+    ? normalizeBindingType(initialMatchedProduct.binding_type)
+    : initialBindingParam
+      ? normalizeBindingType(initialBindingParam)
+      : "saddle_stitch";
+
+  const [bindingType, setBindingType] = useState<BindingType>(resolvedInitialBinding);
+  const [hardwareColor, setHardwareColor] = useState<HardwareColorId>(() => {
+    if (
+      initialHardwareParam === "brass" ||
+      initialHardwareParam === "silver" ||
+      initialHardwareParam === "matte_black"
+    ) {
+      return initialHardwareParam;
+    }
+    return "brass";
+  });
 
   const [size, setSize] = useState<ZineSize>(() => {
     if (
@@ -99,16 +128,17 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
       : "A5";
   });
   const [pageCount, setPageCount] = useState<PageCount>(() => {
+    const validForBinding = getBindingTypeMeta(resolvedInitialBinding).pageOptions;
     if (
       initialMatchedProduct &&
-      (initialMatchedProduct.page_count === 24 ||
-        initialMatchedProduct.page_count === 32)
+      validForBinding.includes(initialMatchedProduct.page_count as PageCount)
     ) {
-      return initialMatchedProduct.page_count;
+      return initialMatchedProduct.page_count as PageCount;
     }
-    return initialPagesParam === 24 || initialPagesParam === 32
-      ? initialPagesParam
-      : 24;
+    if (validForBinding.includes(initialPagesParam as PageCount)) {
+      return initialPagesParam as PageCount;
+    }
+    return validForBinding[0];
   });
   const [coverColor, setCoverColor] = useState<CoverColorId>(() => {
     const initialColors = resolveProductColors(initialMatchedProduct);
@@ -179,39 +209,68 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
   const isNonZineCatalogOrder = Boolean(
     initialMatchedProduct &&
       (resolveProductKind(initialMatchedProduct) !== "custom_photo_zine" ||
-        (initialMatchedProduct.size !== "A6" && initialMatchedProduct.size !== "A5") ||
-        (initialMatchedProduct.page_count !== 24 &&
-          initialMatchedProduct.page_count !== 32))
+        (initialMatchedProduct.size !== "A6" && initialMatchedProduct.size !== "A5"))
   );
+
+  const activeBindingMeta = useMemo(
+    () => getBindingTypeMeta(bindingType),
+    [bindingType]
+  );
+  const activeHardware = useMemo(
+    () => getHardwareColorMeta(hardwareColor),
+    [hardwareColor]
+  );
+  const isPostBound = bindingType === "post_bound_binder";
+  const isRingBinder = bindingType === "ring_binder_6";
+  const isBinder = isPostBound || isRingBinder;
+  const isRefillPack = bindingType === "refill_pack";
 
   const activeCatalogProduct = useMemo(() => {
     if (isNonZineCatalogOrder && initialMatchedProduct) {
       return initialMatchedProduct;
     }
-    return (
-      products?.find(
-        (p) =>
-          p.size === size &&
-          p.page_count === pageCount &&
-          resolveProductKind(p) === "custom_photo_zine"
-      ) ?? null
-    );
-  }, [initialMatchedProduct, isNonZineCatalogOrder, pageCount, products, size]);
+    return findCatalogVariantProduct(products, bindingType, size, pageCount);
+  }, [
+    bindingType,
+    initialMatchedProduct,
+    isNonZineCatalogOrder,
+    pageCount,
+    products,
+    size,
+  ]);
 
   const activeProductKind = resolveProductKind(activeCatalogProduct);
   const isCustomPhotoZine = activeProductKind === "custom_photo_zine";
+  const hasCoverCustomization =
+    activeProductKind !== "standard_goods" && !isRefillPack;
 
-  const variantKey = `${size}-${pageCount}` as keyof typeof variantPricing;
-  const fallbackZineVariant = variantPricing[variantKey];
-  const activeVariant = activeCatalogProduct && isNonZineCatalogOrder
+  const fallbackZineKey = `${size}-${pageCount === 32 ? 32 : 24}` as `${ZineSize}-${ZinePageCount}`;
+  const fallbackZineVariant = variantPricing[fallbackZineKey];
+  const activeVariant = activeCatalogProduct
     ? {
         name: activeCatalogProduct.name,
         price: activeCatalogProduct.price_idr,
         photoRange: activeCatalogProduct.photo_slot_count,
         dimensions:
-          activeCatalogProduct.dimensions_label || activeCatalogProduct.size,
+          activeCatalogProduct.dimensions_label ||
+          (activeCatalogProduct.size === "A6"
+            ? "10,5 × 14,8 cm"
+            : activeCatalogProduct.size === "A5"
+              ? "14,8 × 21 cm"
+              : activeCatalogProduct.size),
       }
     : fallbackZineVariant;
+
+  const handleSelectBindingType = (nextBinding: BindingType) => {
+    setBindingType(nextBinding);
+    const nextPageOptions = getBindingTypeMeta(nextBinding).pageOptions;
+    if (!nextPageOptions.includes(pageCount)) {
+      setPageCount(nextPageOptions[0]);
+    }
+    if (nextBinding === "refill_pack") {
+      setCoverImageStyle("none");
+    }
+  };
 
   const activeProductColors = useMemo(
     () => resolveProductColors(activeCatalogProduct),
@@ -255,7 +314,7 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
     if (!files || files.length === 0) return;
 
     setPhotoSelectionWarning(null);
-    const maxAllowed = 40;
+    const maxAllowed = 80;
     const maxZipCount = 1;
     const maxImageBytes = 10 * 1024 * 1024; // Foto satuan tetap maks. 10 MB
     const maxZipBytes = 50 * 1024 * 1024; // Arsip ZIP maks. 50 MB
@@ -306,7 +365,7 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
     const remainingSlots = Math.max(0, maxAllowed - localPhotos.length);
     const accepted = validFiles.slice(0, remainingSlots);
     if (validFiles.length > remainingSlots) {
-      rejected.push(`${validFiles.length - remainingSlots} file melebihi batas maksimal 40 file`);
+      rejected.push(`${validFiles.length - remainingSlots} file melebihi batas maksimal ${maxAllowed} file`);
     }
 
     if (rejected.length > 0) {
@@ -408,7 +467,7 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
       return;
     }
 
-    if (activeProductKind !== "standard_goods" && !coverTitle.trim()) {
+    if (hasCoverCustomization && !coverTitle.trim()) {
       setErrorMsg("Mohon isi Judul Cover Depan terlebih dahulu.");
       return;
     }
@@ -476,14 +535,17 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
         body: JSON.stringify({
           productId: activeCatalogProduct?.id,
           productSlug: activeCatalogProduct?.slug,
+          bindingType,
+          hardwareColor: isPostBound ? hardwareColor : null,
           size: activeCatalogProduct?.size ?? size,
           pageCount: activeCatalogProduct?.page_count ?? pageCount,
-          coverColor: effectiveCoverColor,
-          coverImageStyle: isCustomPhotoZine ? coverImageStyle : "none",
+          coverColor: isRefillPack ? "tanpa_cover" : effectiveCoverColor,
+          coverImageStyle:
+            isCustomPhotoZine && !isRefillPack ? coverImageStyle : "none",
           layoutTheme,
           printColorMode,
           coverTitle: resolvedTitle,
-          colophonText: colophonText.trim(),
+          colophonText: isRefillPack ? "" : colophonText.trim(),
           photoSource: isCustomPhotoZine ? photoSource : "upload",
           photoUrls: uploadedPaths,
           gdriveLink:
@@ -599,9 +661,16 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
             </dd>
           </div>
           <div>
+            <dt className="text-xs text-muted">Jenis Jilid</dt>
+            <dd className="font-medium text-charcoal">
+              {activeBindingMeta.shortLabel}
+              {isPostBound ? ` • Baut ${activeHardware.name}` : ""}
+            </dd>
+          </div>
+          <div>
             <dt className="text-xs text-muted">Cover &amp; Tema</dt>
             <dd className="font-medium text-charcoal">
-              {activeCover.name} • {activeTheme.name}
+              {isRefillPack ? "Tanpa Cover (Refill)" : activeCover.name} • {activeTheme.name}
             </dd>
           </div>
           <div>
@@ -657,7 +726,7 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
               <h2 className="font-display text-2xl sm:text-[28px] font-bold text-ink mt-2">
                 {isNonZineCatalogOrder && activeCatalogProduct
                   ? activeCatalogProduct.name
-                  : "Ukuran & Jumlah Halaman"}
+                  : "Seri Jilid, Ukuran & Jumlah Halaman"}
               </h2>
             </div>
             <span className="text-xs font-medium text-muted bg-surface-soft px-3 py-1 rounded-full">
@@ -688,83 +757,145 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
               </p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {/* Pilih Ukuran */}
+            <div className="space-y-5">
+              {/* Pilih Seri & Jenis Jilid */}
               <div className="space-y-2">
                 <label className="block text-xs font-bold uppercase tracking-wider text-pine">
-                  Ukuran Buku
+                  Seri &amp; Jenis Jilid
                 </label>
-                <div className="grid grid-cols-2 gap-3">
-                  {(["A6", "A5"] as ZineSize[]).map((opt) => {
-                    const selected = size === opt;
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {BINDING_TYPES.map((opt) => {
+                    const selected = bindingType === opt.id;
                     return (
                       <button
-                        key={opt}
+                        key={opt.id}
                         type="button"
-                        onClick={() => setSize(opt)}
-                        className={`p-4 text-left rounded-[16px] transition-all cursor-pointer ${
+                        onClick={() => handleSelectBindingType(opt.id)}
+                        className={`p-3.5 text-left rounded-[16px] transition-all cursor-pointer ${
                           selected
                             ? "bg-canvas-mint/65 text-ink border-2 border-ink"
                             : "bg-canvas text-ink border border-hairline hover:border-ink/40"
                         }`}
                       >
-                        <div className="flex items-center justify-between">
-                          <span className="font-display text-2xl font-bold">{opt}</span>
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <span className="font-display text-base font-bold text-ink leading-snug block">
+                              {opt.shortLabel}
+                            </span>
+                            <span className="text-[11px] text-muted leading-snug block mt-0.5">
+                              {opt.tagline}
+                            </span>
+                          </div>
                           {selected && (
-                            <span className="w-5 h-5 rounded-full bg-primary flex items-center justify-center">
+                            <span className="w-5 h-5 rounded-full bg-primary flex items-center justify-center shrink-0 mt-0.5">
                               <Check className="w-3 h-3 text-on-primary" />
                             </span>
                           )}
                         </div>
-                        <p className="text-xs mt-1 text-muted">
-                          {opt === "A6"
-                            ? "10,5 × 14,8 cm (Saku • ¼ A4)"
-                            : "14,8 × 21 cm (Klasik • ½ A4)"}
-                        </p>
                       </button>
                     );
                   })}
                 </div>
               </div>
 
-              {/* Pilih Jumlah Halaman */}
-              <div className="space-y-2">
-                <label className="block text-xs font-bold uppercase tracking-wider text-pine">
-                  Jumlah Halaman
-                </label>
-                <div className="grid grid-cols-2 gap-3">
-                  {([24, 32] as PageCount[]).map((opt) => {
-                    const selected = pageCount === opt;
-                    const key = `${size}-${opt}` as keyof typeof variantPricing;
-                    return (
-                      <button
-                        key={opt}
-                        type="button"
-                        onClick={() => setPageCount(opt)}
-                        className={`p-4 text-left rounded-[16px] transition-all cursor-pointer ${
-                          selected
-                            ? "bg-canvas-mint/65 text-ink border-2 border-ink"
-                            : "bg-canvas text-ink border border-hairline hover:border-ink/40"
-                        }`}
-                      >
-                        <div className="flex items-center justify-between">
-                          <span className="font-display text-2xl font-bold">{opt} Hal</span>
-                          {selected && (
-                            <span className="w-5 h-5 rounded-full bg-primary flex items-center justify-center">
-                              <Check className="w-3 h-3 text-on-primary" />
-                            </span>
-                          )}
-                        </div>
-                        <p
-                          className={`text-xs mt-1 ${
-                            selected ? "text-ink font-semibold" : "text-muted"
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {/* Pilih Ukuran */}
+                <div className="space-y-2">
+                  <label className="block text-xs font-bold uppercase tracking-wider text-pine">
+                    Ukuran Buku
+                  </label>
+                  <div className="grid grid-cols-2 gap-3">
+                    {(["A6", "A5"] as ZineSize[]).map((opt) => {
+                      const selected = size === opt;
+                      return (
+                        <button
+                          key={opt}
+                          type="button"
+                          onClick={() => setSize(opt)}
+                          className={`p-4 text-left rounded-[16px] transition-all cursor-pointer ${
+                            selected
+                              ? "bg-canvas-mint/65 text-ink border-2 border-ink"
+                              : "bg-canvas text-ink border border-hairline hover:border-ink/40"
                           }`}
                         >
-                          {formatIDR(variantPricing[key].price)}
-                        </p>
-                      </button>
-                    );
-                  })}
+                          <div className="flex items-center justify-between">
+                            <span className="font-display text-2xl font-bold">{opt}</span>
+                            {selected && (
+                              <span className="w-5 h-5 rounded-full bg-primary flex items-center justify-center">
+                                <Check className="w-3 h-3 text-on-primary" />
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-xs mt-1 text-muted">
+                            {opt === "A6"
+                              ? "10,5 × 14,8 cm (Saku • ¼ A4)"
+                              : "14,8 × 21 cm (Klasik • ½ A4)"}
+                          </p>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Pilih Jumlah Halaman (Dinamis sesuai Jenis Jilid) */}
+                <div className="space-y-2">
+                  <label className="block text-xs font-bold uppercase tracking-wider text-pine">
+                    Jumlah Halaman
+                  </label>
+                  <div
+                    className={`grid gap-3 ${
+                      activeBindingMeta.pageOptions.length === 1
+                        ? "grid-cols-1"
+                        : "grid-cols-2"
+                    }`}
+                  >
+                    {activeBindingMeta.pageOptions.map((opt) => {
+                      const selected = pageCount === opt;
+                      const matchedForOpt = findCatalogVariantProduct(
+                        products,
+                        bindingType,
+                        size,
+                        opt
+                      );
+                      const fallbackPrice =
+                        bindingType === "saddle_stitch"
+                          ? variantPricing[
+                              `${size}-${opt === 32 ? 32 : 24}` as `${ZineSize}-${ZinePageCount}`
+                            ].price
+                          : 0;
+                      const optPrice = matchedForOpt?.price_idr ?? fallbackPrice;
+                      return (
+                        <button
+                          key={opt}
+                          type="button"
+                          onClick={() => setPageCount(opt)}
+                          className={`p-4 text-left rounded-[16px] transition-all cursor-pointer ${
+                            selected
+                              ? "bg-canvas-mint/65 text-ink border-2 border-ink"
+                              : "bg-canvas text-ink border border-hairline hover:border-ink/40"
+                          }`}
+                        >
+                          <div className="flex items-center justify-between">
+                            <span className="font-display text-2xl font-bold">
+                              {opt} Hal
+                            </span>
+                            {selected && (
+                              <span className="w-5 h-5 rounded-full bg-primary flex items-center justify-center">
+                                <Check className="w-3 h-3 text-on-primary" />
+                              </span>
+                            )}
+                          </div>
+                          <p
+                            className={`text-xs mt-1 ${
+                              selected ? "text-ink font-semibold" : "text-muted"
+                            }`}
+                          >
+                            {formatIDR(optPrice)}
+                          </p>
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
               </div>
             </div>
@@ -802,16 +933,42 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
           </div>
         </section>
 
-        {/* STEP 2: WARNA COVER KERTAS BERTEKSTUR */}
-        {activeProductKind !== "standard_goods" && (
+        {/* STEP 2: WARNA COVER KERTAS BERTEKSTUR & HARDWARE BAUT */}
+        {isRefillPack ? (
+          <section className="paper-card p-6 sm:p-7 space-y-3">
+            <div className="border-b border-hairline pb-4">
+              <span className="inline-flex items-center rounded-full bg-primary text-on-primary px-3 py-0.5 text-[11px] font-semibold">
+                Langkah 02
+              </span>
+              <h2 className="font-display text-2xl sm:text-[28px] font-bold text-ink mt-2">
+                Refill Pack — Cetak Halaman Isi Saja (Tanpa Cover)
+              </h2>
+            </div>
+            <p className="text-xs sm:text-sm text-muted leading-relaxed">
+              Paket <strong>{activeVariant.name}</strong> dicetak pada kertas foto matte dua sisi
+              120 gsm dan sudah dilubangi rapi agar langsung pas dipasang pada{" "}
+              <strong>Post-Bound</strong> maupun <strong>6-Ring Archival Binder</strong> ukuran{" "}
+              <strong>{size}</strong> milikmu. Jika kamu punya tipe binder tertentu (baut buku atau
+              6-ring), tuliskan singkat di kolom Catatan pada Langkah 05.
+            </p>
+          </section>
+        ) : activeProductKind !== "standard_goods" && (
         <section className="paper-card p-6 sm:p-7 space-y-5">
           <div className="border-b border-hairline pb-4">
             <span className="inline-flex items-center rounded-full bg-primary text-on-primary px-3 py-0.5 text-[11px] font-semibold">
               Langkah 02
             </span>
             <h2 className="font-display text-2xl sm:text-[28px] font-bold text-ink mt-2">
-              Warna Cover Kertas Bertekstur (220 gsm)
+              {isBinder
+                ? "Warna Hardcover Concorde / Linen (220 gsm)"
+                : "Warna Cover Kertas Bertekstur (220 gsm)"}
             </h2>
+            {isBinder && (
+              <p className="text-xs text-muted mt-1">
+                Cover papan tebal (<em>hardcover</em>) berlapis kertas Concorde/Linen 220 gsm dalam
+                4 warna pastel khas Kalapaper.
+              </p>
+            )}
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
@@ -870,8 +1027,18 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
                         </span>
                       )}
                     </div>
-                    <p className="text-[11px] text-muted truncate">{colorMeta.paperNote}</p>
-                    <p className="text-[11px] text-charcoal/75 truncate">{colorMeta.threadColor}</p>
+                    <p className="text-[11px] text-muted truncate">
+                      {isBinder
+                        ? "Hardcover Board + Concorde / Linen 220 gsm"
+                        : colorMeta.paperNote}
+                    </p>
+                    <p className="text-[11px] text-charcoal/75 truncate">
+                      {isPostBound
+                        ? `Baut Chicago Screw (${activeHardware.shortName})`
+                        : isRingBinder
+                          ? "Mekanisme 6-Ring Logam • Refillable"
+                          : colorMeta.threadColor}
+                    </p>
                   </div>
                 </button>
               );
@@ -882,6 +1049,72 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
             <div className="flex items-start gap-2 bg-red-50 border border-red-300 px-3.5 py-2.5 text-xs text-red-900">
               <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-red-700" />
               <p className="leading-relaxed">{outOfStockColorNotice}</p>
+            </div>
+          )}
+
+          {/* Pilihan Warna Baut / Hardware khusus Post-Bound Binder */}
+          {isPostBound && (
+            <div className="pt-4 border-t border-pine/15 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <p className="text-xs font-bold uppercase tracking-wider text-pine">
+                    Warna Baut Buku (Chicago Screw Hardware)
+                  </p>
+                  <p className="text-[11px] text-muted mt-0.5">
+                    Pilih finishing baut logam untuk punggung hardcover Post-Bound Binder kamu.
+                  </p>
+                </div>
+                <span className="text-[10px] font-mono uppercase tracking-wider text-pine bg-ivory border border-pine/25 px-2 py-0.5">
+                  Khusus Post-Bound
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                {HARDWARE_COLORS.map((hw) => {
+                  const selected = hardwareColor === hw.id;
+                  return (
+                    <button
+                      key={hw.id}
+                      type="button"
+                      onClick={() => {
+                        setHardwareColor(hw.id);
+                        setSidebarPreviewTab("cover");
+                      }}
+                      className={`p-3.5 text-left rounded-[16px] flex items-start gap-3 transition-all cursor-pointer ${
+                        selected
+                          ? "bg-canvas-mint/65 border-2 border-ink"
+                          : "bg-canvas border border-hairline hover:border-ink/40"
+                      }`}
+                    >
+                      <span
+                        className="mt-0.5 w-7 h-7 rounded-full border-2 shrink-0 flex items-center justify-center shadow-2xs"
+                        style={{
+                          backgroundColor: hw.hex,
+                          borderColor: hw.ringHex,
+                        }}
+                        aria-hidden="true"
+                      >
+                        <span className="w-3.5 h-[1.5px] bg-canvas/70 rotate-45 block" />
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center justify-between gap-1.5">
+                          <span className="font-semibold text-xs text-ink leading-snug">
+                            {hw.name}
+                          </span>
+                          {selected && (
+                            <span className="w-4 h-4 rounded-full bg-primary flex items-center justify-center shrink-0">
+                              <Check className="w-2.5 h-2.5 text-on-primary" />
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-[11px] text-muted mt-1 leading-relaxed">
+                          {hw.description}
+                        </p>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           )}
 
@@ -1147,7 +1380,9 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
               Langkah 04
             </span>
             <h2 className="font-display text-2xl sm:text-[28px] font-bold text-ink mt-2">
-              Judul Cover Depan &amp; Kolofon Belakang
+              {isRefillPack
+                ? "Label Referensi Refill (Opsional)"
+                : "Judul Cover Depan & Kolofon Belakang"}
             </h2>
           </div>
 
@@ -1157,41 +1392,58 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
                 htmlFor="coverTitle"
                 className="block text-xs font-bold uppercase tracking-wider text-pine mb-1.5"
               >
-                Judul Cover Depan <span className="text-red-700">*</span>
+                {isRefillPack ? (
+                  <>
+                    Judul / Label Referensi Binder{" "}
+                    <span className="font-normal text-muted normal-case">(Opsional)</span>
+                  </>
+                ) : (
+                  <>
+                    Judul Cover Depan <span className="text-red-700">*</span>
+                  </>
+                )}
               </label>
               <input
                 id="coverTitle"
                 type="text"
-                required
+                required={!isRefillPack}
                 maxLength={70}
                 value={coverTitle}
                 onChange={(e) => setCoverTitle(e.target.value)}
-                placeholder="Contoh: Sore di Yogyakarta, Vol. 01"
+                placeholder={
+                  isRefillPack
+                    ? "Contoh: Tambahan Bab 02 — Liburan Bali"
+                    : "Contoh: Sore di Yogyakarta, Vol. 01"
+                }
                 className="w-full px-4 py-3 bg-ivory border border-pine/25 focus:border-pine focus:outline-none text-sm text-charcoal placeholder:text-muted/60"
               />
               <p className="text-[11px] text-muted mt-1">
-                Akan dicetak di halaman depan dengan tipografi editorial Kalapaper.
+                {isRefillPack
+                  ? "Membantu tim kami menandai paket isi ulangmu (tidak dicetak sebagai cover)."
+                  : "Akan dicetak di halaman depan dengan tipografi editorial Kalapaper."}
               </p>
             </div>
 
-            <div>
-              <label
-                htmlFor="colophonText"
-                className="block text-xs font-bold uppercase tracking-wider text-pine mb-1.5"
-              >
-                Teks Kolofon Belakang{" "}
-                <span className="font-normal text-muted normal-case">(Opsional)</span>
-              </label>
-              <textarea
-                id="colophonText"
-                rows={3}
-                maxLength={240}
-                value={colophonText}
-                onChange={(e) => setColophonText(e.target.value)}
-                placeholder="Contoh: Dipotret sepanjang Agustus 2026 bersama Raka & Naya. Untuk kenangan yang tak ingin lekas pudar."
-                className="w-full px-4 py-3 bg-ivory border border-pine/25 focus:border-pine focus:outline-none text-sm text-charcoal placeholder:text-muted/60"
-              />
-            </div>
+            {!isRefillPack && (
+              <div>
+                <label
+                  htmlFor="colophonText"
+                  className="block text-xs font-bold uppercase tracking-wider text-pine mb-1.5"
+                >
+                  Teks Kolofon Belakang{" "}
+                  <span className="font-normal text-muted normal-case">(Opsional)</span>
+                </label>
+                <textarea
+                  id="colophonText"
+                  rows={3}
+                  maxLength={240}
+                  value={colophonText}
+                  onChange={(e) => setColophonText(e.target.value)}
+                  placeholder="Contoh: Dipotret sepanjang Agustus 2026 bersama Raka & Naya. Untuk kenangan yang tak ingin lekas pudar."
+                  className="w-full px-4 py-3 bg-ivory border border-pine/25 focus:border-pine focus:outline-none text-sm text-charcoal placeholder:text-muted/60"
+                />
+              </div>
+            )}
           </div>
         </section>
         )}
@@ -1333,7 +1585,16 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
                   </ul>
 
                   {!localPhotos.some((p) => isZipFile(p.file)) &&
-                    localPhotos.length < (pageCount === 32 ? 22 : 16) && (
+                    localPhotos.length <
+                      (pageCount >= 60
+                        ? 40
+                        : pageCount >= 40
+                          ? 28
+                          : pageCount === 32
+                            ? 22
+                            : pageCount === 20
+                              ? 12
+                              : 16) && (
                       <div className="bg-amber-50 border border-amber-300 rounded-[8px] px-3 py-2 text-[11px] text-ink leading-relaxed">
                         Baru <strong>{localPhotos.length} foto</strong> dipilih — untuk paket{" "}
                         {pageCount} halaman disarankan{" "}
@@ -1487,7 +1748,11 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
           <div className="flex items-center justify-between border-b border-hairline pb-3">
             <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.12em] text-ink">
               <BookOpen className="w-4 h-4 text-ink" />
-              Preview Buku Saku
+              {isRefillPack
+                ? "Preview Refill Pack"
+                : isBinder
+                  ? "Preview Archival Binder"
+                  : "Preview Buku Saku"}
             </span>
             <span className="font-mono text-[11px] text-muted bg-surface-soft px-2.5 py-0.5 rounded-full">
               {size} • {pageCount} Hal
@@ -1499,7 +1764,7 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
             <div className="grid grid-cols-2 rounded-full bg-surface-soft border border-hairline p-1 text-[11px] font-semibold">
               {(
                 [
-                  { id: "cover", label: "Cover Depan" },
+                  { id: "cover", label: isRefillPack ? "Lembar Refill" : "Cover Depan" },
                   { id: "spread", label: "Isi Halaman" },
                 ] as const
               ).map((tab) => {
@@ -1541,14 +1806,63 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
                 alt={activeCatalogProduct.name}
                 className="max-h-60 w-auto object-contain border border-pine/15"
               />
+            ) : isRefillPack && sidebarPreviewTab === "cover" ? (
+              <motion.div
+                key={`refill-mockup-${size}`}
+                initial={{ opacity: 0, y: 8, scale: 0.96 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: -8, scale: 0.96 }}
+                transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+                className={`relative ${size === "A6" ? "w-44 h-60" : "w-52 h-72"}`}
+              >
+                <div
+                  aria-hidden="true"
+                  className="absolute inset-0 translate-x-2 translate-y-1.5 rounded-[4px] bg-surface-soft border border-hairline"
+                />
+                <div className="relative w-full h-full rounded-[4px] bg-canvas border border-pine/30 shadow-sm flex flex-col justify-between p-5 pl-8">
+                  <div
+                    aria-hidden="true"
+                    className="absolute left-3 top-6 bottom-6 flex flex-col justify-between items-center"
+                  >
+                    {[0, 1, 2, 3, 4, 5].map((hole) => (
+                      <span
+                        key={hole}
+                        className="w-2 h-2 rounded-full bg-canvas-mint border border-ink/30"
+                      />
+                    ))}
+                  </div>
+                  <div className="space-y-1">
+                    <span className="inline-block rounded-full bg-surface-soft border border-hairline px-2 py-0.5 text-[9px] font-mono font-semibold uppercase tracking-wider text-ink">
+                      Refill Pack • {size}
+                    </span>
+                    <p className="font-serif text-base font-bold text-ink leading-snug break-words">
+                      {coverTitle.trim() || `${size} Refill Pack 20 Hal`}
+                    </p>
+                    <p className="text-[10px] text-muted leading-relaxed">
+                      20 halaman cetak matte dua sisi 120 gsm siap pasang tanpa cover.
+                    </p>
+                  </div>
+                  <div className="grid grid-cols-2 gap-1.5 my-2">
+                    <div className="aspect-[4/3] rounded-[3px] bg-canvas-mint border border-hairline" />
+                    <div className="aspect-[4/3] rounded-[3px] bg-surface-soft border border-hairline" />
+                    <div className="col-span-2 aspect-[16/7] rounded-[3px] bg-canvas-mint/80 border border-hairline" />
+                  </div>
+                  <div className="flex items-center justify-between text-[9px] font-mono text-muted">
+                    <span>TANPA COVER</span>
+                    <BrandEmblem className="w-4 h-4" theme="print" />
+                  </div>
+                </div>
+              </motion.div>
             ) : !isCustomPhotoZine || sidebarPreviewTab === "cover" ? (
               <motion.div
-                key={`cover-mockup-${size}-${coverImageStyle}`}
+                key={`cover-mockup-${bindingType}-${size}-${coverImageStyle}-${hardwareColor}`}
                 initial={{ opacity: 0, y: 8, scale: 0.96 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: -8, scale: 0.96 }}
                 transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
                 className={`relative border border-pine/25 shadow-sm transition-colors duration-300 flex flex-col justify-between overflow-hidden ${
+                  isBinder ? "rounded-[4px] border-pine/35 shadow-md" : ""
+                } ${
                   isCustomPhotoZine && coverImageStyle === "full" ? "px-5 pt-6 pb-4" : "px-5 pt-6 pb-4"
                 } ${size === "A6" ? "w-44 h-60" : "w-52 h-72"}`}
                 style={{
@@ -1577,25 +1891,63 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
                   </>
                 )}
 
-                {/* Simulated saddle-stitch spine thread on left edge */}
-                <div
-                  className="absolute left-2 top-4 bottom-4 w-[2px] opacity-75 z-10"
-                  style={{
-                    backgroundImage: `repeating-linear-gradient(to bottom, ${
-                      isCustomPhotoZine && coverImageStyle === "full"
-                        ? "#FAF8F3"
-                        : activeCover.textHex
-                    } 0px, ${
-                      isCustomPhotoZine && coverImageStyle === "full"
-                        ? "#FAF8F3"
-                        : activeCover.textHex
-                    } 8px, transparent 8px, transparent 15px)`,
-                  }}
-                  aria-hidden="true"
-                />
+                {/* Binding Spine Visual: Saddle-Stitch / Post-Bound Screws / 6-Ring */}
+                {isPostBound ? (
+                  <div
+                    className="absolute inset-y-0 left-0 w-7 bg-ink/10 border-r border-ink/20 z-10 flex flex-col justify-between items-center py-7"
+                    aria-hidden="true"
+                  >
+                    <span
+                      className="w-3.5 h-3.5 rounded-full border shadow-xs flex items-center justify-center"
+                      style={{
+                        backgroundColor: activeHardware.hex,
+                        borderColor: activeHardware.ringHex,
+                      }}
+                    >
+                      <span className="w-2 h-[1px] bg-canvas/70 rotate-45 block" />
+                    </span>
+                    <span
+                      className="w-3.5 h-3.5 rounded-full border shadow-xs flex items-center justify-center"
+                      style={{
+                        backgroundColor: activeHardware.hex,
+                        borderColor: activeHardware.ringHex,
+                      }}
+                    >
+                      <span className="w-2 h-[1px] bg-canvas/70 rotate-45 block" />
+                    </span>
+                  </div>
+                ) : isRingBinder ? (
+                  <div
+                    className="absolute inset-y-0 left-0 w-6 bg-ink/10 border-r border-ink/20 z-10 flex flex-col justify-between items-center py-5"
+                    aria-hidden="true"
+                  >
+                    {[0, 1, 2, 3, 4, 5].map((ring) => (
+                      <span
+                        key={ring}
+                        className="w-4 h-2 -ml-2.5 rounded-full border-[1.5px] border-ink/70 bg-canvas/90 shadow-2xs"
+                      />
+                    ))}
+                  </div>
+                ) : (
+                  <div
+                    className="absolute left-2 top-4 bottom-4 w-[2px] opacity-75 z-10"
+                    style={{
+                      backgroundImage: `repeating-linear-gradient(to bottom, ${
+                        isCustomPhotoZine && coverImageStyle === "full"
+                          ? "#FAF8F3"
+                          : activeCover.textHex
+                      } 0px, ${
+                        isCustomPhotoZine && coverImageStyle === "full"
+                          ? "#FAF8F3"
+                          : activeCover.textHex
+                      } 8px, transparent 8px, transparent 15px)`,
+                    }}
+                    aria-hidden="true"
+                  />
+                )}
 
                 {/* Editorial Cover Title & Subtitle */}
-                <div className="relative z-10 pl-2.5 space-y-1.5">
+                <div className={`relative z-10 space-y-1.5 ${isBinder ? "pl-5" : "pl-2.5"}`}>
                   <p className="font-serif text-base sm:text-lg font-semibold leading-snug break-words">
                     {coverTitle.trim() || "Sore di Yogyakarta Vol. 1"}
                   </p>
@@ -1705,20 +2057,51 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
               <dt className="text-muted">Paket</dt>
               <dd className="font-bold text-pine text-right">{activeVariant.name}</dd>
             </div>
+            <div className="flex justify-between gap-2">
+              <dt className="text-muted">Jenis Jilid</dt>
+              <dd className="font-semibold text-charcoal text-right">
+                {activeBindingMeta.shortLabel}
+              </dd>
+            </div>
+            {isPostBound && (
+              <div className="flex justify-between gap-2">
+                <dt className="text-muted">Warna Baut</dt>
+                <dd className="font-semibold text-charcoal text-right inline-flex items-center gap-1.5">
+                  <span
+                    className="w-2.5 h-2.5 rounded-full border inline-block shrink-0"
+                    style={{
+                      backgroundColor: activeHardware.hex,
+                      borderColor: activeHardware.ringHex,
+                    }}
+                  />
+                  <span>{activeHardware.name}</span>
+                </dd>
+              </div>
+            )}
             {activeProductKind !== "standard_goods" && (
               <div className="flex justify-between gap-2">
-                <dt className="text-muted">Cover 220 gsm</dt>
-                <dd className="font-semibold text-charcoal text-right">{activeCover.name}</dd>
+                <dt className="text-muted">
+                  {isRefillPack
+                    ? "Cover"
+                    : isBinder
+                      ? "Hardcover 220 gsm"
+                      : "Cover 220 gsm"}
+                </dt>
+                <dd className="font-semibold text-charcoal text-right">
+                  {isRefillPack ? "Tanpa Cover (Isi Ulang)" : activeCover.name}
+                </dd>
               </div>
             )}
             {isCustomPhotoZine && (
               <>
-                <div className="flex justify-between gap-2">
-                  <dt className="text-muted">Gaya Cover</dt>
-                  <dd className="font-semibold text-charcoal text-right">
-                    {getCoverImageStyleMeta(coverImageStyle).shortLabel}
-                  </dd>
-                </div>
+                {!isRefillPack && (
+                  <div className="flex justify-between gap-2">
+                    <dt className="text-muted">Gaya Cover</dt>
+                    <dd className="font-semibold text-charcoal text-right">
+                      {getCoverImageStyleMeta(coverImageStyle).shortLabel}
+                    </dd>
+                  </div>
+                )}
                 <div className="flex justify-between gap-2">
                   <dt className="text-muted">Template</dt>
                   <dd className="font-semibold text-charcoal text-right">{activeTheme.name}</dd>
@@ -1854,7 +2237,7 @@ export function OrderFormClient({ products }: { products?: Product[] }) {
         <div className="max-w-7xl mx-auto flex items-center justify-between gap-3">
           <div className="min-w-0">
             <p className="text-[10px] font-mono uppercase tracking-wider text-pine/80 truncate">
-              {size} • {pageCount} Hal • Gratis Ongkir
+              {activeBindingMeta.shortLabel} • {size} • {pageCount} Hal
             </p>
             <p className="font-serif text-lg font-extrabold text-pine leading-tight">
               {formatIDR(totalAmount)}

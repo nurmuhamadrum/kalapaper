@@ -17,9 +17,12 @@ import {
   ORDER_STATUS_META,
   PAYMENT_STATUS_META,
   formatIDR,
+  getBindingTypeMeta,
   getCoverColorMeta,
   getCoverImageStyleMeta,
+  getHardwareColorMeta,
   getLayoutThemeMeta,
+  normalizeBindingType,
 } from "@/lib/catalog";
 import { saveRecentOrder } from "@/lib/recent-orders";
 import type { OrderTrackingPayload } from "@/types/database";
@@ -204,7 +207,16 @@ export function OrderSuccessClient() {
               </div>
             </div>
 
-            {order.items.map((item, idx) => (
+            {order.items.map((item, idx) => {
+              const bindingType = normalizeBindingType(item.binding_type);
+              const bindingMeta = getBindingTypeMeta(bindingType);
+              const isPostBound = bindingType === "post_bound_binder";
+              const isRefillPack = bindingType === "refill_pack";
+              const hardwareMeta =
+                isPostBound && item.hardware_color
+                  ? getHardwareColorMeta(item.hardware_color)
+                  : null;
+              return (
               <dl key={idx} className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
                 <div>
                   <dt className="text-muted">Produk</dt>
@@ -213,15 +225,25 @@ export function OrderSuccessClient() {
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-muted">Judul Cover</dt>
+                  <dt className="text-muted">Jenis Jilid</dt>
+                  <dd className="font-semibold text-charcoal">
+                    {bindingMeta.shortLabel}
+                    {hardwareMeta ? ` • Baut ${hardwareMeta.name}` : ""}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-muted">
+                    {isRefillPack ? "Label Referensi" : "Judul Cover"}
+                  </dt>
                   <dd className="font-semibold text-charcoal">&ldquo;{item.cover_title}&rdquo;</dd>
                 </div>
                 <div>
                   <dt className="text-muted">Cover &amp; Tema</dt>
                   <dd className="font-medium text-charcoal">
-                    {getCoverColorMeta(item.cover_color).name} (
-                    {getCoverImageStyleMeta(item.cover_image_style).shortLabel}) •{" "}
-                    {getLayoutThemeMeta(item.layout_theme).name}
+                    {isRefillPack
+                      ? "Tanpa Cover (Refill)"
+                      : `${getCoverColorMeta(item.cover_color).name} (${getCoverImageStyleMeta(item.cover_image_style).shortLabel})`}{" "}
+                    • {getLayoutThemeMeta(item.layout_theme).name}
                   </dd>
                 </div>
                 <div>
@@ -248,7 +270,8 @@ export function OrderSuccessClient() {
                   </dd>
                 </div>
               </dl>
-            ))}
+              );
+            })}
 
             {order.payment_status === "pending_payment" && order.payment_url && (
               <div className="pt-2">

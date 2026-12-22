@@ -33,10 +33,13 @@ import {
   ORDER_STATUS_META,
   PAYMENT_STATUS_META,
   formatIDR,
+  getBindingTypeMeta,
   getCoverColorMeta,
   getCoverImageStyleMeta,
+  getHardwareColorMeta,
   getLayoutThemeMeta,
   getOrderChannelMeta,
+  normalizeBindingType,
 } from "@/lib/catalog";
 import { getJakartaMonthKey } from "@/lib/analytics";
 import { createClient } from "@/lib/supabase/client";
@@ -541,22 +544,40 @@ export function AdminDashboardClient({
     const origin =
       typeof window !== "undefined" ? window.location.origin : "https://kalapaper.id";
     const trackUrl = `${origin}/track?code=${encodeURIComponent(order.order_code)}`;
+    const primaryItem = order.order_items?.[0];
+    const bindingType = normalizeBindingType(primaryItem?.binding_type);
+    const bindingMeta = getBindingTypeMeta(bindingType);
+    const hardwareLabel =
+      bindingType === "post_bound_binder" && primaryItem?.hardware_color
+        ? ` (Baut ${getHardwareColorMeta(primaryItem.hardware_color).name})`
+        : "";
+    const itemDesc = primaryItem
+      ? `${primaryItem.product_name} — ${bindingMeta.shortLabel}${hardwareLabel}`
+      : "pesanan Kalapaper";
+    const productionStepText =
+      bindingType === "post_bound_binder"
+        ? `cetak matte 120 gsm dan perakitan hardcover Post-Bound${hardwareLabel}`
+        : bindingType === "ring_binder_6"
+          ? "cetak matte 120 gsm dan perakitan hardcover 6-Ring Binder"
+          : bindingType === "refill_pack"
+            ? "cetak halaman isi matte 120 gsm dan pelubangan Refill Pack"
+            : "cetak matte 120 gsm dan jahit benang manual";
 
     switch (order.order_status) {
       case "pending_payment":
-        return `Halo ${order.customer_name}, ini tim Kalapaper. Pesanan ${order.order_code} sedang menunggu konfirmasi pembayaran. Cek statusnya di ${trackUrl} atau kabari kami jika butuh bantuan ya.`;
+        return `Halo ${order.customer_name}, ini tim Kalapaper. Pesanan ${order.order_code} (${itemDesc}) sedang menunggu konfirmasi pembayaran. Cek statusnya di ${trackUrl} atau kabari kami jika butuh bantuan ya.`;
       case "payment_received":
-        return `Halo ${order.customer_name}, pembayaran pesanan ${order.order_code} sudah kami terima. Pesananmu masuk antrean bengkel Kalapaper (estimasi 2–3 hari kerja).`;
+        return `Halo ${order.customer_name}, pembayaran pesanan ${order.order_code} (${itemDesc}) sudah kami terima. Pesananmu masuk antrean bengkel Kalapaper (estimasi 2–3 hari kerja).`;
       case "layout_design":
-        return `Halo ${order.customer_name}, foto untuk pesanan ${order.order_code} sedang kami tata letak (layout) di studio Kalapaper sebelum masuk tahap cetak.`;
+        return `Halo ${order.customer_name}, foto untuk pesanan ${order.order_code} (${itemDesc}) sedang kami tata letak (layout) di studio Kalapaper sebelum masuk tahap cetak.`;
       case "printing_stitching":
-        return `Halo ${order.customer_name}, buku saku zine untuk pesanan ${order.order_code} sedang dalam proses cetak matte 120 gsm dan jahit benang manual di bengkel Kalapaper.`;
+        return `Halo ${order.customer_name}, pesanan ${order.order_code} (${itemDesc}) sedang dalam proses ${productionStepText} di bengkel Kalapaper.`;
       case "shipped":
-        return `Halo ${order.customer_name}, kabar baik! Pesanan Kalapaper ${order.order_code} sudah dikirim. Nomor resi: ${order.tracking_number || "(segera menyusul)"}. Lacak pengiriman di ${trackUrl}.`;
+        return `Halo ${order.customer_name}, kabar baik! Pesanan Kalapaper ${order.order_code} (${itemDesc}) sudah dikirim. Nomor resi: ${order.tracking_number || "(segera menyusul)"}. Lacak pengiriman di ${trackUrl}.`;
       case "completed":
-        return `Halo ${order.customer_name}, terima kasih sudah mencetak kenangan bersama Kalapaper (${order.order_code}). Semoga buku saku zine-nya sudah diterima dengan baik ya!`;
+        return `Halo ${order.customer_name}, terima kasih sudah mencetak kenangan bersama Kalapaper (${order.order_code} — ${itemDesc}). Semoga sudah diterima dengan baik ya!`;
       default:
-        return `Halo ${order.customer_name}, ini tim Kalapaper terkait pesanan ${order.order_code}.`;
+        return `Halo ${order.customer_name}, ini tim Kalapaper terkait pesanan ${order.order_code} (${itemDesc}).`;
     }
   };
 
@@ -1133,6 +1154,16 @@ export function AdminDashboardClient({
                             </div>
 
                             <dl className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+                              <div>
+                                <dt className="text-muted">Jenis Jilid</dt>
+                                <dd className="font-semibold text-pine">
+                                  {getBindingTypeMeta(item.binding_type).shortLabel}
+                                  {normalizeBindingType(item.binding_type) ===
+                                    "post_bound_binder" && item.hardware_color
+                                    ? ` • Baut ${getHardwareColorMeta(item.hardware_color).name}`
+                                    : ""}
+                                </dd>
+                              </div>
                               <div>
                                 <dt className="text-muted">Tema Layout</dt>
                                 <dd className="font-semibold text-charcoal">{themeMeta.name}</dd>
