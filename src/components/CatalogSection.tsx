@@ -10,12 +10,10 @@ import {
   Layers,
   RefreshCw,
   Search,
-  Sparkles,
   X,
 } from "lucide-react";
 import { motion } from "motion/react";
 import { BlurImage } from "@/components/BlurImage";
-import { BrandEmblem } from "@/components/BrandLogo";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { NavButton } from "@/components/NavButton";
 import { CATALOG_SERIES_EVENT } from "@/components/Navbar";
@@ -123,17 +121,43 @@ function parseSeriesFilter(raw?: string | null): CatalogSeriesFilter {
   return VALID_SERIES_FILTERS.includes(clean) ? clean : "all";
 }
 
-function getCatalogBookImage(
+function getCatalogProductImage(
+  bindingType: BindingType,
   size: string,
   pageCount: number,
   color: CoverColorId,
   viewMode: "cover" | "open" | "full"
 ): string {
-  const prefix = size === "A6" ? "zine-a6" : "zine";
+  const isA6 = size.toUpperCase() === "A6";
+  const safeColor = BUILT_IN_COVER_COLOR_IDS.has(color) ? color : "kuning";
+
+  if (bindingType === "post_bound_binder") {
+    if (viewMode === "open") {
+      return "/images/catalog/binder-post-open.jpg";
+    }
+    const a6Prefix = isA6 ? "a6-" : "";
+    const thickness = pageCount >= 60 ? 60 : 40;
+    return `/images/catalog/binder-post-${a6Prefix}${thickness}-${safeColor}.jpg`;
+  }
+
+  if (bindingType === "ring_binder_6") {
+    if (viewMode === "open") {
+      return "/images/catalog/binder-ring-open.jpg";
+    }
+    const a6Prefix = isA6 ? "a6-" : "";
+    return `/images/catalog/binder-ring-${a6Prefix}40-${safeColor}.jpg`;
+  }
+
+  if (bindingType === "refill_pack") {
+    return isA6
+      ? "/images/catalog/refill-a6-20.jpg"
+      : "/images/catalog/refill-20.jpg";
+  }
+
+  const prefix = isA6 ? "zine-a6" : "zine";
   if (viewMode === "full") {
     return `/images/catalog/${prefix}-cover-full-v5.jpg`;
   }
-  const safeColor = BUILT_IN_COVER_COLOR_IDS.has(color) ? color : "kuning";
   if (viewMode === "open") {
     return `/images/catalog/${prefix}-open-${safeColor}.jpg`;
   }
@@ -146,181 +170,6 @@ function getDimensionShort(product: Product): string {
   if (product.size === "A6") return "10,5×14,8 cm";
   if (product.size === "A5") return "14,8×21 cm";
   return product.size;
-}
-
-/**
- * Visual mockup editorial untuk seri Archival Binder (Post-Bound / 6-Ring)
- * & Refill Pack ketika foto studio (`image_url`) belum diunggah di Admin Panel.
- */
-function BinderCardMockup({
-  bindingType,
-  size,
-  pageCount,
-  coverHex,
-  hardwareColor,
-  isOutOfStock,
-}: {
-  bindingType: BindingType;
-  size: string;
-  pageCount: number;
-  coverHex: string;
-  hardwareColor: HardwareColorId;
-  isOutOfStock: boolean;
-}) {
-  const hardwareMeta = getHardwareColorMeta(hardwareColor);
-  const isA6 = size === "A6";
-
-  if (bindingType === "refill_pack") {
-    return (
-      <div
-        className={`w-full h-full flex items-center justify-center bg-canvas-mint/75 p-6 transition-transform duration-500 ${
-          isOutOfStock ? "grayscale-[45%] opacity-75" : "lg:group-hover:scale-[1.03]"
-        }`}
-      >
-        <div
-          className={`relative ${isA6 ? "w-[138px] h-[184px]" : "w-[158px] h-[210px]"}`}
-        >
-          {/* Back stacked sheets */}
-          <div
-            aria-hidden="true"
-            className="absolute inset-0 translate-x-2.5 translate-y-2 rounded-[6px] bg-canvas border border-hairline shadow-xs"
-          />
-          <div
-            aria-hidden="true"
-            className="absolute inset-0 translate-x-1.5 translate-y-1 rounded-[6px] bg-surface-soft border border-hairline"
-          />
-          {/* Front matte sheet with binder punch holes */}
-          <div className="relative w-full h-full rounded-[6px] bg-canvas border border-ink/25 shadow-[0_12px_26px_rgba(30,77,54,0.12)] flex flex-col justify-between p-4 pl-7">
-            {/* Punch holes on left margin */}
-            <div
-              aria-hidden="true"
-              className="absolute left-2.5 top-5 bottom-5 flex flex-col justify-between items-center"
-            >
-              {[0, 1, 2, 3, 4, 5].map((hole) => (
-                <span
-                  key={hole}
-                  className="w-2 h-2 rounded-full bg-canvas-mint border border-ink/25"
-                />
-              ))}
-            </div>
-
-            <div className="space-y-1">
-              <span className="inline-block rounded-full bg-surface-soft border border-hairline px-2 py-0.5 text-[9px] font-mono font-semibold uppercase tracking-wider text-ink">
-                Refill Pack
-              </span>
-              <p className="font-display text-sm font-bold text-ink leading-tight">
-                {size} · {pageCount} Hal
-              </p>
-              <p className="text-[10px] text-muted leading-snug">
-                Matte 120 gsm · Siap pasang ke Binder
-              </p>
-            </div>
-
-            {/* Subtle editorial photo grid illustration */}
-            <div className="grid grid-cols-2 gap-1.5 my-1">
-              <div className="aspect-[4/3] rounded-[3px] bg-canvas-mint border border-hairline" />
-              <div className="aspect-[4/3] rounded-[3px] bg-surface-soft border border-hairline" />
-              <div className="col-span-2 aspect-[16/7] rounded-[3px] bg-canvas-mint/80 border border-hairline" />
-            </div>
-
-            <div className="flex items-center justify-between text-[9px] font-mono text-muted">
-              <span>TANPA COVER</span>
-              <BrandEmblem className="w-3.5 h-3.5 opacity-80" theme="print" />
-            </div>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  const isPostBound = bindingType === "post_bound_binder";
-
-  return (
-    <div
-      className={`w-full h-full flex items-center justify-center bg-canvas-mint/65 p-6 transition-transform duration-500 ${
-        isOutOfStock ? "grayscale-[45%] opacity-75" : "lg:group-hover:scale-[1.03]"
-      }`}
-    >
-      <div
-        className={`relative ${isA6 ? "w-[144px] h-[192px]" : "w-[166px] h-[218px]"}`}
-      >
-        {/* Hardcover thick page block shadow */}
-        <div
-          aria-hidden="true"
-          className="absolute inset-y-1.5 -right-2 left-3 rounded-r-[6px] bg-canvas border border-ink/20 shadow-sm"
-        />
-        <div
-          aria-hidden="true"
-          className="absolute inset-y-0.5 -right-1 left-2 rounded-r-[7px] bg-surface-soft border border-ink/20"
-        />
-
-        {/* Hardcover front board */}
-        <div
-          className="relative w-full h-full rounded-[6px] border border-ink/30 shadow-[0_14px_28px_rgba(30,77,54,0.16)] flex flex-col justify-between overflow-hidden"
-          style={{ backgroundColor: coverHex }}
-        >
-          {/* Spine hinge & binding hardware */}
-          <div
-            aria-hidden="true"
-            className="absolute inset-y-0 left-0 w-7 bg-ink/[0.07] border-r border-ink/15 flex flex-col justify-between items-center py-6"
-          >
-            {isPostBound ? (
-              <>
-                <span
-                  className="w-3.5 h-3.5 rounded-full border shadow-xs flex items-center justify-center"
-                  style={{
-                    backgroundColor: hardwareMeta.hex,
-                    borderColor: hardwareMeta.ringHex,
-                  }}
-                >
-                  <span className="w-2 h-[1px] bg-canvas/70 rotate-45 block" />
-                </span>
-                <span
-                  className="w-3.5 h-3.5 rounded-full border shadow-xs flex items-center justify-center"
-                  style={{
-                    backgroundColor: hardwareMeta.hex,
-                    borderColor: hardwareMeta.ringHex,
-                  }}
-                >
-                  <span className="w-2 h-[1px] bg-canvas/70 rotate-45 block" />
-                </span>
-              </>
-            ) : (
-              <div className="flex flex-col justify-between h-full py-0.5">
-                {[0, 1, 2, 3, 4, 5].map((ring) => (
-                  <span
-                    key={ring}
-                    className="w-4 h-2 -ml-3 rounded-full border-[1.5px] border-ink/60 bg-canvas/85 shadow-2xs"
-                  />
-                ))}
-              </div>
-            )}
-          </div>
-
-          {/* Front cover typography preview */}
-          <div className="pl-10 pr-4 pt-5 space-y-1.5 text-left">
-            <span className="inline-block text-[9px] font-mono uppercase tracking-[0.14em] text-ink/75">
-              {isPostBound ? "Post-Bound Archival" : "6-Ring Archival"}
-            </span>
-            <p className="font-display text-base font-bold text-ink leading-tight">
-              Archival Album
-            </p>
-            <p className="text-[10px] text-ink/75 leading-snug">
-              Hardcover · {pageCount} Hal · Refillable
-            </p>
-          </div>
-
-          {/* Bottom emblem */}
-          <div className="pl-10 pr-4 pb-4 flex items-center justify-between">
-            <span className="text-[9px] font-mono text-ink/70 uppercase">
-              {size} · 220 gsm
-            </span>
-            <BrandEmblem className="w-4 h-4 opacity-90" theme="print" />
-          </div>
-        </div>
-      </div>
-    </div>
-  );
 }
 
 function CatalogProductCard({
@@ -372,7 +221,7 @@ function CatalogProductCard({
   const isActiveColorOut =
     hasCoverColors && selectedColorObj?.in_stock === false;
   const isCustomColorWithoutStudioAsset =
-    isSaddleStitch &&
+    hasCoverColors &&
     !BUILT_IN_COVER_COLOR_IDS.has(activeColorId) &&
     !selectedColorObj?.image_url?.trim();
 
@@ -415,10 +264,10 @@ function CatalogProductCard({
   const customSrc = colorCustomSrc || productCustomSrc;
   const hasCustomImage = Boolean(customSrc);
   const isLocalCustomSrc = customSrc.startsWith("/");
-  const useBinderMockup = !hasCustomImage && !isSaddleStitch;
   const bookImageSrc = hasCustomImage
     ? customSrc
-    : getCatalogBookImage(
+    : getCatalogProductImage(
+        bindingType,
         product.size,
         product.page_count,
         activeColorId,
@@ -442,16 +291,7 @@ function CatalogProductCard({
     >
       {/* Rounded Studio Visual Stage */}
       <div className="group relative aspect-square w-full overflow-hidden rounded-[16px] bg-surface-soft">
-        {useBinderMockup ? (
-          <BinderCardMockup
-            bindingType={bindingType}
-            size={product.size}
-            pageCount={product.page_count}
-            coverHex={selectedColorObj?.hex || "#D4D49E"}
-            hardwareColor={selectedHardware}
-            isOutOfStock={isOutOfStock}
-          />
-        ) : hasCustomImage && !isLocalCustomSrc ? (
+        {hasCustomImage && !isLocalCustomSrc ? (
           /* eslint-disable-next-line @next/next/no-img-element */
           <img
             src={bookImageSrc}
@@ -466,11 +306,11 @@ function CatalogProductCard({
           <BlurImage
             src={bookImageSrc}
             alt={
-              isSaddleStitch
-                ? viewMode === "full"
+              isRefillPack
+                ? `${product.name} lembar isi matte 120 gsm (${dimensionShort})`
+                : viewMode === "full"
                   ? `${product.name} contoh cover foto penuh (full bleed) (${dimensionShort})`
                   : `${product.name} ${viewMode === "open" ? "tampilan halaman terbuka" : "cover depan"} warna ${selectedColorObj.name} (${dimensionShort})`
-                : product.name
             }
             fill
             sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
@@ -501,28 +341,21 @@ function CatalogProductCard({
           )}
 
           {!isOutOfStock && isBinder && (
-            <>
-              <span className="rounded-full bg-ink text-on-dark px-2.5 py-0.5 text-[10px] font-semibold">
-                Hardcover
-              </span>
-              <span className="rounded-full bg-canvas/95 border border-ink/25 text-ink px-2.5 py-0.5 text-[10px] font-semibold">
-                Refillable
-              </span>
-            </>
+            <span className="rounded-full bg-ink text-on-dark px-2.5 py-0.5 text-[10px] font-semibold">
+              Hardcover · Refillable
+            </span>
           )}
 
           {!isOutOfStock && isRefillPack && (
             <span className="rounded-full bg-primary text-on-primary border border-ink/30 px-2.5 py-0.5 text-[10px] font-semibold">
-              Isi Ulang · Tanpa Cover
+              Isi Ulang
             </span>
           )}
 
           {!isOutOfStock &&
             !isRefillPack &&
-            (isPopular ||
-              (product.badge &&
-                product.badge !== "Hardcover" &&
-                product.badge !== "Refillable")) && (
+            !isBinder &&
+            (isPopular || product.badge) && (
               <span className="rounded-full bg-primary text-on-primary border border-ink/30 px-2.5 py-0.5 text-[11px] font-semibold">
                 {isPopular ? "Populer" : product.badge}
               </span>
@@ -643,20 +476,24 @@ function CatalogProductCard({
         )}
       </div>
 
-      {/* Media Toggle Pill (for Saddle-Stitch Zine) OR Series Pill (for Binder / Refill) */}
-      {isSaddleStitch && isZineLike && !hasCustomImage ? (
-        <div className="flex justify-center mt-3.5 relative z-20">
+      {/* Media Toggle Pill: Zine (Cover / Dibuka / Foto Full), Binder (Cover / Dibuka), Refill (Badge) */}
+      {(isSaddleStitch || isBinder) && isZineLike && !hasCustomImage ? (
+        <div className="flex justify-center mt-3 relative z-20">
           <div
             className="inline-flex items-center rounded-full bg-surface-soft border border-hairline p-0.5 text-xs font-semibold"
             role="tablist"
             aria-label={`Tampilan foto ${product.name}`}
           >
-            {(
-              [
-                { id: "cover", label: "Cover" },
-                { id: "open", label: "Dibuka" },
-                { id: "full", label: "Foto Full" },
-              ] as const
+            {(isSaddleStitch
+              ? ([
+                  { id: "cover", label: "Cover" },
+                  { id: "open", label: "Dibuka" },
+                  { id: "full", label: "Foto Full" },
+                ] as const)
+              : ([
+                  { id: "cover", label: "Cover" },
+                  { id: "open", label: "Dibuka" },
+                ] as const)
             ).map((tab) => {
               const active = viewMode === tab.id;
               return (
@@ -691,20 +528,19 @@ function CatalogProductCard({
           </div>
         </div>
       ) : (
-        <div className="flex justify-center mt-3.5">
+        <div className="flex justify-center mt-3">
           <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-ink bg-surface-soft border border-hairline px-3 py-1 rounded-full">
-            {isPostBound && "Chicago Screw · Baut Buku"}
-            {bindingType === "ring_binder_6" && "Mekanisme 6-Ring Logam"}
-            {isRefillPack && "Halaman Isi Matte 120 gsm"}
-            {isSaddleStitch && getProductCategoryLabel(product.category)}
+            {isRefillPack
+              ? "Tanpa Cover · Siap Pasang"
+              : getProductCategoryLabel(product.category)}
           </span>
         </div>
       )}
 
-      {/* Centered Title, Price, Spec Summary & Swatches */}
-      <div className="pt-3.5 text-center space-y-1.5 flex-1 flex flex-col justify-between">
+      {/* Centered Title, Price & Swatches */}
+      <div className="pt-3 text-center space-y-1.5 flex-1 flex flex-col justify-between">
         <div className="space-y-1.5">
-          <h3 className="font-display text-[20px] font-bold text-ink leading-snug">
+          <h3 className="font-display text-[18px] sm:text-[19px] font-bold text-ink leading-snug">
             {isOutOfStock || isActiveColorOut ? (
               <button
                 type="button"
@@ -733,16 +569,9 @@ function CatalogProductCard({
             )}
           </h3>
 
-          <p className="text-[17px] text-ink font-semibold">
+          <p className="text-[16px] text-ink font-semibold">
             {formatIDR(product.price_idr)}
           </p>
-
-          {/* Ringkasan keunggulan singkat khusus seri Binder & Refill */}
-          {(isBinder || isRefillPack) && (
-            <p className="text-[11px] text-muted leading-relaxed px-1">
-              {bindingMeta.specSummary}
-            </p>
-          )}
 
           {/* Interactive Cover Color Swatches */}
           {hasCoverColors && productColors.length > 0 && (
@@ -806,11 +635,11 @@ function CatalogProductCard({
             </div>
           )}
 
-          {/* Hardware (Chicago Screw) Swatches khusus Post-Bound Binder */}
+          {/* Compact Hardware Swatches khusus Post-Bound Binder */}
           {isPostBound && (
             <div className="pt-1 flex items-center justify-center gap-2">
-              <span className="text-[10px] font-semibold text-muted">
-                Baut:
+              <span className="text-[10px] font-medium text-muted">
+                Baut {selectedHardwareMeta.shortName}:
               </span>
               <div
                 className="inline-flex items-center gap-1.5"
@@ -828,21 +657,16 @@ function CatalogProductCard({
                       onClick={() => setSelectedHardware(hw.id)}
                       title={`Baut ${hw.name}`}
                       aria-label={`Baut ${hw.name}`}
-                      className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold border transition-colors cursor-pointer ${
+                      className={`w-3.5 h-3.5 rounded-full border transition-transform cursor-pointer ${
                         active
-                          ? "bg-canvas-mint border-ink text-ink"
-                          : "bg-surface-soft border-hairline text-muted hover:border-ink/40"
+                          ? "ring-2 ring-ink ring-offset-1 ring-offset-canvas scale-110"
+                          : "opacity-75 hover:opacity-100 hover:scale-105"
                       }`}
-                    >
-                      <span
-                        className="w-2.5 h-2.5 rounded-full border shrink-0"
-                        style={{
-                          backgroundColor: hw.hex,
-                          borderColor: hw.ringHex,
-                        }}
-                      />
-                      <span>{hw.shortName}</span>
-                    </button>
+                      style={{
+                        backgroundColor: hw.hex,
+                        borderColor: hw.ringHex,
+                      }}
+                    />
                   );
                 })}
               </div>
@@ -1047,24 +871,24 @@ export function CatalogSection({
   };
 
   return (
-    <section id="katalog" className="bg-canvas py-20 sm:py-24 scroll-mt-20">
+    <section id="katalog" className="bg-canvas py-16 sm:py-20 scroll-mt-20">
       <div className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8">
         {/* Section Heading */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
-          <div className="space-y-2">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
+          <div className="space-y-1.5">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-canvas-mint border border-ink/15 px-3 py-1 text-xs font-semibold text-ink">
-              Katalog Produk · 2 Seri Utama
+              Katalog Produk
             </span>
-            <h2 className="font-display text-[36px] sm:text-[48px] font-bold text-ink leading-[1.12]">
+            <h2 className="font-display text-[32px] sm:text-[44px] font-bold text-ink leading-[1.12]">
               {title}
             </h2>
-            <p className="text-sm sm:text-base font-light text-muted max-w-2xl">
+            <p className="text-sm font-light text-muted max-w-xl">
               {subtitle}
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-4 shrink-0">
+          <div className="flex flex-wrap items-center gap-3 shrink-0">
             <p className="text-xs font-medium text-muted">
-              Gratis ongkir · Pre-Order 2–3 hari kerja
+              Gratis ongkir · PO 2–3 hari kerja
             </p>
             {showAllLink && (
               <Link
@@ -1079,7 +903,7 @@ export function CatalogSection({
         </div>
 
         {/* Responsive Tab Switcher / Segmented Control & Search */}
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-6">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-7">
           <div
             role="tablist"
             aria-label="Filter seri katalog Kalapaper"
@@ -1143,99 +967,47 @@ export function CatalogSection({
           )}
         </div>
 
-        {/* Contextual Series Info Strip */}
-        <div className="mb-8 rounded-[18px] bg-surface-soft border border-hairline px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          {selectedSeries === "stitch_zine" && (
-            <div className="flex items-start sm:items-center gap-2.5 text-xs text-ink">
-              <Sparkles className="w-4 h-4 text-ink shrink-0 mt-0.5 sm:mt-0" />
-              <p className="leading-relaxed">
-                <strong>Seri Stitch Zine (Jilid Jahit Benang)</strong> — Buku
-                saku ringkas 24/32 halaman, softcover Concorde/Linen 220 gsm,
-                sekali jadi untuk perjalanan singkat atau kado personal.
-              </p>
-            </div>
-          )}
-
-          {selectedSeries === "binder" && (
-            <>
-              <div className="flex items-start sm:items-center gap-2.5 text-xs text-ink">
-                <Sparkles className="w-4 h-4 text-ink shrink-0 mt-0.5 sm:mt-0" />
+        {/* Compact Contextual Info Strip (only shown on Binder / Refill tab for cross-navigation) */}
+        {(selectedSeries === "binder" || selectedSeries === "refill_pack") && (
+          <div className="mb-6 rounded-[14px] bg-surface-soft border border-hairline px-4 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-ink">
+            {selectedSeries === "binder" ? (
+              <>
                 <p className="leading-relaxed">
-                  <strong>Seri Archival Binder (Post-Bound &amp; 6-Ring)</strong>{" "}
-                  — Kapasitas besar 40–60 halaman, <strong>hardcover</strong>{" "}
-                  Concorde/Linen 220 gsm, bebas <em>paper creep</em>, buka rata,
-                  dan <strong>refillable</strong>.
+                  <strong>Archival Binder</strong> — Sampul keras (hardcover) yang bisa tambah &amp;
+                  susun ulang halaman kapan saja.
                 </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => {
-                  setOverrideSeries("refill_pack");
-                  setActiveSlide(0);
-                }}
-                className="inline-flex items-center gap-1.5 rounded-full bg-canvas border border-ink/25 hover:border-ink px-3.5 py-1.5 text-[11px] font-semibold text-ink transition-colors shrink-0 cursor-pointer self-start sm:self-auto"
-              >
-                <RefreshCw className="w-3 h-3" />
-                <span>Sudah punya Binder? Pesan Refill Pack</span>
-              </button>
-            </>
-          )}
-
-          {selectedSeries === "refill_pack" && (
-            <>
-              <div className="flex items-start sm:items-center gap-2.5 text-xs text-ink">
-                <RefreshCw className="w-4 h-4 text-ink shrink-0 mt-0.5 sm:mt-0" />
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOverrideSeries("refill_pack");
+                    setActiveSlide(0);
+                  }}
+                  className="inline-flex items-center gap-1.5 font-semibold text-ink hover:underline underline-offset-4 shrink-0 cursor-pointer self-start sm:self-auto"
+                >
+                  <RefreshCw className="w-3 h-3" />
+                  <span>Pesan Refill Pack →</span>
+                </button>
+              </>
+            ) : (
+              <>
                 <p className="leading-relaxed">
-                  <strong>Refill Pack (Khusus Pengguna Binder)</strong> — Cetak
-                  20 halaman foto tambahan tanpa cover pada kertas foto matte
-                  dua sisi 120 gsm. Sudah dilubangi siap pasang untuk A6 maupun
-                  A5.
+                  <strong>Refill Pack</strong> — Halaman isi tambahan tanpa cover, siap pasang ke
+                  Binder A6 atau A5.
                 </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => {
-                  setOverrideSeries("binder");
-                  setActiveSlide(0);
-                }}
-                className="inline-flex items-center gap-1.5 rounded-full bg-canvas border border-ink/25 hover:border-ink px-3.5 py-1.5 text-[11px] font-semibold text-ink transition-colors shrink-0 cursor-pointer self-start sm:self-auto"
-              >
-                <span>Belum punya Binder? Lihat Seri Binder</span>
-                <ArrowRight className="w-3 h-3" />
-              </button>
-            </>
-          )}
-
-          {selectedSeries === "all" && (
-            <>
-              <div className="flex items-start sm:items-center gap-2.5 text-xs text-ink">
-                <BookOpen className="w-4 h-4 text-ink shrink-0 mt-0.5 sm:mt-0" />
-                <p className="leading-relaxed">
-                  {canLimitAllTab && !isAllExpanded ? (
-                    <>
-                      Menampilkan <strong>{displayedProducts.length} produk unggulan</strong>{" "}
-                      perwakilan tiap lini (Stitch Zine, Post-Bound, 6-Ring &amp; Refill). Klik
-                      tab seri di atas untuk melihat semua ukuran &amp; halaman.
-                    </>
-                  ) : (
-                    <>
-                      Pilih <strong>Stitch Zine</strong> (24/32 Hal, jahit benang) untuk format
-                      ringkas, atau <strong>Archival Binder</strong> (40–60 Hal, hardcover) yang
-                      bisa ditambah halaman kapan saja dengan <strong>Refill Pack</strong>.
-                    </>
-                  )}
-                </p>
-              </div>
-              <a
-                href="#perbandingan-seri"
-                className="inline-flex items-center gap-1 text-[11px] font-semibold text-ink hover:underline underline-offset-4 shrink-0 self-start sm:self-auto"
-              >
-                <span>Bandingkan Seri</span>
-                <ArrowRight className="w-3 h-3" />
-              </a>
-            </>
-          )}
-        </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOverrideSeries("binder");
+                    setActiveSlide(0);
+                  }}
+                  className="inline-flex items-center gap-1.5 font-semibold text-ink hover:underline underline-offset-4 shrink-0 cursor-pointer self-start sm:self-auto"
+                >
+                  <span>Lihat Seri Binder →</span>
+                </button>
+              </>
+            )}
+          </div>
+        )}
 
         {/* Mobile Horizontal Snap-Slider / Tablet 2x2 / Desktop 4-Column Grid */}
         {displayedProducts.length === 0 ? (
