@@ -21,6 +21,7 @@ import { HashScrollHandler } from "@/components/HashScrollHandler";
 import { AnchorLink } from "@/components/AnchorLink";
 import { FaqAccordion } from "@/components/FaqAccordion";
 import { HomeScrollAnimations } from "@/components/motion/HomeScrollAnimations";
+import { HeroRotatingText } from "@/components/motion/HeroRotatingText";
 import { MascotFigure } from "@/components/motion/MascotFigure";
 import { getActiveProducts } from "@/lib/products";
 import { getSiteUrl } from "@/lib/site";
@@ -149,17 +150,26 @@ export default async function HomePage() {
                   className="inline-flex items-center gap-2 rounded-full bg-canvas border border-ink px-3.5 py-1.5 text-xs font-semibold text-ink"
                 >
                   <span className="w-2 h-2 rounded-full bg-primary shrink-0" aria-hidden="true" />
-                  <span>Custom Photo Zine · Gratis Ongkir Se-Indonesia</span>
+                  <span>Photo Zine &amp; Archival Binder · Gratis Ongkir Se-Indonesia</span>
                 </div>
 
                 <h1
                   data-gsap-hero
-                  className="font-display text-[36px] sm:text-[54px] lg:text-[64px] font-bold text-ink leading-[1.06] tracking-[-0.02em] pt-2 sm:pt-3"
+                  className="font-display text-[32px] sm:text-[50px] lg:text-[54px] xl:text-[62px] font-bold text-ink leading-[1.06] tracking-[-0.02em] pt-2 sm:pt-3"
                 >
-                  <span className="block">Buku saku foto,</span>
-                  <span className="inline-flex items-end gap-2 sm:gap-3 border-b-[5px] sm:border-b-[6px] border-primary pb-1 max-w-full">
-                    <span className="whitespace-nowrap">dijahit tangan.</span>
-                    <span className="relative inline-block w-[82px] sm:w-[116px] lg:w-[124px] xl:w-[144px] h-[34px] sm:h-[48px] lg:h-[56px] shrink-0">
+                  <span className="inline-flex items-end gap-3 sm:gap-4 border-b-[5px] sm:border-b-[6px] border-primary pb-1 max-w-full">
+                    <span className="flex flex-col min-w-0">
+                      <span>Zine &amp; album foto,</span>
+                      <HeroRotatingText
+                        words={[
+                          "dijahit tangan.",
+                          "jilid baut buku.",
+                          "jilid 6-ring.",
+                          "bisa isi ulang.",
+                        ]}
+                      />
+                    </span>
+                    <span className="w-[74px] sm:w-[106px] lg:w-[112px] xl:w-[130px] shrink-0 -mb-[11px] sm:-mb-[15px] lg:-mb-[15px] xl:-mb-[17px] z-10">
                       <MascotFigure
                         src="/images/mascot/mascot-hero-peek.png"
                         alt="Maskot Kalapaper mengintip ceria di samping judul"
@@ -167,8 +177,7 @@ export default async function HomePage() {
                         height={720}
                         variant="peek"
                         priority
-                        sizes="(max-width: 640px) 82px, (max-width: 1024px) 116px, 144px"
-                        className="absolute bottom-0 left-0 w-full -mb-[11px] sm:-mb-[15px] lg:-mb-[16px] xl:-mb-[18px] z-10"
+                        sizes="(max-width: 640px) 74px, (max-width: 1024px) 106px, 130px"
                       />
                     </span>
                   </span>
@@ -178,9 +187,9 @@ export default async function HomePage() {
                   data-gsap-hero
                   className="font-sans text-[17px] sm:text-[18px] font-light text-ink/80 leading-[1.6] max-w-xl"
                 >
-                  Cetak 20–36 foto pilihanmu ke dalam buku saku 24 atau 32 halaman. Cover kertas
-                  bertekstur Concorde/Linen 220 gsm, isi kertas foto matte dua sisi 120 gsm, dan
-                  dijilid jahit benang manual.
+                  Cetak 20–72 foto pilihanmu menjadi Stitch Zine jahit benang (24–32 hal) atau
+                  Archival Binder hardcover yang refillable (40–60 hal). Cover Concorde/Linen
+                  220 gsm &amp; isi matte dua sisi 120 gsm.
                 </p>
 
                 {/* Primary Turmeric CTA Pill + Secondary Pine Outline Pill */}
