@@ -1,0 +1,20 @@
+name: Supabase Keep-Alive
+
+on:
+  schedule:
+    # Berjalan otomatis setiap 3 hari sekali pukul 03:00 UTC (10:00 WIB)
+    # untuk mencegah project Supabase Free Tier masuk mode pause/sleep (batas 7 hari).
+    - cron: "0 3 */3 * *"
+  workflow_dispatch:
+
+jobs:
+  ping-health:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping Kalapaper Health Endpoint
+        env:
+          TARGET_URL: ${{ vars.SITE_URL || 'https://kalapaper.id' }}
+        run: |
+          echo "Pinging ${TARGET_URL}/api/health ..."
+          curl --fail --silent --show-error --max-time 20 "${TARGET_URL}/api/health"
+          echo ""
