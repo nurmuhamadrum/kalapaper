@@ -3,8 +3,15 @@
 import React, { useState } from "react";
 import { ImagePlus } from "lucide-react";
 import { BrandLogo } from "@/components/BrandLogo";
-import { getPhotoFilterCss, type StudioPhoto } from "@/lib/studio/imposition";
+import { getHardwareColorMeta, normalizeBindingType } from "@/lib/catalog";
+import {
+  getPhotoFilterCss,
+  isLooseLeafBinding,
+  type StudioPhoto,
+} from "@/lib/studio/imposition";
 import type {
+  BindingType,
+  HardwareColorId,
   LayoutThemeId,
   PageLayoutConfig,
   PhotoFitMode,
@@ -19,8 +26,11 @@ interface ZinePageRendererProps {
   photoMap: Record<string, StudioPhoto>;
   side: "left" | "right";
   mode: "editor" | "print" | "thumb";
+  bindingType?: BindingType | string | null;
+  hardwareColor?: HardwareColorId | null;
   showGlobalPageNumbers?: boolean;
   showSafetyGuides?: boolean;
+  showPrintPunchMarks?: boolean;
   isPageSelected?: boolean;
   selectedSlotIndex?: number | null;
   onSelectPage?: () => void;
@@ -98,8 +108,11 @@ export function ZinePageRenderer({
   photoMap,
   side,
   mode,
+  bindingType,
+  hardwareColor,
   showGlobalPageNumbers = true,
   showSafetyGuides = false,
+  showPrintPunchMarks = false,
   isPageSelected = false,
   selectedSlotIndex = null,
   onSelectPage,
@@ -112,6 +125,11 @@ export function ZinePageRenderer({
   const isThumb = mode === "thumb";
   const isInteractive = mode === "editor";
   const compactScale = size === "A6";
+  const normalizedBinding = normalizeBindingType(bindingType);
+  const isLooseLeaf = isLooseLeafBinding(normalizedBinding);
+  const isPostBound = normalizedBinding === "post_bound_binder";
+  const isRingBinder = normalizedBinding === "ring_binder_6";
+  const hardwareMeta = getHardwareColorMeta(hardwareColor);
 
   const isFilmThemeInnerPage =
     theme === "film_strip" &&
@@ -120,7 +138,7 @@ export function ZinePageRenderer({
       page.template === "two_stack" ||
       page.template === "two_grid");
 
-  // Gutter padding: sedikit lebih lega di sisi lipatan tengah (kanan untuk hal kiri, kiri untuk hal kanan)
+  // Gutter padding: Saddle-Stitch 7.5%, sedangkan Binder & Refill Pack 13% untuk zona aman lubang baut/ring
   const isFullEdgeTemplate =
     page.template === "full_bleed" ||
     page.template === "film_strip" ||
@@ -128,11 +146,12 @@ export function ZinePageRenderer({
     page.template === "panorama_right" ||
     isFilmThemeInnerPage;
 
+  const innerBindingPadding = isLooseLeaf ? "13%" : "7.5%";
   const marginXStyle: React.CSSProperties = isFullEdgeTemplate
     ? {}
     : {
-        paddingLeft: side === "right" ? "7.5%" : "6%",
-        paddingRight: side === "left" ? "7.5%" : "6%",
+        paddingLeft: side === "right" ? innerBindingPadding : "6%",
+        paddingRight: side === "left" ? innerBindingPadding : "6%",
         paddingTop: "6.5%",
         paddingBottom: "7%",
       };
@@ -1008,15 +1027,114 @@ export function ZinePageRenderer({
       {renderBody()}
       {renderPageNumber()}
 
-      {/* Garis bantu margin aman lipatan & potong hanya saat di editor */}
+      {/* Garis bantu margin aman & zona lubang jilid di editor */}
       {isInteractive && showSafetyGuides && (
+        <>
+          <div
+            className={`pointer-events-none absolute top-[5.5%] bottom-[5.5%] border border-dashed ${
+              side === "left"
+                ? isLooseLeaf
+                  ? "left-[5.5%] right-[12%] border-pine/20 border-r-turmeric/75"
+                  : "inset-x-[5.5%] border-pine/20 border-r-turmeric/50"
+                : isLooseLeaf
+                  ? "left-[12%] right-[5.5%] border-pine/20 border-l-turmeric/75"
+                  : "inset-x-[5.5%] border-pine/20 border-l-turmeric/50"
+            }`}
+          />
+
+          {isLooseLeaf && (
+            <div
+              className={`pointer-events-none absolute top-0 bottom-0 w-[11%] bg-ink/[0.04] flex flex-col items-center justify-between py-[16%] z-10 ${
+                side === "left"
+                  ? "right-0 border-l border-dashed border-ink/25"
+                  : "left-0 border-r border-dashed border-ink/25"
+              }`}
+              aria-hidden="true"
+            >
+              {isPostBound ? (
+                <>
+                  <span
+                    className="w-2.5 h-2.5 rounded-full border shadow-2xs"
+                    style={{
+                      backgroundColor: hardwareMeta.hex,
+                      borderColor: hardwareMeta.ringHex,
+                    }}
+                  />
+                  <span
+                    className="w-2.5 h-2.5 rounded-full border shadow-2xs"
+                    style={{
+                      backgroundColor: hardwareMeta.hex,
+                      borderColor: hardwareMeta.ringHex,
+                    }}
+                  />
+                </>
+              ) : (
+                <div className="flex flex-col justify-between h-full items-center">
+                  <div className="flex flex-col gap-2.5">
+                    {[0, 1, 2].map((h) => (
+                      <span
+                        key={h}
+                        className={`w-2 h-2 rounded-full border ${
+                          isRingBinder
+                            ? "bg-canvas border-ink/65"
+                            : "bg-canvas/70 border-ink/35"
+                        }`}
+                      />
+                    ))}
+                  </div>
+                  <div className="flex flex-col gap-2.5">
+                    {[3, 4, 5].map((h) => (
+                      <span
+                        key={h}
+                        className={`w-2 h-2 rounded-full border ${
+                          isRingBinder
+                            ? "bg-canvas border-ink/65"
+                            : "bg-canvas/70 border-ink/35"
+                        }`}
+                      />
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+        </>
+      )}
+
+      {/* Tanda titik pelubangan halus saat mode cetak untuk Binder (Post-Bound 2 lubang / 6-Ring) */}
+      {isPrint && isLooseLeaf && showPrintPunchMarks && (isPostBound || isRingBinder) && (
         <div
-          className={`pointer-events-none absolute inset-[5.5%] border border-dashed ${
-            side === "left"
-              ? "border-pine/20 border-r-turmeric/50"
-              : "border-pine/20 border-l-turmeric/50"
+          className={`pointer-events-none absolute top-0 bottom-0 w-[8mm] flex flex-col items-center justify-between py-[16%] z-20 ${
+            side === "left" ? "right-0" : "left-0"
           }`}
-        />
+          aria-hidden="true"
+        >
+          {isPostBound ? (
+            <>
+              <span className="w-[1.2mm] h-[1.2mm] rounded-full border border-[#1E4D36]/45" />
+              <span className="w-[1.2mm] h-[1.2mm] rounded-full border border-[#1E4D36]/45" />
+            </>
+          ) : (
+            <div className="flex flex-col justify-between h-full items-center">
+              <div className="flex flex-col gap-[16mm]">
+                {[0, 1, 2].map((h) => (
+                  <span
+                    key={h}
+                    className="w-[1.1mm] h-[1.1mm] rounded-full border border-[#1E4D36]/45"
+                  />
+                ))}
+              </div>
+              <div className="flex flex-col gap-[16mm]">
+                {[3, 4, 5].map((h) => (
+                  <span
+                    key={h}
+                    className="w-[1.1mm] h-[1.1mm] rounded-full border border-[#1E4D36]/45"
+                  />
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
       )}
     </div>
   );
