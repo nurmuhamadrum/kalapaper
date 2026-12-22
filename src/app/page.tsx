@@ -1,4 +1,4 @@
-import React from "react";
+import React, { Suspense } from "react";
 import {
   ArrowRight,
   BookOpen,
@@ -12,6 +12,7 @@ import {
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { CatalogSection } from "@/components/CatalogSection";
+import { SeriesComparisonSection } from "@/components/SeriesComparisonSection";
 import { HeroProcessVideo } from "@/components/HeroProcessVideo";
 import { MarketplaceLinks } from "@/components/MarketplaceLinks";
 import { NavButton } from "@/components/NavButton";
@@ -301,7 +302,22 @@ export default async function HomePage() {
         {/* ================================================================
             SECTION: KATALOG PRODUK (WHITE BAND)
            ================================================================ */}
-        <CatalogSection products={products} />
+        <Suspense
+          fallback={
+            <section id="katalog" className="bg-canvas py-20 sm:py-24">
+              <div className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 text-sm text-muted">
+                Memuat katalog produk Kalapaper...
+              </div>
+            </section>
+          }
+        >
+          <CatalogSection products={products} />
+        </Suspense>
+
+        {/* ================================================================
+            SECTION: PERBANDINGAN SERI (STITCH ZINE VS ARCHIVAL BINDER)
+           ================================================================ */}
+        <SeriesComparisonSection />
 
         {/* ================================================================
             SECTION: ALUR PEMESANAN — Warm Ivory Paper Feature Band (#F1ECE1)

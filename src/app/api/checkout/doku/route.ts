@@ -1,9 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import {
+  DEFAULT_PRODUCTS,
   LAYOUT_THEMES,
   VARIANT_PRICING,
+  findCatalogVariantProduct,
+  getBindingTypeMeta,
   getCoverColorMeta,
+  getHardwareColorMeta,
   isProductEffectivelyOutOfStock,
+  normalizeBindingType,
   resolveProductColors,
   resolveProductKind,
 } from "@/lib/catalog";
@@ -17,19 +22,24 @@ import {
   isSupabaseServerConfigured,
 } from "@/lib/supabase/server";
 import type {
+  BindingType,
   CoverColorId,
   CoverImageStyle,
+  HardwareColorId,
   LayoutThemeId,
   PageCount,
   PhotoSource,
   PrintColorMode,
   ProductColorOption,
+  ZinePageCount,
   ZineSize,
 } from "@/types/database";
 
 interface CheckoutRequestBody {
   productId?: string;
   productSlug?: string;
+  bindingType?: BindingType | string;
+  hardwareColor?: HardwareColorId | string | null;
   size: ZineSize | string;
   pageCount: PageCount | number;
   coverColor: CoverColorId;
@@ -71,36 +81,81 @@ export async function POST(request: NextRequest) {
       size: string;
       page_count: number;
       price_idr: number;
+      binding_type?: string;
       product_kind?: "custom_photo_zine" | "custom_cover_only" | "standard_goods";
       is_out_of_stock?: boolean;
       available_colors?: ProductColorOption[] | null;
+      fromFallbackCatalog?: boolean;
     };
 
     const resolveCatalogProduct = async (): Promise<MatchedCatalogProduct | null> => {
-      if (!supabaseAdmin || (!body.productId && !body.productSlug)) {
-        return null;
+      if (supabaseAdmin && (body.productId || body.productSlug)) {
+        const isDefaultId =
+          typeof body.productId === "string" && body.productId.startsWith("default-");
+        let query = supabaseAdmin.from("products").select("*").eq("is_active", true);
+        if (body.productId && !isDefaultId) {
+          query = query.eq("id", body.productId);
+        } else if (body.productSlug) {
+          query = query.eq("slug", body.productSlug);
+        }
+        if ((body.productId && !isDefaultId) || body.productSlug) {
+          const { data: prodRow } = await query.maybeSingle();
+          if (prodRow) {
+            return prodRow as MatchedCatalogProduct;
+          }
+        }
       }
-      let query = supabaseAdmin.from("products").select("*").eq("is_active", true);
-      if (body.productId) {
-        query = query.eq("id", body.productId);
-      } else if (body.productSlug) {
-        query = query.eq("slug", body.productSlug);
+
+      // Fallback ke katalog default (termasuk varian Binder & Refill Pack bila belum di-seed ke DB)
+      if (body.productSlug) {
+        const bySlug = DEFAULT_PRODUCTS.find((p) => p.slug === body.productSlug);
+        if (bySlug) {
+          return { ...bySlug, fromFallbackCatalog: true };
+        }
       }
-      const { data: prodRow } = await query.maybeSingle();
-      return (prodRow as MatchedCatalogProduct | null) ?? null;
+      if (body.bindingType && body.size && body.pageCount) {
+        const bySpec = findCatalogVariantProduct(
+          DEFAULT_PRODUCTS,
+          normalizeBindingType(body.bindingType),
+          String(body.size).toUpperCase() === "A6" ? "A6" : "A5",
+          Number(body.pageCount)
+        );
+        if (bySpec) {
+          return { ...bySpec, fromFallbackCatalog: true };
+        }
+      }
+
+      return null;
     };
 
     const matchedCatalogProduct = await resolveCatalogProduct();
 
     const resolvedKind = resolveProductKind(matchedCatalogProduct);
+    const bindingType: BindingType = matchedCatalogProduct?.binding_type
+      ? normalizeBindingType(matchedCatalogProduct.binding_type)
+      : normalizeBindingType(body.bindingType);
+    const bindingMeta = getBindingTypeMeta(bindingType);
+    const isPostBound = bindingType === "post_bound_binder";
+    const isRefillPack = bindingType === "refill_pack";
+
+    const rawHardware = String(body.hardwareColor ?? "").trim().toLowerCase();
+    const hardwareColor: HardwareColorId | null = isPostBound
+      ? rawHardware === "silver" || rawHardware === "matte_black"
+        ? rawHardware
+        : "brass"
+      : null;
+    const hardwareMeta = hardwareColor ? getHardwareColorMeta(hardwareColor) : null;
+
     const size = String(matchedCatalogProduct?.size ?? body.size ?? "").trim();
     const pageCount = Number(matchedCatalogProduct?.page_count ?? body.pageCount);
-    const variantKey = `${size}-${pageCount}` as keyof typeof VARIANT_PRICING;
-    const variant = VARIANT_PRICING[variantKey];
+    const zineVariantKey =
+      `${size}-${pageCount}` as `${ZineSize}-${ZinePageCount}`;
+    const variant =
+      bindingType === "saddle_stitch" ? VARIANT_PRICING[zineVariantKey] : undefined;
 
     if (!matchedCatalogProduct && (!size || !variant)) {
       return NextResponse.json(
-        { error: "Pilihan ukuran atau jumlah halaman tidak valid." },
+        { error: "Pilihan seri, ukuran, atau jumlah halaman tidak valid." },
         { status: 400 }
       );
     }
@@ -113,8 +168,10 @@ export async function POST(request: NextRequest) {
     }
 
     const productColors = resolveProductColors(matchedCatalogProduct);
-    const coverColor = String(body.coverColor ?? productColors[0]?.id ?? "kuning").trim();
-    if (resolvedKind !== "standard_goods") {
+    const coverColor = isRefillPack
+      ? "tanpa_cover"
+      : String(body.coverColor ?? productColors[0]?.id ?? "kuning").trim();
+    if (resolvedKind !== "standard_goods" && !isRefillPack) {
       const matchedColor = productColors.find((c) => c.id === coverColor);
       if (!matchedColor) {
         return NextResponse.json(
@@ -142,7 +199,11 @@ export async function POST(request: NextRequest) {
     }
 
     const rawCoverTitle = body.coverTitle?.trim() || "";
-    if (resolvedKind !== "standard_goods" && rawCoverTitle.length < 2) {
+    if (
+      resolvedKind !== "standard_goods" &&
+      !isRefillPack &&
+      rawCoverTitle.length < 2
+    ) {
       return NextResponse.json(
         { error: "Judul cover depan wajib diisi (minimal 2 karakter)." },
         { status: 400 }
@@ -237,22 +298,27 @@ export async function POST(request: NextRequest) {
 
     // 1. Simpan pesanan ke Supabase dengan status pending_payment
     if (supabaseAdmin) {
-      const matchedProduct =
-        matchedCatalogProduct ??
-        (
-          await supabaseAdmin
-            .from("products")
-            .select("id, name, price_idr")
-            .eq("size", size)
-            .eq("page_count", pageCount)
-            .eq("is_active", true)
-            .maybeSingle()
-        ).data;
+      const dbMatchedProduct =
+        matchedCatalogProduct && !matchedCatalogProduct.fromFallbackCatalog
+          ? matchedCatalogProduct
+          : (
+              await supabaseAdmin
+                .from("products")
+                .select("id, name, price_idr")
+                .eq("size", size)
+                .eq("page_count", pageCount)
+                .eq("is_active", true)
+                .maybeSingle()
+            ).data;
 
-      const resolvedUnitPrice = matchedProduct?.price_idr ?? unitPrice;
+      const resolvedUnitPrice =
+        matchedCatalogProduct?.price_idr ?? dbMatchedProduct?.price_idr ?? unitPrice;
       const resolvedTotal = resolvedUnitPrice * quantity;
       const resolvedProductName =
-        matchedProduct?.name ?? variant?.name ?? `Produk ${size}`;
+        matchedCatalogProduct?.name ??
+        dbMatchedProduct?.name ??
+        variant?.name ??
+        `Produk ${size}`;
 
       const { data: createdOrder, error: orderError } = await supabaseAdmin
         .from("orders")
@@ -286,21 +352,22 @@ export async function POST(request: NextRequest) {
       const printColorMode: PrintColorMode =
         body.printColorMode === "bw" ? "bw" : "color";
       const coverImageStyle: CoverImageStyle =
-        body.coverImageStyle === "full" || body.coverImageStyle === "framed"
+        !isRefillPack &&
+        (body.coverImageStyle === "full" || body.coverImageStyle === "framed")
           ? body.coverImageStyle
           : "none";
       const baseCustomerNotes = body.customerNotes?.trim() || null;
 
       const baseItemPayload = {
         order_id: createdOrder.id,
-        product_id: matchedProduct?.id ?? null,
+        product_id: dbMatchedProduct?.id ?? null,
         product_name: resolvedProductName,
         size,
         page_count: pageCount,
         cover_color: coverColor,
         layout_theme: layoutTheme,
         cover_title: coverTitle,
-        colophon_text: body.colophonText?.trim() || null,
+        colophon_text: isRefillPack ? null : body.colophonText?.trim() || null,
         photo_source: photoSource,
         photo_urls: photoUrls,
         gdrive_link: gdriveLink,
@@ -312,6 +379,8 @@ export async function POST(request: NextRequest) {
 
       const { error: itemError } = await supabaseAdmin.from("order_items").insert({
         ...baseItemPayload,
+        binding_type: bindingType,
+        hardware_color: hardwareColor,
         print_color_mode: printColorMode,
         cover_image_style: coverImageStyle,
       });
@@ -321,10 +390,18 @@ export async function POST(request: NextRequest) {
       if (finalItemError) {
         const missingOptionalCol =
           finalItemError.code === "42703" ||
-          /print_color_mode|cover_image_style/i.test(finalItemError.message);
+          /binding_type|hardware_color|print_color_mode|cover_image_style/i.test(
+            finalItemError.message
+          );
 
         if (missingOptionalCol) {
           const tags: string[] = [];
+          if (bindingType !== "saddle_stitch") {
+            tags.push(`[Jilid: ${bindingMeta.shortLabel}]`);
+          }
+          if (hardwareMeta) {
+            tags.push(`[Baut: ${hardwareMeta.name}]`);
+          }
           if (printColorMode === "bw") tags.push("[Cetak Hitam Putih / B&W]");
           if (coverImageStyle === "full") tags.push("[Cover Foto Full]");
           if (coverImageStyle === "framed") tags.push("[Cover Foto Berbingkai]");
@@ -333,12 +410,26 @@ export async function POST(request: NextRequest) {
               ? `${tags.join(" ")}${baseCustomerNotes ? ` ${baseCustomerNotes}` : ""}`
               : baseCustomerNotes;
 
+          // Coba simpan print_color_mode & cover_image_style jika hanya binding_type/hardware_color yang belum dimigrasi
+          const onlyBindingMissing =
+            /binding_type|hardware_color/i.test(finalItemError.message) &&
+            !/print_color_mode|cover_image_style/i.test(finalItemError.message);
+
           const { error: retryError } = await supabaseAdmin
             .from("order_items")
-            .insert({
-              ...baseItemPayload,
-              customer_notes: fallbackNotes,
-            });
+            .insert(
+              onlyBindingMissing
+                ? {
+                    ...baseItemPayload,
+                    print_color_mode: printColorMode,
+                    cover_image_style: coverImageStyle,
+                    customer_notes: fallbackNotes,
+                  }
+                : {
+                    ...baseItemPayload,
+                    customer_notes: fallbackNotes,
+                  }
+            );
           finalItemError = retryError;
         }
       }
@@ -357,14 +448,18 @@ export async function POST(request: NextRequest) {
         );
       }
 
+      const dokuItemName =
+        resolvedKind === "standard_goods" || isRefillPack
+          ? resolvedProductName
+          : hardwareMeta
+            ? `${resolvedProductName} - ${coverColorMeta.name} (${hardwareMeta.shortName})`
+            : `${resolvedProductName} - ${coverColorMeta.name}`;
+
       // 2. Buat sesi pembayaran DOKU Checkout
       const dokuPayload = buildDokuCheckoutPayload({
         orderCode,
         productSlug: matchedCatalogProduct?.slug || `KLP-${size}-${pageCount}`,
-        productName:
-          resolvedKind === "standard_goods"
-            ? resolvedProductName
-            : `${resolvedProductName} - ${coverColorMeta.name}`,
+        productName: dokuItemName,
         quantity,
         unitPrice: resolvedUnitPrice,
         totalAmount: resolvedTotal,
@@ -409,13 +504,16 @@ export async function POST(request: NextRequest) {
     // Mode Preview Lokal (ketika Supabase belum dikonfigurasi di .env.local)
     const fallbackProductName =
       matchedCatalogProduct?.name ?? variant?.name ?? `Produk ${size}`;
+    const previewDokuItemName =
+      resolvedKind === "standard_goods" || isRefillPack
+        ? fallbackProductName
+        : hardwareMeta
+          ? `${fallbackProductName} - ${coverColorMeta.name} (${hardwareMeta.shortName})`
+          : `${fallbackProductName} - ${coverColorMeta.name}`;
     const dokuPayload = buildDokuCheckoutPayload({
       orderCode,
       productSlug: matchedCatalogProduct?.slug || `KLP-${size}-${pageCount}`,
-      productName:
-        resolvedKind === "standard_goods"
-          ? fallbackProductName
-          : `${fallbackProductName} - ${coverColorMeta.name}`,
+      productName: previewDokuItemName,
       quantity,
       unitPrice,
       totalAmount,

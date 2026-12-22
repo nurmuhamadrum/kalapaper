@@ -1,6 +1,9 @@
 import type {
+  BindingType,
+  CatalogSeriesFilter,
   CoverColorId,
   CoverImageStyle,
+  HardwareColorId,
   LayoutThemeId,
   OrderChannelId,
   OrderStatus,
@@ -10,6 +13,7 @@ import type {
   ProductCategory,
   ProductColorOption,
   ProductKind,
+  ZinePageCount,
   ZineSize,
 } from "@/types/database";
 
@@ -20,8 +24,18 @@ export const PRODUCT_CATEGORIES: Array<{
 }> = [
   {
     id: "photo_zine",
-    label: "Photo Zine",
-    description: "Buku saku foto kustom jilid jahit tangan",
+    label: "Stitch Zine",
+    description: "Buku saku foto kustom jilid jahit benang manual",
+  },
+  {
+    id: "archival_binder",
+    label: "Archival Binder",
+    description: "Album foto hardcover jilid baut buku atau 6-ring yang refillable",
+  },
+  {
+    id: "refill_pack",
+    label: "Refill Pack",
+    description: "Cetak halaman foto isi ulang tambahan khusus pengguna Binder",
   },
   {
     id: "notebook",
@@ -44,6 +58,163 @@ export const PRODUCT_CATEGORIES: Array<{
     description: "Bundel kurasi hadiah siap kirim",
   },
 ];
+
+export interface BindingTypeOption {
+  id: BindingType;
+  label: string;
+  shortLabel: string;
+  series: Exclude<CatalogSeriesFilter, "all">;
+  tagline: string;
+  specSummary: string;
+  badges: string[];
+  hasCover: boolean;
+  hasHardwareColor: boolean;
+  pageOptions: PageCount[];
+}
+
+export const BINDING_TYPES: BindingTypeOption[] = [
+  {
+    id: "saddle_stitch",
+    label: "Saddle-Stitch Zine (Jahit Benang)",
+    shortLabel: "Stitch Zine",
+    series: "stitch_zine",
+    tagline: "Jilid Jahit Benang · Ringkas, 24/32 Hal, sekali jadi",
+    specSummary: "Jilid benang manual, ringan di saku, dibuka datar dengan nyaman",
+    badges: ["Jahit Benang"],
+    hasCover: true,
+    hasHardwareColor: false,
+    pageOptions: [24, 32],
+  },
+  {
+    id: "post_bound_binder",
+    label: "Post-Bound Archival Binder (Baut Buku)",
+    shortLabel: "Post-Bound Binder",
+    series: "binder",
+    tagline: "Chicago Screw / Baut Buku · 40–60 Hal, hardcover, refillable",
+    specSummary: "Bebas paper creep, buka rata, bisa tambah halaman kapan saja",
+    badges: ["Hardcover", "Refillable"],
+    hasCover: true,
+    hasHardwareColor: true,
+    pageOptions: [40, 60],
+  },
+  {
+    id: "ring_binder_6",
+    label: "6-Ring Binder (Jilid 6-Ring)",
+    shortLabel: "6-Ring Binder",
+    series: "binder",
+    tagline: "Mekanisme 6-Ring · 40 Hal, hardcover, buka-tutup cepat",
+    specSummary: "Bebas paper creep, buka rata 180°, susun ulang & tambah halaman praktis",
+    badges: ["Hardcover", "Refillable"],
+    hasCover: true,
+    hasHardwareColor: false,
+    pageOptions: [40],
+  },
+  {
+    id: "refill_pack",
+    label: "Refill Pack (Isi Ulang Saja)",
+    shortLabel: "Refill Pack",
+    series: "refill_pack",
+    tagline: "Cetak halaman foto tambahan saja tanpa cover — khusus seri Binder",
+    specSummary: "Khusus pengguna Binder Kalapaper · kertas matte 120 gsm siap pasang",
+    badges: ["Refillable", "Tanpa Cover"],
+    hasCover: false,
+    hasHardwareColor: false,
+    pageOptions: [20],
+  },
+];
+
+export interface HardwareColorOption {
+  id: HardwareColorId;
+  name: string;
+  shortName: string;
+  hex: string;
+  ringHex: string;
+  description: string;
+}
+
+export const HARDWARE_COLORS: HardwareColorOption[] = [
+  {
+    id: "brass",
+    name: "Brass (Kuningan)",
+    shortName: "Brass",
+    hex: "#B88A3B",
+    ringHex: "#8C6523",
+    description: "Nuansa kuningan hangat klasik, serasi dengan estetika editorial.",
+  },
+  {
+    id: "silver",
+    name: "Silver (Nikel)",
+    shortName: "Silver",
+    hex: "#C0C5C9",
+    ringHex: "#8A9298",
+    description: "Kilau logam nikel bersih, netral untuk semua warna cover pastel.",
+  },
+  {
+    id: "matte_black",
+    name: "Matte Black",
+    shortName: "Matte Black",
+    hex: "#262626",
+    ringHex: "#111111",
+    description: "Hitam doff modern dan tegas, menonjol di atas cover pastel.",
+  },
+];
+
+export function normalizeBindingType(raw?: string | null): BindingType {
+  const clean = (raw ?? "").trim().toLowerCase();
+  if (
+    clean === "post_bound_binder" ||
+    clean.includes("post-bound") ||
+    clean.includes("post bound") ||
+    clean.includes("chicago") ||
+    clean.includes("baut")
+  ) {
+    return "post_bound_binder";
+  }
+  if (
+    clean === "ring_binder_6" ||
+    clean.includes("6-ring") ||
+    clean.includes("6 ring") ||
+    clean.includes("ring binder")
+  ) {
+    return "ring_binder_6";
+  }
+  if (clean === "refill_pack" || clean.includes("refill") || clean.includes("isi ulang")) {
+    return "refill_pack";
+  }
+  return "saddle_stitch";
+}
+
+export function getBindingTypeMeta(raw?: string | null): BindingTypeOption {
+  const normalized = normalizeBindingType(raw);
+  return BINDING_TYPES.find((b) => b.id === normalized) ?? BINDING_TYPES[0];
+}
+
+export function getHardwareColorMeta(
+  id?: HardwareColorId | string | null
+): HardwareColorOption {
+  const clean = (id ?? "").trim().toLowerCase();
+  return (
+    HARDWARE_COLORS.find((h) => h.id === clean) ?? HARDWARE_COLORS[0]
+  );
+}
+
+export function getCatalogSeriesForProduct(
+  product?: Pick<Product, "binding_type" | "category"> | null
+): Exclude<CatalogSeriesFilter, "all"> {
+  if (!product) return "stitch_zine";
+  const binding = normalizeBindingType(product.binding_type);
+  if (binding === "refill_pack" || product.category === "refill_pack") {
+    return "refill_pack";
+  }
+  if (
+    binding === "post_bound_binder" ||
+    binding === "ring_binder_6" ||
+    product.category === "archival_binder"
+  ) {
+    return "binder";
+  }
+  return "stitch_zine";
+}
 
 export const PRODUCT_KINDS: Array<{
   id: ProductKind;
@@ -103,7 +274,7 @@ export const DEFAULT_PRODUCTS: Product[] = [
     photo_slot_count: "20–24 Foto",
     cover_paper: "Concorde / Linen 220 gsm",
     inner_paper: "Matte Double Side 120 gsm",
-    binding_type: "Jahit Benang Manual (Saddle-Stitched)",
+    binding_type: "saddle_stitch",
     price_idr: 89000,
     badge: "Favorit Pemula",
     description:
@@ -123,7 +294,7 @@ export const DEFAULT_PRODUCTS: Product[] = [
     photo_slot_count: "22–28 Foto",
     cover_paper: "Concorde / Linen 220 gsm",
     inner_paper: "Matte Double Side 120 gsm",
-    binding_type: "Jahit Benang Manual (Saddle-Stitched)",
+    binding_type: "saddle_stitch",
     price_idr: 129000,
     badge: "Paling Populer",
     description:
@@ -143,7 +314,7 @@ export const DEFAULT_PRODUCTS: Product[] = [
     photo_slot_count: "28–36 Foto",
     cover_paper: "Concorde / Linen 220 gsm",
     inner_paper: "Matte Double Side 120 gsm",
-    binding_type: "Jahit Benang Manual (Saddle-Stitched)",
+    binding_type: "saddle_stitch",
     price_idr: 159000,
     badge: "Edisi Lengkap",
     description:
@@ -151,10 +322,173 @@ export const DEFAULT_PRODUCTS: Product[] = [
     is_active: true,
     sort_order: 3,
   },
+  // --- POST-BOUND ARCHIVAL BINDER (CHICAGO SCREW / BAUT BUKU) ---
+  {
+    id: "default-a6-post-40",
+    slug: "a6-post-bound-binder-40",
+    name: "A6 Post-Bound Binder 40 Hal",
+    category: "archival_binder",
+    product_kind: "custom_photo_zine",
+    size: "A6",
+    dimensions_label: "10,5 × 14,8 cm",
+    page_count: 40,
+    photo_slot_count: "36–44 Foto",
+    cover_paper: "Hardcover Board berlapis Concorde / Linen 220 gsm",
+    inner_paper: "Matte Double Side 120 gsm",
+    binding_type: "post_bound_binder",
+    price_idr: 119000,
+    badge: "Hardcover",
+    description:
+      "Album saku hardcover dengan baut buku Chicago Screw (Brass, Silver, atau Matte Black). Bebas paper creep, buka rata, dan bisa tambah halaman kapan saja.",
+    is_active: true,
+    sort_order: 10,
+  },
+  {
+    id: "default-a6-post-60",
+    slug: "a6-post-bound-binder-60",
+    name: "A6 Post-Bound Binder 60 Hal",
+    category: "archival_binder",
+    product_kind: "custom_photo_zine",
+    size: "A6",
+    dimensions_label: "10,5 × 14,8 cm",
+    page_count: 60,
+    photo_slot_count: "54–66 Foto",
+    cover_paper: "Hardcover Board berlapis Concorde / Linen 220 gsm",
+    inner_paper: "Matte Double Side 120 gsm",
+    binding_type: "post_bound_binder",
+    price_idr: 149000,
+    badge: "Kapasitas Ekstra",
+    description:
+      "Hardcover saku berkapasitas besar 60 halaman dengan baut buku logam pilihan. Ideal untuk arsip liburan panjang yang tetap ringkas digenggam.",
+    is_active: true,
+    sort_order: 11,
+  },
+  {
+    id: "default-a5-post-40",
+    slug: "a5-post-bound-binder-40",
+    name: "A5 Post-Bound Binder 40 Hal",
+    category: "archival_binder",
+    product_kind: "custom_photo_zine",
+    size: "A5",
+    dimensions_label: "14,8 × 21 cm",
+    page_count: 40,
+    photo_slot_count: "36–48 Foto",
+    cover_paper: "Hardcover Board berlapis Concorde / Linen 220 gsm",
+    inner_paper: "Matte Double Side 120 gsm",
+    binding_type: "post_bound_binder",
+    price_idr: 159000,
+    badge: "Paling Populer",
+    description:
+      "Album arsip editorial A5 dengan hardcover papan tebal berlapis Concorde/Linen 220 gsm dan baut Chicago Screw. Bebas paper creep, buka rata, dan refillable.",
+    is_active: true,
+    sort_order: 12,
+  },
+  {
+    id: "default-a5-post-60",
+    slug: "a5-post-bound-binder-60",
+    name: "A5 Post-Bound Binder 60 Hal",
+    category: "archival_binder",
+    product_kind: "custom_photo_zine",
+    size: "A5",
+    dimensions_label: "14,8 × 21 cm",
+    page_count: 60,
+    photo_slot_count: "54–72 Foto",
+    cover_paper: "Hardcover Board berlapis Concorde / Linen 220 gsm",
+    inner_paper: "Matte Double Side 120 gsm",
+    binding_type: "post_bound_binder",
+    price_idr: 189000,
+    badge: "Edisi Arsip",
+    description:
+      "Kapasitas maksimal 60 halaman dalam format hardcover A5 berjilid baut buku. Dirancang untuk arsip keluarga, pre-wedding, dan proyek foto tahunan.",
+    is_active: true,
+    sort_order: 13,
+  },
+  // --- 6-RING BINDER (A6 / A5) ---
+  {
+    id: "default-a6-ring-40",
+    slug: "a6-ring-binder-40",
+    name: "A6 6-Ring Binder 40 Hal",
+    category: "archival_binder",
+    product_kind: "custom_photo_zine",
+    size: "A6",
+    dimensions_label: "10,5 × 14,8 cm",
+    page_count: 40,
+    photo_slot_count: "36–44 Foto",
+    cover_paper: "Hardcover Board berlapis Concorde / Linen 220 gsm",
+    inner_paper: "Matte Double Side 120 gsm",
+    binding_type: "ring_binder_6",
+    price_idr: 129000,
+    badge: "Refillable",
+    description:
+      "Hardcover saku A6 dengan mekanisme 6-ring logam yang mudah dibuka-tutup untuk menyusun ulang foto atau menambah halaman baru kapan saja.",
+    is_active: true,
+    sort_order: 14,
+  },
+  {
+    id: "default-a5-ring-40",
+    slug: "a5-ring-binder-40",
+    name: "A5 6-Ring Binder 40 Hal",
+    category: "archival_binder",
+    product_kind: "custom_photo_zine",
+    size: "A5",
+    dimensions_label: "14,8 × 21 cm",
+    page_count: 40,
+    photo_slot_count: "36–48 Foto",
+    cover_paper: "Hardcover Board berlapis Concorde / Linen 220 gsm",
+    inner_paper: "Matte Double Side 120 gsm",
+    binding_type: "ring_binder_6",
+    price_idr: 169000,
+    badge: "Refillable",
+    description:
+      "Hardcover A5 berjilid 6-ring untuk tampilan terbuka rata 180° tanpa paper creep. Praktis untuk album bertumbuh yang terus diisi cerita baru.",
+    is_active: true,
+    sort_order: 15,
+  },
+  // --- REFILL PACK (CETAK ISI ULANG SAJA - TANPA COVER) ---
+  {
+    id: "default-a6-refill-20",
+    slug: "a6-refill-pack-20",
+    name: "A6 Refill Pack 20 Hal",
+    category: "refill_pack",
+    product_kind: "custom_photo_zine",
+    size: "A6",
+    dimensions_label: "10,5 × 14,8 cm",
+    page_count: 20,
+    photo_slot_count: "18–24 Foto",
+    cover_paper: "Tanpa Cover (Halaman Isi Saja)",
+    inner_paper: "Matte Double Side 120 gsm",
+    binding_type: "refill_pack",
+    price_idr: 45000,
+    badge: "Isi Ulang",
+    description:
+      "Paket cetak 20 halaman isi tambahan ukuran A6 tanpa cover untuk pengguna Post-Bound atau 6-Ring Binder Kalapaper. Sudah dilubangi siap pasang.",
+    is_active: true,
+    sort_order: 20,
+  },
+  {
+    id: "default-a5-refill-20",
+    slug: "a5-refill-pack-20",
+    name: "A5 Refill Pack 20 Hal",
+    category: "refill_pack",
+    product_kind: "custom_photo_zine",
+    size: "A5",
+    dimensions_label: "14,8 × 21 cm",
+    page_count: 20,
+    photo_slot_count: "18–24 Foto",
+    cover_paper: "Tanpa Cover (Halaman Isi Saja)",
+    inner_paper: "Matte Double Side 120 gsm",
+    binding_type: "refill_pack",
+    price_idr: 65000,
+    badge: "Isi Ulang",
+    description:
+      "Paket cetak 20 halaman isi tambahan ukuran A5 tanpa cover untuk melengkapi album Archival Binder Anda. Kertas foto matte dua sisi 120 gsm siap pasang.",
+    is_active: true,
+    sort_order: 21,
+  },
 ];
 
-// Harga dinamis untuk seluruh kombinasi Ukuran (A6 / A5) & Halaman (24 / 32)
-export const VARIANT_PRICING: Record<`${ZineSize}-${PageCount}`, { name: string; price: number; photoRange: string; dimensions: string }> = {
+// Harga dinamis untuk seluruh kombinasi Ukuran (A6 / A5) & Halaman (24 / 32) Saddle-Stitch Zine
+export const VARIANT_PRICING: Record<`${ZineSize}-${ZinePageCount}`, { name: string; price: number; photoRange: string; dimensions: string }> = {
   "A6-24": {
     name: "A6 Pocket Zine 24 Hal",
     price: 89000,
@@ -672,7 +1006,7 @@ export function getLayoutThemeMeta(id: LayoutThemeId): LayoutThemeOption {
 
 export function buildVariantPricingMap(products?: Product[]) {
   const map: Record<
-    `${ZineSize}-${PageCount}`,
+    `${ZineSize}-${ZinePageCount}`,
     { name: string; price: number; photoRange: string; dimensions: string }
   > = {
     "A6-24": { ...VARIANT_PRICING["A6-24"] },
@@ -685,11 +1019,12 @@ export function buildVariantPricingMap(products?: Product[]) {
     for (const p of products) {
       if (
         resolveProductKind(p) !== "custom_photo_zine" ||
+        normalizeBindingType(p.binding_type) !== "saddle_stitch" ||
         (p.category && p.category !== "photo_zine")
       ) {
         continue;
       }
-      const key = `${p.size}-${p.page_count}` as `${ZineSize}-${PageCount}`;
+      const key = `${p.size}-${p.page_count}` as `${ZineSize}-${ZinePageCount}`;
       if (map[key]) {
         map[key] = {
           ...map[key],
@@ -703,4 +1038,26 @@ export function buildVariantPricingMap(products?: Product[]) {
   }
 
   return map;
+}
+
+export function findCatalogVariantProduct(
+  products: Product[] | undefined,
+  bindingType: BindingType,
+  size: ZineSize,
+  pageCount: number
+): Product | null {
+  const matchInList = (list: Product[]) =>
+    list.find(
+      (p) =>
+        normalizeBindingType(p.binding_type) === bindingType &&
+        p.size.toUpperCase() === size &&
+        p.page_count === pageCount
+    ) ?? null;
+
+  if (products && products.length > 0) {
+    const found = matchInList(products);
+    if (found) return found;
+  }
+
+  return matchInList(DEFAULT_PRODUCTS);
 }
