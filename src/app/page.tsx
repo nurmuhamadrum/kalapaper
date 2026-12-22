@@ -274,10 +274,10 @@ export default async function HomePage() {
                 </div>
                 <div>
                   <p className="font-display text-[28px] sm:text-[32px] font-bold text-ink leading-tight">
-                    Privat 7 Hari
+                    Privasi Terjaga
                   </p>
                   <p className="text-xs sm:text-sm font-medium text-ink/70">
-                    Foto pelanggan terhapus otomatis dari server
+                    Foto otomatis terhapus dari server setelah 7 hari
                   </p>
                 </div>
               </div>
